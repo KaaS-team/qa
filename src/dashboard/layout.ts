@@ -7,6 +7,8 @@ export interface Counts {
   runs: number;
   cases: number;
   openIssues: number;
+  /** Pull requests with a verdict. */
+  prs?: number;
 }
 
 export function nav(c: Counts): NavGroup[] {
@@ -17,6 +19,7 @@ export function nav(c: Counts): NavGroup[] {
         { label: 'Runs', href: '/runs', count: c.runs },
         { label: 'Cases', href: '/cases', count: c.cases },
         { label: 'Issues', href: '/issues', count: c.openIssues },
+        { label: 'Pull requests', href: '/prs', count: c.prs },
         { label: 'Coverage', href: '/coverage' },
         { label: 'Schedules', href: '/schedules' },
       ],

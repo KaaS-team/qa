@@ -15,6 +15,7 @@ import { casePage, casesPage, issuePage, issuesPage } from './pages/cases.ts';
 import { coveragePage, schedulesPage } from './pages/coverage.ts';
 import { evidencePage } from './pages/evidence.ts';
 import { overviewPage, runPage, runsPage } from './pages/runs.ts';
+import { prCount, routeIssues } from './routes-issues.ts';
 
 // tsc emits only .js into dist/, so a built copy reads the CSS from the source tree beside it.
 const here = (p: string) => fileURLToPath(new URL(p, import.meta.url));
@@ -62,6 +63,7 @@ function counts(store: Store): Counts {
     runs: store.runs().length,
     cases: new Set([...store.tests().map((t) => t.id), ...store.runs().flatMap((r) => r.cases.map((c) => c.test_id))]).size,
     openIssues: store.issues().filter((i) => i.status === 'open').length,
+    prs: prCount(store),
   };
 }
 
@@ -113,7 +115,11 @@ export function route(store: Store, method: string, rawUrl: string): Reply {
   const q = (k: string) => url.searchParams.get(k) ?? '';
   let p: Page | undefined;
   const [a, b, x, d] = parts;
-  if (parts.length === 0) p = overviewPage(store);
+  // Issues and pull requests (C4) answer first; null means theirs but not found.
+  const mine = routeIssues(store, parts, url.searchParams);
+  if (mine === null) return notFound(c);
+  if (mine) p = mine;
+  else if (parts.length === 0) p = overviewPage(store);
   else if (a === 'runs' && parts.length === 1) p = runsPage(store, q('status'));
   else if (a === 'runs' && parts.length === 2) p = runPage(store, b as string);
   else if (a === 'runs' && x === 'cases' && parts.length === 4) p = evidencePage(store, b as string, d as string, q('step'));
