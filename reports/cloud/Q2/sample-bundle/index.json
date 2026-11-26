@@ -1,0 +1,48 @@
+{
+  "schema": "evidence.v1",
+  "run_id": "run-sample-001",
+  "test_id": "checkout-guest",
+  "steps": [
+    {
+      "index": 0,
+      "text": "Open the home page",
+      "started_at": "2026-11-26T20:00:00.400Z",
+      "duration_ms": 800,
+      "console": [
+        {
+          "level": "warn",
+          "text": "Deprecated API",
+          "ts": "2026-11-26T20:00:00.800Z"
+        }
+      ],
+      "network": [
+        {
+          "method": "GET",
+          "url": "https://preview.example.com/",
+          "redacted": true,
+          "status": 200,
+          "duration_ms": 300
+        }
+      ],
+      "screenshot_path": "steps/0.png",
+      "dom_snapshot_ref": "steps/0.html"
+    },
+    {
+      "index": 1,
+      "text": "Add the first product to the cart",
+      "started_at": "2026-11-26T20:00:01.600Z",
+      "duration_ms": 400,
+      "console": [],
+      "network": [
+        {
+          "method": "POST",
+          "url": "https://preview.example.com/api/cart?token=[redacted]",
+          "redacted": true,
+          "status": 201,
+          "duration_ms": 120
+        }
+      ],
+      "screenshot_path": "steps/1.png"
+    }
+  ]
+}
