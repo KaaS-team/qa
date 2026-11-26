@@ -17,7 +17,14 @@ import { seedDemo } from './demo.ts';
 import { CASE_SCREENS } from './pages/case-screens.ts';
 import { startDashboard } from './server.ts';
 
-export const SCREENS: { name: string; path: string }[] = [
+export interface Screen {
+  name: string;
+  path: string;
+  /** Fill these fields, by name, then submit the form: for a form's error state. */
+  fill?: Record<string, string>;
+}
+
+export const SCREENS: Screen[] = [
   { name: 'overview', path: '/' },
   { name: 'runs', path: '/runs' },
   { name: 'runs-failed', path: '/runs?status=failed' },
@@ -41,6 +48,28 @@ export const SCREENS: { name: string; path: string }[] = [
   { name: 'empty-runs', path: '/runs?empty=1' },
   // C2 case screens that need no form post; src/dashboard/pages/case-screens.ts covers the rest at 1440.
   ...CASE_SCREENS.filter((s) => !s.act && !s.empty).map((s) => ({ name: `c2-${s.name}`, path: s.path })),
+  // C3: setup, app map and schedules. A name starting with empty- reads an empty workspace.
+  { name: 'setup', path: '/setup' },
+  { name: 'empty-setup', path: '/setup' },
+  { name: 'setup-app', path: '/setup/app' },
+  { name: 'empty-setup-app', path: '/setup/app' },
+  { name: 'setup-app-error', path: '/setup/app', fill: { url: 'staging.acme-shop' } },
+  { name: 'setup-environments', path: '/setup/environments' },
+  { name: 'setup-environments-edit', path: '/setup/environments?edit=staging' },
+  { name: 'empty-setup-environments', path: '/setup/environments' },
+  { name: 'setup-logins', path: '/setup/logins' },
+  { name: 'setup-logins-error', path: '/setup/logins', fill: { persona: 'Support agent', secret_ref: 'hunter2-not-a-ref' } },
+  { name: 'empty-setup-logins', path: '/setup/logins' },
+  { name: 'setup-inbox', path: '/setup/inbox' },
+  { name: 'empty-setup-inbox', path: '/setup/inbox' },
+  { name: 'map', path: '/map' },
+  { name: 'map-gaps', path: '/map?show=gaps' },
+  { name: 'empty-map', path: '/map' },
+  { name: 'schedules-new', path: '/schedules/new' },
+  { name: 'schedules-new-error', path: '/schedules/new', fill: { name: '', freq: 'custom', cron: 'every night' } },
+  { name: 'schedule', path: '/schedules/nightly' },
+  { name: 'schedule-paused', path: '/schedules/weekly-full' },
+  { name: 'empty-schedules', path: '/schedules' },
 ];
 
 const VIEWPORTS = [
@@ -51,8 +80,23 @@ const SCHEMES = ['light', 'dark'] as const;
 
 async function main(): Promise<number> {
   const { values } = parseArgs({
-    options: { axe: { type: 'string' }, out: { type: 'string', default: 'reports/cloud/Q12' }, chromium: { type: 'string' } },
+    options: {
+      axe: { type: 'string' },
+      out: { type: 'string', default: 'reports/cloud/Q12' },
+      chromium: { type: 'string' },
+      // --viewport 1440x900 shoots one size instead of the defaults; --only a,b picks screens by name.
+      viewport: { type: 'string' },
+      only: { type: 'string' },
+    },
   });
+  const sized = values.viewport ? /^(\d+)x(\d+)$/.exec(values.viewport) : undefined;
+  if (values.viewport && !sized) {
+    console.error('--viewport takes a size like 1440x900.');
+    return 1;
+  }
+  const viewports = sized ? [{ label: String(sized[1]), width: Number(sized[1]), height: Number(sized[2]) }] : VIEWPORTS;
+  const wanted = values.only ? new Set(values.only.split(',')) : undefined;
+  const screens = SCREENS.filter((s) => !wanted || wanted.has(s.name));
   if (!values.axe) {
     console.error('Pass --axe <path to axe.min.js> (npm i --no-save axe-core@4.14.0 puts it in node_modules/axe-core/).');
     return 1;
@@ -74,13 +118,21 @@ async function main(): Promise<number> {
   const problems: string[] = [];
   let shots = 0;
   try {
-    for (const vp of VIEWPORTS) {
+    for (const vp of viewports) {
       for (const scheme of SCHEMES) {
         const ctx = await browser.newContext({ viewport: { width: vp.width, height: vp.height }, colorScheme: scheme, deviceScaleFactor: 1, bypassCSP: true });
         const page = await ctx.newPage();
-        for (const s of SCREENS) {
-          const base = s.name === 'empty-runs' ? `http://127.0.0.1:${port(emptyServer)}/runs` : `http://127.0.0.1:${port(server)}${s.path}`;
+        for (const s of screens) {
+          const base = `http://127.0.0.1:${port(s.name.startsWith('empty-') ? emptyServer : server)}${s.path}`;
           await page.goto(base);
+          if (s.fill) {
+            for (const [name, value] of Object.entries(s.fill)) {
+              const el = page.locator(`[name="${name}"]`).first();
+              if ((await el.getAttribute('type')) === 'radio') await page.locator(`[name="${name}"][value="${value}"]`).check({ force: true });
+              else await el.fill(value);
+            }
+            await Promise.all([page.waitForLoadState('load'), page.locator('main form button[type="submit"][data-variant="primary"]').first().click()]);
+          }
           const where = `${s.name} ${vp.label} ${scheme}`;
           const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
           if (overflow > 0) problems.push(`${where}: page scrolls sideways by ${overflow}px`);
@@ -108,7 +160,7 @@ async function main(): Promise<number> {
     rmSync(emptyRoot, { recursive: true, force: true });
   }
   console.log(`${shots} screenshots in ${values.out}`);
-  console.log(`axe: ${SCREENS.length} screens x ${VIEWPORTS.length} sizes x ${SCHEMES.length} themes, ${problems.length} problems`);
+  console.log(`axe: ${screens.length} screens x ${viewports.length} sizes x ${SCHEMES.length} themes, ${problems.length} problems`);
   for (const p of problems) console.log(`  ${p}`);
   return problems.length ? 1 : 0;
 }
