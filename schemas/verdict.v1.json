@@ -48,7 +48,11 @@
         "repro_steps": { "type": "array", "items": { "type": "string" } },
         "failing_tests": { "type": "array", "items": { "type": "string" } },
         "repro_command": { "type": "string" },
-        "suspected_files": { "type": "array", "items": { "type": "string" } }
+        "suspected_files": { "type": "array", "items": { "type": "string" } },
+        "failing_step": { "type": "string" },
+        "expected": { "type": "string" },
+        "actual": { "type": "string" },
+        "evidence_links": { "type": "array", "items": { "type": "string" } }
       }
     }
   }

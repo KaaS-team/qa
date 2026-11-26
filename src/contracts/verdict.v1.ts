@@ -32,4 +32,8 @@ export type ForAgent = {
   failing_tests: Array<string>;
   repro_command?: string;
   suspected_files?: Array<string>;
+  failing_step?: string;
+  expected?: string;
+  actual?: string;
+  evidence_links?: Array<string>;
 };

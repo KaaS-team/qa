@@ -1,0 +1,10 @@
+{
+  "schema": "verdict.v1",
+  "run_id": "run-x",
+  "pr": { "repo": "acme/shop", "number": 1, "head_sha": "b2c3d4e", "base_sha": "9f8e7d6" },
+  "verdict": "fail",
+  "affected_flows": [],
+  "reasons": [],
+  "evidence_refs": [],
+  "for_agent": { "summary": "x", "repro_steps": [], "failing_tests": [], "evidence_links": "evidence/a.json" }
+}
