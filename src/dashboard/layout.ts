@@ -21,8 +21,13 @@ export function nav(c: Counts): NavGroup[] {
         { label: 'Issues', href: '/issues', count: c.openIssues },
         { label: 'Pull requests', href: '/prs', count: c.prs },
         { label: 'Coverage', href: '/coverage' },
+        { label: 'App map', href: '/map' },
         { label: 'Schedules', href: '/schedules' },
       ],
+    },
+    {
+      heading: 'Project',
+      items: [{ label: 'Setup', href: '/setup' }],
     },
     {
       heading: 'Admin',

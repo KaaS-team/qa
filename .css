@@ -1,0 +1,297 @@
+
+/* ---- C3: setup, app map and schedules. Tokens only. ---- */
+
+/* forms that write config */
+.dash-form {
+  max-width: 880px;
+}
+.dash-optional {
+  font-weight: 400;
+}
+.dash-fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.dash-fieldset legend {
+  margin-bottom: 6px;
+  padding: 0;
+}
+.dash-fieldset .ui-segmented {
+  flex-wrap: wrap;
+  align-self: flex-start;
+}
+.dash-checks {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ui-space-1);
+}
+.dash-form-pair,
+.dash-form-trio {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  gap: var(--ui-space-4);
+  align-self: stretch;
+  align-items: start;
+}
+.dash-form-trio {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 160px), 1fr));
+}
+.dash-form-actions {
+  padding-top: var(--ui-space-2);
+}
+.dash-form .ui-attention {
+  align-self: stretch;
+}
+.dash-error-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ui-space-1);
+  padding-left: var(--ui-space-5);
+  list-style: disc;
+  font-size: var(--ui-type-sm);
+}
+.dash-error-list a {
+  color: inherit;
+  font-weight: 500;
+}
+.dash-inline-form {
+  display: inline-flex;
+}
+.dash-row-actions {
+  /* keeps the visually hidden button labels inside the table's scroll box */
+  position: relative;
+  flex-wrap: nowrap;
+  justify-content: flex-end;
+  gap: var(--ui-space-1);
+}
+.dash-danger-zone {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: var(--ui-space-4);
+  padding-top: var(--ui-space-4);
+  border-top: 1px solid var(--ui-border);
+}
+.ui-stack > .dash-danger-zone {
+  margin-top: 0;
+  border-top: 0;
+}
+.dash-continue {
+  justify-content: flex-end;
+}
+.dash-split-even {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
+}
+.dash-nowrap {
+  white-space: nowrap;
+}
+.dash-code {
+  padding: var(--ui-space-3);
+  overflow-x: auto;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius-md);
+  background: var(--ui-raised);
+  font-size: var(--ui-type-xs);
+  line-height: var(--ui-leading);
+  white-space: pre-wrap;
+}
+
+/* setup steps: a numbered row across the top, done steps get a tick */
+.dash-stepper ol {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ui-space-2);
+  counter-reset: none;
+}
+.dash-stepper a {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ui-space-2);
+  min-height: 32px;
+  padding: 0 var(--ui-space-3) 0 var(--ui-space-1);
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius-pill);
+  background: var(--ui-surface);
+  color: var(--ui-muted);
+  font-size: var(--ui-type-sm);
+  font-weight: 500;
+  text-decoration: none;
+}
+.dash-stepper a:hover {
+  background: var(--ui-hover);
+  color: var(--ui-text);
+}
+.dash-stepper a[aria-current='step'] {
+  border-color: var(--ui-accent);
+  color: var(--ui-text);
+  box-shadow: var(--ui-ring);
+}
+.dash-stepper-n {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border: 1px solid var(--ui-border-strong);
+  border-radius: var(--ui-radius-pill);
+  color: var(--ui-muted);
+  font-size: var(--ui-type-xs);
+  font-variant-numeric: tabular-nums;
+}
+[data-done='true'] > a > .dash-stepper-n,
+[data-done='true'] > .dash-stepper-n {
+  border-color: var(--ui-pass);
+  background: var(--ui-pass-bg);
+  color: var(--ui-pass);
+}
+[aria-current='step'] > .dash-stepper-n {
+  border-color: var(--ui-accent);
+  background: var(--ui-accent);
+  color: var(--ui-on-accent);
+}
+
+/* setup overview: one card per step */
+.dash-setup-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ui-space-3);
+}
+.dash-setup-list > li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: var(--ui-space-4);
+  align-items: start;
+  padding: var(--ui-space-4);
+}
+.dash-setup-list > li > .dash-stepper-n {
+  width: 32px;
+  height: 32px;
+  font-size: var(--ui-type-sm);
+}
+.dash-setup-text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ui-space-1);
+  font-size: var(--ui-type-sm);
+}
+.dash-setup-text h2 {
+  font-size: var(--ui-type-md);
+}
+.dash-setup-now {
+  margin-top: var(--ui-space-1);
+}
+.dash-setup-side {
+  display: flex;
+  align-items: center;
+  gap: var(--ui-space-3);
+}
+@media (max-width: 720px) {
+  .dash-setup-list > li {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  .dash-setup-side {
+    grid-column: 2;
+  }
+}
+
+/* setup progress: four equal parts, filled by the number done */
+.dash-progress {
+  height: 6px;
+  overflow: hidden;
+  border-radius: var(--ui-radius-pill);
+  background: var(--ui-raised);
+}
+.dash-progress span {
+  display: block;
+  width: 0;
+  height: 100%;
+  border-radius: var(--ui-radius-pill);
+  background: var(--ui-pass);
+}
+.dash-progress span[data-done='1'] {
+  width: 25%;
+}
+.dash-progress span[data-done='2'] {
+  width: 50%;
+}
+.dash-progress span[data-done='3'] {
+  width: 75%;
+}
+.dash-progress span[data-done='4'] {
+  width: 100%;
+}
+
+/* app map: routes as an indented tree by path */
+.dash-tree {
+  display: flex;
+  flex-direction: column;
+  font-size: var(--ui-type-sm);
+}
+.dash-tree li {
+  padding: var(--ui-space-2) 0;
+  border-bottom: 1px solid var(--ui-border);
+}
+.dash-tree li:last-child {
+  border-bottom: 0;
+}
+.dash-tree li[data-depth='1'] {
+  padding-left: var(--ui-space-4);
+}
+.dash-tree li[data-depth='2'] {
+  padding-left: var(--ui-space-6);
+}
+.dash-tree li[data-depth='3'],
+.dash-tree li[data-depth='4'] {
+  padding-left: var(--ui-space-7);
+}
+.dash-tree li:not([data-depth='0']) .dash-tree-row::before {
+  content: '';
+  flex: none;
+  width: var(--ui-space-3);
+  height: 1px;
+  background: var(--ui-border-strong);
+}
+.dash-tree-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ui-space-2);
+}
+.dash-tree-path {
+  min-width: 18ch;
+}
+.dash-tree-meta {
+  margin-left: auto;
+  font-size: var(--ui-type-xs);
+}
+.dash-tree-edges {
+  margin-top: var(--ui-space-1);
+  font-size: var(--ui-type-xs);
+}
+
+/* schedules */
+.dash-plain-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ui-space-1);
+}
+.dash-next-runs {
+  padding: var(--ui-space-4);
+  font-size: var(--ui-type-sm);
+}
+.dash-next-runs li {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--ui-space-3);
+}
+/* a form card under its list stays a readable width */
+.ui-stack > .ui-card[id$='-form'] {
+  max-width: 880px;
+}
+/* a second, quieter line inside a table cell */
+.dash-sub {
+  display: block;
+  font-size: var(--ui-type-xs);
+  white-space: nowrap;
+}

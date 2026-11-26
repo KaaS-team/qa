@@ -12,11 +12,15 @@ import { empty, html, pageHeader } from './html.ts';
 import { page, type Counts, type Page } from './layout.ts';
 import { auditPage, rolesPage, usersPage } from './pages/admin.ts';
 import { issuePage, issuesPage } from './pages/cases.ts';
-import { coveragePage, schedulesPage } from './pages/coverage.ts';
+import { coveragePage } from './pages/coverage.ts';
 import { captionsVtt, evidencePage } from './pages/evidence.ts';
 import { overviewPage, runPage, runsPage } from './pages/runs.ts';
 import { prCount, routeIssues } from './routes-issues.ts';
 import { casesGet, casesPost, defaultCaseDeps, isCasesPost, MAX_FORM_BYTES, type CaseDeps } from './routes-cases.ts';
+import { mapPage } from './pages/map-page.ts';
+import { scheduleDetailPage, scheduleNewPage, schedulesListPage } from './pages/schedules-page.ts';
+import { routePost } from './pages/setup-post.ts';
+import { setupAppPage, setupEnvironmentsPage, setupInboxPage, setupLoginsPage, setupPage } from './pages/setup-pages.ts';
 
 // tsc emits only .js into dist/, so a built copy reads the CSS from the source tree beside it.
 const here = (p: string) => fileURLToPath(new URL(p, import.meta.url));
@@ -42,6 +46,8 @@ const SECURITY_HEADERS: Record<string, string> = {
   'referrer-policy': 'no-referrer',
   'cache-control': 'no-store',
 };
+
+const FORM_CSP = (SECURITY_HEADERS['content-security-policy'] as string).replace("form-action 'none'", "form-action 'self'");
 
 export interface Reply {
   status: number;
@@ -141,7 +147,15 @@ export function route(store: Store, method: string, rawUrl: string): Reply {
   else if (a === 'issues' && parts.length === 1) p = issuesPage(store, q('status'));
   else if (a === 'issues' && parts.length === 2) p = issuePage(store, b as string);
   else if (a === 'coverage' && parts.length === 1) p = coveragePage(store);
-  else if (a === 'schedules' && parts.length === 1) p = schedulesPage(store);
+  else if (a === 'schedules' && parts.length === 1) p = schedulesListPage(store, q);
+  else if (a === 'schedules' && b === 'new' && parts.length === 2) p = scheduleNewPage(store);
+  else if (a === 'schedules' && parts.length === 2) p = scheduleDetailPage(store, b as string, q);
+  else if (a === 'setup' && parts.length === 1) p = setupPage(store, q);
+  else if (a === 'setup' && b === 'app' && parts.length === 2) p = setupAppPage(store, q);
+  else if (a === 'setup' && b === 'environments' && parts.length === 2) p = setupEnvironmentsPage(store, q);
+  else if (a === 'setup' && b === 'logins' && parts.length === 2) p = setupLoginsPage(store, q);
+  else if (a === 'setup' && b === 'inbox' && parts.length === 2) p = setupInboxPage(store, q);
+  else if (a === 'map' && parts.length === 1) p = mapPage(store, q('show'));
   else if (a === 'admin' && b === 'users' && parts.length === 2) p = usersPage(store);
   else if (a === 'admin' && b === 'roles' && parts.length === 2) p = rolesPage();
   else if (a === 'admin' && b === 'audit' && parts.length === 2) p = auditPage(store, q('outcome'));
@@ -157,6 +171,36 @@ export interface DashboardOptions {
   log?: (line: string) => void;
   /** How Run now starts a run. Tests pass a fake. */
   caseDeps?: CaseDeps;
+}
+
+/** Most a setup or schedule form can send. */
+const MAX_FORM = 64 * 1024;
+
+/** A POST to a setup or schedule form: read the body, then answer with a redirect or the form again. */
+function handlePost(store: Store, req: IncomingMessage, res: ServerResponse, log: (line: string) => void, hosts: string[]): void {
+  const chunks: Buffer[] = [];
+  let size = 0;
+  let over = false;
+  const send = (status: number, headers: Record<string, string>, body?: string) => {
+    res.writeHead(status, { ...SECURITY_HEADERS, 'content-security-policy': FORM_CSP, ...headers });
+    res.end(body);
+  };
+  req.on('data', (c: Buffer) => {
+    size += c.length;
+    if (size > MAX_FORM) over = true;
+    else chunks.push(c);
+  });
+  req.on('end', () => {
+    try {
+      if (over) return send(413, { 'content-type': 'text/plain; charset=utf-8' }, 'This form is too large. Nothing was saved.');
+      const r = routePost(store, { url: req.url ?? '/', body: Buffer.concat(chunks).toString('utf8'), headers: req.headers, hosts });
+      if (r.status === 303) return send(303, { location: r.location });
+      send(r.status, { 'content-type': 'text/html; charset=utf-8' }, page(r.page, counts(store)));
+    } catch (e) {
+      log(`dashboard: POST ${req.url}: ${e instanceof Error ? (e.stack ?? e.message) : String(e)}`);
+      send(500, { 'content-type': 'text/plain; charset=utf-8' }, 'Something went wrong saving this form. Nothing was changed. Check the dashboard log.');
+    }
+  });
 }
 
 /** The path parts of a request URL, or undefined when it does not decode. */
@@ -185,9 +229,10 @@ function readBody(req: IncomingMessage, limit: number): Promise<string | undefin
   });
 }
 
-export function handler(store: Store, log: (line: string) => void, deps: CaseDeps = defaultCaseDeps) {
+export function handler(store: Store, log: (line: string) => void, deps: CaseDeps = defaultCaseDeps, hosts: string[] = []) {
   const send = (req: IncomingMessage, res: ServerResponse, reply: Reply) => {
-    res.writeHead(reply.status, { ...SECURITY_HEADERS, 'content-type': reply.type, ...reply.headers });
+    const forms = /^\/(setup|schedules)(\/|\?|$)/.test(req.url ?? '');
+    res.writeHead(reply.status, { ...SECURITY_HEADERS, ...(forms ? { 'content-security-policy': FORM_CSP } : {}), 'content-type': reply.type, ...reply.headers });
     res.end(req.method === 'HEAD' ? undefined : reply.body);
   };
   const failed = (req: IncomingMessage, e: unknown): Reply => {
@@ -207,6 +252,7 @@ export function handler(store: Store, log: (line: string) => void, deps: CaseDep
         .then((reply) => send(req, res, reply));
       return;
     }
+    if (req.method === 'POST') return handlePost(store, req, res, log, hosts);
     let reply: Reply;
     try {
       reply = route(store, req.method ?? 'GET', req.url ?? '/');
@@ -219,7 +265,8 @@ export function handler(store: Store, log: (line: string) => void, deps: CaseDep
 
 export function startDashboard(o: DashboardOptions): Promise<Server> {
   const store = createStore(o.root);
-  const server = createServer(handler(store, o.log ?? ((l) => process.stderr.write(`${l}\n`)), o.caseDeps));
+  const server = createServer(handler(store, o.log ?? ((l) => process.stderr.write(`${l}
+`)), o.caseDeps, o.host ? [o.host] : []));
   return new Promise((resolve, reject) => {
     server.once('error', reject);
     server.listen(o.port, o.host ?? '127.0.0.1', () => resolve(server));

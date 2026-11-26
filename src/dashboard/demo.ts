@@ -15,6 +15,7 @@ import { compileSpec, specFileName } from '../runner/spec.ts';
 import type { Recording } from '../runner/types.ts';
 import type { Schedule } from './data.ts';
 import { chainHash, type AuditEvent, type Principal } from './ee.ts';
+import { seedSetup } from './pages/setup-config.ts';
 
 const write = (path: string, value: unknown) => {
   mkdirSync(dirname(path), { recursive: true });
@@ -342,6 +343,7 @@ export function seedDemo(root: string): void {
     return JSON.stringify(event);
   });
   write(join(state, 'ee', 'audit.jsonl'), `${lines.join('\n')}\n`);
+  seedSetup(root);
   seedHistory(root);
   seedSpecs(root);
 }
