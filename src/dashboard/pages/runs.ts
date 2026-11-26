@@ -26,10 +26,10 @@ function runRow(r: RunV1): Row {
 const RUN_COLUMNS = [
   { label: 'Run' },
   { label: 'Status' },
-  { label: 'Trigger' },
-  { label: 'Commit' },
+  { label: 'Trigger', wide: true },
+  { label: 'Commit', wide: true },
   { label: 'Passed', num: true },
-  { label: 'Duration', num: true },
+  { label: 'Duration', wide: true, num: true },
   { label: 'Started (UTC)' },
 ];
 
@@ -117,7 +117,7 @@ ${stat('Duration', duration(runDuration(run.started_at, run.ended_at)), `Started
 </div>
 ${table(
   'Cases in this run',
-  [{ label: 'Case' }, { label: 'Status' }, { label: 'Duration', num: true }, { label: 'Cache' }, { label: 'What broke' }, { label: 'Evidence', actions: true }],
+  [{ label: 'Case' }, { label: 'Status' }, { label: 'Duration', wide: true, num: true }, { label: 'Cache', wide: true }, { label: 'What broke' }, { label: 'Evidence', actions: true }],
   rows,
   empty('This run has no cases', 'The run started with an empty test list.'),
 )}`,
@@ -165,7 +165,7 @@ ${card('Recent runs', table('Recent runs', RUN_COLUMNS.slice(0, 2).concat([{ lab
   const row = runRow(r);
   return { status: row.status, cells: [row.cells[0], row.cells[1], row.cells[4], row.cells[6]] };
 }), noRuns), html`<a href="/runs">View all</a>`)}
-${card('Open issues', table('Open issues', [{ label: 'Issue' }, { label: 'Case' }, { label: 'Opened (UTC)' }], issueRows, empty('No open issues', 'A failed case opens one. A later pass marks it fixed.')), html`<a href="/issues">View all</a>`)}
+${card('Open issues', table('Open issues', [{ label: 'Issue' }, { label: 'Case', wide: true }, { label: 'Opened (UTC)' }], issueRows, empty('No open issues', 'A failed case opens one. A later pass marks it fixed.')), html`<a href="/issues">View all</a>`)}
 </div>`,
   };
 }

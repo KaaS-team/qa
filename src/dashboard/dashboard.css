@@ -147,3 +147,10 @@
   clip-path: inset(50%);
   white-space: nowrap;
 }
+
+/* at phone width, tables drop their secondary columns so status and name fit without scrolling */
+@media (max-width: 720px) {
+  .ui-table .dash-wide {
+    display: none;
+  }
+}

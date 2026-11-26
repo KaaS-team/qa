@@ -52,8 +52,8 @@ ${stat('Changes tested', ct.percent === null ? '–' : `${ct.percent}%`, `${ct.t
 ${stat('Unverified changes', String(ct.total - ct.tested), 'No test reached the changed flows', ct.total - ct.tested ? 'wait' : undefined)}
 ${stat('Coverage gaps', String(gaps.length), `${risk.length} features in the knowledge graph`, gaps.length ? 'wait' : 'pass')}
 </div>
-${card('Pull requests', table('Verdicts by pull request', [{ label: 'Pull request' }, { label: 'Head' }, { label: 'Verdict' }, { label: 'Flows reached' }, { label: 'Why' }, { label: 'Run' }], verdictRows, empty('No verdicts yet', 'Run kaas-qa pr on a pull request to get a diff-scoped verdict.')))}
-${card('Coverage gap todos', table('Coverage gap todos, riskiest first', [{ label: 'Todo' }, { label: 'Feature' }, { label: 'Commits, 90 days', num: true }, { label: 'Tests', num: true }, { label: 'Risk', num: true }], todoRows, empty('No knowledge graph yet', 'Run kaas-qa explore to map the app. Gaps show up here.')))}`,
+${card('Pull requests', table('Verdicts by pull request', [{ label: 'Pull request' }, { label: 'Head', wide: true }, { label: 'Verdict' }, { label: 'Flows reached', wide: true }, { label: 'Why' }, { label: 'Run', wide: true }], verdictRows, empty('No verdicts yet', 'Run kaas-qa pr on a pull request to get a diff-scoped verdict.')))}
+${card('Coverage gap todos', table('Coverage gap todos, riskiest first', [{ label: 'Todo' }, { label: 'Feature', wide: true }, { label: 'Commits, 90 days', wide: true, num: true }, { label: 'Tests', wide: true, num: true }, { label: 'Risk', num: true }], todoRows, empty('No knowledge graph yet', 'Run kaas-qa explore to map the app. Gaps show up here.')))}`,
   };
 }
 
@@ -83,7 +83,7 @@ export function schedulesPage(store: Store): Page {
     body: html`${pageHeader('Schedules and monitors', 'Runs on a timer. A monitor alerts on its first failure.')}
 ${table(
   'Schedules and monitors',
-  [{ label: 'Name' }, { label: 'Kind' }, { label: 'Cron (UTC)' }, { label: 'Target' }, { label: 'Tests', num: true }, { label: 'State' }, { label: 'Last run' }],
+  [{ label: 'Name' }, { label: 'Kind', wide: true }, { label: 'Cron (UTC)', wide: true }, { label: 'Target', wide: true }, { label: 'Tests', wide: true, num: true }, { label: 'State' }, { label: 'Last run' }],
   rows,
   empty('No schedules yet', 'Add one to .kaas-qa/schedules.json with a name, a cron line, a target URL and the tests to run.'),
 )}`,

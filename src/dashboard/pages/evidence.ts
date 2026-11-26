@@ -98,7 +98,7 @@ ${card('Steps', html`<div class="ui-card-body">${timeline('Steps', events, 'No s
 <div class="ui-stack">
 ${card(step ? `Step ${index + 1}: ${step.text}` : 'Step', html`<div class="ui-card-body">${shot}</div>`)}
 ${log('Console', lines, 'No console output in this step.')}
-${table('Network', [{ label: 'Method' }, { label: 'Path' }, { label: 'Status' }, { label: 'Time', num: true }, { label: 'Redaction' }], net, empty('No network requests in this step'), 'md')}
+${table('Network', [{ label: 'Method' }, { label: 'Path' }, { label: 'Status' }, { label: 'Time', wide: true, num: true }, { label: 'Redaction', wide: true }], net, empty('No network requests in this step'), 'md')}
 ${card('Trace and video', html`<ul class="ui-card-body ui-stack" data-gap="sm">${artefacts}</ul>`)}
 </div>
 </div>`,

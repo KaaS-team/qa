@@ -20,7 +20,7 @@ export function usersPage(store: Store): Page {
     section: '/admin/users',
     crumbs: [{ label: 'Admin' }, { label: 'Users' }],
     body: html`${pageHeader('Users', 'People, agents and services, with their role bindings. SCIM keeps this list in step with your identity provider.')}
-${table('Users', [{ label: 'Name' }, { label: 'Kind' }, { label: 'Roles' }, { label: 'Teams' }, { label: 'State' }], rows, empty('No users yet', 'Connect SSO or SCIM to provision users. Until then the dashboard runs as the local user.'))}`,
+${table('Users', [{ label: 'Name' }, { label: 'Kind', wide: true }, { label: 'Roles' }, { label: 'Teams', wide: true }, { label: 'State' }], rows, empty('No users yet', 'Connect SSO or SCIM to provision users. Until then the dashboard runs as the local user.'))}`,
   };
 }
 
@@ -94,6 +94,6 @@ export function auditPage(store: Store, outcome: string): Page {
     body: html`${pageHeader('Audit log', 'Every allowed, denied and failed action, newest first. Each event hashes the one before it.')}
 ${chain}
 ${bar}
-${table('Audit events', [{ label: 'Seq', num: true }, { label: 'Time (UTC)' }, { label: 'Actor' }, { label: 'Action' }, { label: 'Resource' }, { label: 'Outcome' }, { label: 'Reason' }, { label: 'Detail' }, { label: 'Hash' }], rows, empty(events.length ? 'No events match' : 'No audit events yet', events.length ? 'Pick another filter.' : 'Events appear here once actions are recorded.'), 'md')}`,
+${table('Audit events', [{ label: 'Seq', num: true }, { label: 'Time (UTC)', wide: true }, { label: 'Actor' }, { label: 'Action' }, { label: 'Resource', wide: true }, { label: 'Outcome' }, { label: 'Reason', wide: true }, { label: 'Detail', wide: true }, { label: 'Hash', wide: true }], rows, empty(events.length ? 'No events match' : 'No audit events yet', events.length ? 'Pick another filter.' : 'Events appear here once actions are recorded.'), 'md')}`,
   };
 }

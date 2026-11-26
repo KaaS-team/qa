@@ -114,7 +114,7 @@ function wireframe(seed: number, failed: boolean): Buffer {
   box(40, 242, 260, 36, 225);
   box(40, 300, 120, 36, 32);
   if (failed) box(332, 190, 268, 88, 252, 252, 226, 226);
-  if (failed) box(348, 206, 200, 14, 193, 31, 50);
+  if (failed) box(348, 206, 200, 14, 0, 193, 31, 50);
   return encodePng({ width, height, data });
 }
 

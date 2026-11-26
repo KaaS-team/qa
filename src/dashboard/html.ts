@@ -98,6 +98,7 @@ export interface Cell {
   num?: boolean;
   wrap?: boolean;
   actions?: boolean;
+  wide?: boolean;
 }
 export interface Row {
   cells: (Cell | Child)[];
@@ -107,6 +108,8 @@ export interface Column {
   label: string;
   num?: boolean;
   actions?: boolean;
+  /** Hidden at phone width, so the columns that matter fit without scrolling. */
+  wide?: boolean;
 }
 
 const isCell = (c: Cell | Child): c is Cell => typeof c === 'object' && c !== null && !Array.isArray(c) && !(c instanceof Html) && 'content' in c;
@@ -114,14 +117,15 @@ const isCell = (c: Cell | Child): c is Cell => typeof c === 'object' && c !== nu
 /** table: a data table, or its empty state when there are no rows. */
 export function table(caption: string, columns: Column[], rows: Row[], whenEmpty: Html, height?: 'md'): Html {
   if (rows.length === 0) return whenEmpty;
-  const cls = (c: { num?: boolean; wrap?: boolean; actions?: boolean }) => {
-    const names = [c.num ? 'ui-num' : '', c.wrap ? 'ui-wrap' : '', c.actions ? 'ui-actions' : ''].filter(Boolean).join(' ');
+  const cls = (c: { num?: boolean; wrap?: boolean; actions?: boolean; wide?: boolean }) => {
+    const names = [c.num ? 'ui-num' : '', c.wrap ? 'ui-wrap' : '', c.actions ? 'ui-actions' : '', c.wide ? 'dash-wide' : ''].filter(Boolean).join(' ');
     return names ? html` class="${names}"` : '';
   };
   const head = columns.map((c) => html`<th scope="col"${cls(c)}>${c.actions ? html`<span class="ui-visually-hidden">${c.label}</span>` : c.label}</th>`);
   const body = rows.map((r) => {
     const cells = r.cells.map((c, i) => {
-      const cell: Cell = isCell(c) ? c : { content: c, num: columns[i]?.num, actions: columns[i]?.actions };
+      const col = columns[i];
+      const cell: Cell = isCell(c) ? { ...c, wide: col?.wide } : { content: c, num: col?.num, actions: col?.actions, wide: col?.wide };
       return html`<td${cls(cell)}>${cell.content}</td>`;
     });
     return html`<tr${statusAttr(r.status)}>${cells}</tr>\n`;

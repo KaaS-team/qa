@@ -27,7 +27,7 @@ export function casesPage(store: Store): Page {
     body: html`${pageHeader('Cases', 'One row per test, with its latest result and pass rate.')}
 ${table(
   'Cases',
-  [{ label: 'Case' }, { label: 'Title' }, { label: 'Flow' }, { label: 'Last result' }, { label: 'Pass rate', num: true }, { label: 'Runs', num: true }, { label: 'Last run (UTC)' }],
+  [{ label: 'Case' }, { label: 'Title', wide: true }, { label: 'Flow', wide: true }, { label: 'Last result' }, { label: 'Pass rate', wide: true, num: true }, { label: 'Runs', wide: true, num: true }, { label: 'Last run (UTC)', wide: true }],
   rows,
   empty('No cases yet', 'Write a test in qa/ as a .qa.md file, then run it.'),
 )}`,
@@ -71,7 +71,7 @@ ${test.expectations.length ? html`<div class="ui-card-body dash-expect"><h3>Expe
 ${card('Steps', steps)}
 ${table(
   'History',
-  [{ label: 'Run' }, { label: 'Result' }, { label: 'Duration', num: true }, { label: 'What broke' }, { label: 'Started (UTC)' }, { label: 'Evidence', actions: true }],
+  [{ label: 'Run' }, { label: 'Result' }, { label: 'Duration', wide: true, num: true }, { label: 'What broke' }, { label: 'Started (UTC)', wide: true }, { label: 'Evidence', actions: true }],
   rows,
   empty('Not run yet', 'This test has no runs. Run it with kaas-qa run.'),
 )}
@@ -119,7 +119,7 @@ export function issuesPage(store: Store, filter: string): Page {
     crumbs: [{ label: 'Issues' }],
     body: html`${pageHeader('Issues', 'A failed case opens an issue. A later pass marks it fixed.')}
 ${bar}
-${table('Issues', [{ label: 'Issue' }, { label: 'Title' }, { label: 'Status' }, { label: 'Case' }, { label: 'Last run' }, { label: 'Opened (UTC)' }], rows, empty(key === 'open' ? 'No open issues' : 'No issues here', key === 'open' ? 'Every case passed on its latest run.' : 'Pick another filter.'))}`,
+${table('Issues', [{ label: 'Issue' }, { label: 'Title', wide: true }, { label: 'Status' }, { label: 'Case', wide: true }, { label: 'Last run', wide: true }, { label: 'Opened (UTC)' }], rows, empty(key === 'open' ? 'No open issues' : 'No issues here', key === 'open' ? 'Every case passed on its latest run.' : 'Pick another filter.'))}`,
   };
 }
 

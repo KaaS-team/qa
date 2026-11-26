@@ -1,0 +1,20 @@
+name: dashboard
+on:
+  pull_request:
+  push:
+    branches: [main]
+jobs:
+  dashboard-screens:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npx playwright install --with-deps chromium
+      # axe-core is only needed here, so it is not a package dependency.
+      - run: npm i --no-save --ignore-scripts --no-audit --no-fund axe-core@4.14.0
+      - run: node src/dashboard/screens.ts --axe node_modules/axe-core/axe.min.js --out reports/cloud/Q12
