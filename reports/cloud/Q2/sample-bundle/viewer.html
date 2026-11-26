@@ -1,0 +1,11 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Evidence: checkout-guest</title>
+<style>body{font:15px system-ui,sans-serif;max-width:60rem;margin:2rem auto;padding:0 1rem;color:#1b1b1b}
+section{border-top:1px solid #ccc;padding:1rem 0}img{max-width:100%;border:1px solid #ccc}.meta{color:#666}
+li.error b{color:#b00020}li.warn b{color:#8a5a00}td{padding:0 .75rem 0 0;font-family:monospace}
+@media (prefers-color-scheme:dark){body{background:#111;color:#eee}.meta{color:#aaa}}</style></head>
+<body><h1>checkout-guest</h1><p class="meta">Run run-sample-001</p><p><a href="index.json">index.json</a></p>
+<section><h3>Step 1: Open the home page</h3><p class="meta">800 ms</p><a href="steps/0.png"><img src="steps/0.png" alt="Screenshot of step 1"></a><p><a href="steps/0.html">DOM snapshot</a></p><h4>Console</h4><ul><li class="warn"><b>warn</b> Deprecated API</li></ul><h4>Network</h4><table><tr><td>GET</td><td>200</td><td>https://preview.example.com/</td></tr></table></section>
+<section><h3>Step 2: Add the first product to the cart</h3><p class="meta">400 ms</p><a href="steps/1.png"><img src="steps/1.png" alt="Screenshot of step 2"></a><h4>Network</h4><table><tr><td>POST</td><td>201</td><td>https://preview.example.com/api/cart?token=[redacted]</td></tr></table></section>
+</body></html>
