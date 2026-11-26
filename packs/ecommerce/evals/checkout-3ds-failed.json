@@ -1,0 +1,75 @@
+{
+  "id": "checkout-3ds-failed",
+  "test": "checkout-3ds-failed",
+  "goal": "A failed challenge leaves the order unpaid and the cart payable.",
+  "steps": [
+    {
+      "request": "POST /api/carts",
+      "body": {},
+      "expect": {
+        "status": 201
+      },
+      "save": {
+        "cart": "id"
+      }
+    },
+    {
+      "request": "POST /api/carts/{{cart}}/items",
+      "body": {
+        "sku": "HOODIE",
+        "qty": 1
+      }
+    },
+    {
+      "request": "POST /api/carts/{{cart}}/checkout",
+      "body": {
+        "region": "US-CA",
+        "card": {
+          "number": "{{data.cards.threeDs}}",
+          "exp": "{{data.cards.expiry}}"
+        }
+      },
+      "expect": {
+        "status": 202
+      },
+      "save": {
+        "order": "orderId"
+      }
+    },
+    {
+      "request": "POST /api/orders/{{order}}/3ds",
+      "body": {
+        "outcome": "fail"
+      },
+      "expect": {
+        "status": 402,
+        "json": {
+          "error": "authentication_failed"
+        }
+      }
+    },
+    {
+      "request": "GET /api/orders/{{order}}",
+      "expect": {
+        "json": {
+          "status": "failed"
+        }
+      }
+    },
+    {
+      "request": "POST /api/carts/{{cart}}/checkout",
+      "body": {
+        "region": "US-CA",
+        "card": {
+          "number": "{{data.cards.good}}",
+          "exp": "{{data.cards.expiry}}"
+        }
+      },
+      "expect": {
+        "json": {
+          "status": "paid"
+        }
+      }
+    }
+  ]
+}

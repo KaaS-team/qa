@@ -1,0 +1,69 @@
+{
+  "id": "tax-shipping-regions",
+  "test": "tax-shipping-regions",
+  "goal": "Tax and shipping per region, with VAT on shipping in DE and GB.",
+  "steps": [
+    {
+      "request": "POST /api/carts",
+      "body": {},
+      "expect": {
+        "status": 201
+      },
+      "save": {
+        "cart": "id"
+      }
+    },
+    {
+      "request": "POST /api/carts/{{cart}}/items",
+      "body": {
+        "sku": "HOODIE",
+        "qty": 1
+      }
+    },
+    {
+      "request": "GET /api/carts/{{cart}}?region=US-CA",
+      "expect": {
+        "json": {
+          "price": {
+            "shipping": 500,
+            "tax": 435,
+            "total": 6935
+          }
+        }
+      }
+    },
+    {
+      "request": "GET /api/carts/{{cart}}?region=DE",
+      "expect": {
+        "json": {
+          "price": {
+            "shipping": 800,
+            "tax": 1292,
+            "total": 8092
+          }
+        }
+      }
+    },
+    {
+      "request": "GET /api/carts/{{cart}}?region=GB",
+      "expect": {
+        "json": {
+          "price": {
+            "shipping": 700,
+            "tax": 1340,
+            "total": 8040
+          }
+        }
+      }
+    },
+    {
+      "request": "GET /api/carts/{{cart}}?region=FR",
+      "expect": {
+        "status": 422,
+        "json": {
+          "error": "region_unsupported"
+        }
+      }
+    }
+  ]
+}

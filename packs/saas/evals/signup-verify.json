@@ -1,0 +1,75 @@
+{
+  "id": "signup-verify",
+  "test": "signup-verify",
+  "goal": "Sign-up creates an unverified account that cannot sign in until verified.",
+  "steps": [
+    {
+      "request": "POST /api/signup",
+      "body": {
+        "email": "{{data.owner.email}}",
+        "password": "{{data.owner.password}}",
+        "orgName": "{{data.owner.org}}"
+      },
+      "expect": {
+        "status": 201,
+        "json": {
+          "verified": false
+        }
+      },
+      "save": {
+        "org": "orgId"
+      }
+    },
+    {
+      "request": "POST /api/login",
+      "body": {
+        "email": "{{data.owner.email}}",
+        "password": "{{data.owner.password}}"
+      },
+      "expect": {
+        "status": 403,
+        "json": {
+          "error": "email_unverified"
+        }
+      }
+    },
+    {
+      "request": "GET /api/outbox?to={{data.owner.email}}",
+      "expect": {
+        "json": {
+          "messages": [
+            {
+              "kind": "verify"
+            }
+          ]
+        }
+      },
+      "save": {
+        "verifyToken": "messages.0.token"
+      }
+    },
+    {
+      "request": "POST /api/verify",
+      "body": {
+        "token": "{{verifyToken}}"
+      },
+      "expect": {
+        "json": {
+          "verified": true
+        }
+      }
+    },
+    {
+      "request": "POST /api/login",
+      "body": {
+        "email": "{{data.owner.email}}",
+        "password": "{{data.owner.password}}"
+      },
+      "expect": {
+        "json": {
+          "orgId": "{{org}}"
+        }
+      }
+    }
+  ]
+}

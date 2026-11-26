@@ -1,0 +1,60 @@
+{
+  "id": "promo-rejected",
+  "test": "promo-rejected",
+  "goal": "Expired and under-minimum codes are refused and leave the total alone.",
+  "steps": [
+    {
+      "request": "POST /api/carts",
+      "body": {},
+      "expect": {
+        "status": 201
+      },
+      "save": {
+        "cart": "id"
+      }
+    },
+    {
+      "request": "POST /api/carts/{{cart}}/items",
+      "body": {
+        "sku": "TSHIRT",
+        "qty": 1
+      }
+    },
+    {
+      "request": "POST /api/carts/{{cart}}/promo",
+      "body": {
+        "code": "{{data.promo.expired}}"
+      },
+      "expect": {
+        "status": 422,
+        "json": {
+          "error": "promo_expired"
+        }
+      }
+    },
+    {
+      "request": "POST /api/carts/{{cart}}/promo",
+      "body": {
+        "code": "{{data.promo.minimum}}"
+      },
+      "expect": {
+        "status": 422,
+        "json": {
+          "error": "promo_minimum_not_met"
+        }
+      }
+    },
+    {
+      "request": "GET /api/carts/{{cart}}?region=US-CA",
+      "expect": {
+        "json": {
+          "promo": null,
+          "price": {
+            "promoDiscount": 0,
+            "total": 3181
+          }
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,78 @@
+{
+  "id": "voucher-single-use",
+  "test": "voucher-single-use",
+  "goal": "A voucher is consumed by a paid order.",
+  "steps": [
+    {
+      "request": "POST /api/carts",
+      "body": {},
+      "expect": {
+        "status": 201
+      },
+      "save": {
+        "cart": "id"
+      }
+    },
+    {
+      "request": "POST /api/carts/{{cart}}/items",
+      "body": {
+        "sku": "HOODIE",
+        "qty": 1
+      }
+    },
+    {
+      "request": "POST /api/carts/{{cart}}/voucher",
+      "body": {
+        "code": "{{data.promo.voucher}}"
+      }
+    },
+    {
+      "request": "POST /api/carts/{{cart}}/checkout",
+      "body": {
+        "region": "US-CA",
+        "card": {
+          "number": "{{data.cards.good}}",
+          "exp": "{{data.cards.expiry}}"
+        }
+      },
+      "expect": {
+        "json": {
+          "status": "paid",
+          "price": {
+            "voucherDiscount": 500,
+            "total": 6399
+          }
+        }
+      }
+    },
+    {
+      "request": "POST /api/carts",
+      "body": {},
+      "expect": {
+        "status": 201
+      },
+      "save": {
+        "cart": "id"
+      }
+    },
+    {
+      "request": "POST /api/carts/{{cart}}/items",
+      "body": {
+        "sku": "HOODIE",
+        "qty": 1
+      }
+    },
+    {
+      "request": "POST /api/carts/{{cart}}/voucher",
+      "body": {
+        "code": "{{data.promo.voucher}}"
+      },
+      "expect": {
+        "status": 422,
+        "json": {
+          "error": "voucher_used"
+        }
+      }
+    }
+  ]
+}

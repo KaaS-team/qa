@@ -1,0 +1,44 @@
+{
+  "id": "cart-totals",
+  "test": "cart-totals",
+  "goal": "Subtotal, shipping, tax and total for a mixed cart in US-CA.",
+  "steps": [
+    {
+      "request": "POST /api/carts",
+      "body": {},
+      "expect": {
+        "status": 201
+      },
+      "save": {
+        "cart": "id"
+      }
+    },
+    {
+      "request": "POST /api/carts/{{cart}}/items",
+      "body": {
+        "sku": "TSHIRT",
+        "qty": 1
+      }
+    },
+    {
+      "request": "POST /api/carts/{{cart}}/items",
+      "body": {
+        "sku": "MUG",
+        "qty": 1
+      }
+    },
+    {
+      "request": "GET /api/carts/{{cart}}?region=US-CA",
+      "expect": {
+        "json": {
+          "price": {
+            "subtotal": 3700,
+            "shipping": 500,
+            "tax": 268,
+            "total": 4468
+          }
+        }
+      }
+    }
+  ]
+}

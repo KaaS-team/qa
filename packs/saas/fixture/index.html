@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Fixture SaaS</title></head>
+<body>
+<h1>Create your workspace</h1>
+<form id="signup">
+  <label>Work email <input id="email" type="email"></label>
+  <label>Password <input id="password" type="password"></label>
+  <label>Workspace name <input id="org"></label>
+  <button type="submit">Sign up</button>
+</form>
+<p id="result" role="status"></p>
+<script>
+document.getElementById('signup').onsubmit = async (e) => {
+  e.preventDefault();
+  const v = (id) => document.getElementById(id).value;
+  const r = await fetch('/api/signup', { method: 'POST', body: JSON.stringify({ email: v('email'), password: v('password'), orgName: v('org') }) });
+  const data = await r.json();
+  document.getElementById('result').textContent = r.status === 201 ? 'Check your email to verify your address' : data.error;
+};
+</script>
+</body>
+</html>

@@ -1,0 +1,84 @@
+{
+  "id": "kyc-manual-review",
+  "test": "kyc-manual-review",
+  "goal": "A review result from the vendor unlocks the account.",
+  "steps": [
+    {
+      "request": "POST /api/register",
+      "body": {
+        "email": "{{data.alice.email}}",
+        "password": "{{data.alice.password}}"
+      },
+      "expect": {
+        "status": 201
+      },
+      "save": {
+        "userId": "userId"
+      }
+    },
+    {
+      "request": "POST /api/login",
+      "body": {
+        "email": "{{data.alice.email}}",
+        "password": "{{data.alice.password}}"
+      },
+      "save": {
+        "session": "session"
+      }
+    },
+    {
+      "request": "POST /api/kyc",
+      "body": {
+        "session": "{{session}}",
+        "fullName": "{{data.kyc.name}}",
+        "documentNumber": "{{data.kyc.reviewDoc}}",
+        "dob": "{{data.kyc.adultDob}}",
+        "country": "{{data.kyc.country}}"
+      },
+      "expect": {
+        "json": {
+          "status": "manual_review"
+        }
+      }
+    },
+    {
+      "request": "POST /api/transfers",
+      "body": {
+        "session": "{{session}}",
+        "amount": 1000,
+        "to": "GB00TEST"
+      },
+      "expect": {
+        "status": 403,
+        "json": {
+          "error": "kyc_required"
+        }
+      }
+    },
+    {
+      "request": "POST /api/sandbox/kyc/{{userId}}/decision",
+      "body": {
+        "decision": "approved"
+      },
+      "expect": {
+        "json": {
+          "status": "approved"
+        }
+      }
+    },
+    {
+      "request": "POST /api/transfers",
+      "body": {
+        "session": "{{session}}",
+        "amount": 1000,
+        "to": "GB00TEST"
+      },
+      "expect": {
+        "status": 201,
+        "json": {
+          "sent": 1000
+        }
+      }
+    }
+  ]
+}

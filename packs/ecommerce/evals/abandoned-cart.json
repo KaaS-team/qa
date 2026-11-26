@@ -1,0 +1,91 @@
+{
+  "id": "abandoned-cart",
+  "test": "abandoned-cart",
+  "goal": "An idle cart with an email gets one reminder that links back to it.",
+  "steps": [
+    {
+      "request": "POST /api/carts",
+      "body": {
+        "email": "{{data.shopper.email}}"
+      },
+      "expect": {
+        "status": 201
+      },
+      "save": {
+        "cart": "id"
+      }
+    },
+    {
+      "request": "POST /api/carts/{{cart}}/items",
+      "body": {
+        "sku": "MUG",
+        "qty": 1
+      }
+    },
+    {
+      "request": "POST /api/abandoned/sweep",
+      "body": {
+        "olderThanMinutes": 60
+      },
+      "expect": {
+        "json": {
+          "sent": 0
+        }
+      }
+    },
+    {
+      "request": "POST /api/clock/advance",
+      "body": {
+        "minutes": 120
+      }
+    },
+    {
+      "request": "POST /api/abandoned/sweep",
+      "body": {
+        "olderThanMinutes": 60
+      },
+      "expect": {
+        "json": {
+          "sent": 1
+        }
+      }
+    },
+    {
+      "request": "POST /api/abandoned/sweep",
+      "body": {
+        "olderThanMinutes": 60
+      },
+      "expect": {
+        "json": {
+          "sent": 0
+        }
+      }
+    },
+    {
+      "request": "GET /api/outbox",
+      "expect": {
+        "json": {
+          "messages": [
+            {
+              "to": "{{data.shopper.email}}",
+              "link": "/api/carts/{{cart}}"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": "GET /api/carts/{{cart}}",
+      "expect": {
+        "json": {
+          "items": [
+            {
+              "sku": "MUG",
+              "qty": 1
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,70 @@
+{
+  "id": "checkout-3ds-complete",
+  "test": "checkout-3ds-complete",
+  "goal": "A 3-D Secure card asks for a challenge, then pays.",
+  "steps": [
+    {
+      "request": "POST /api/carts",
+      "body": {},
+      "expect": {
+        "status": 201
+      },
+      "save": {
+        "cart": "id"
+      }
+    },
+    {
+      "request": "POST /api/carts/{{cart}}/items",
+      "body": {
+        "sku": "HOODIE",
+        "qty": 1
+      }
+    },
+    {
+      "request": "POST /api/carts/{{cart}}/checkout",
+      "body": {
+        "region": "US-CA",
+        "card": {
+          "number": "{{data.cards.threeDs}}",
+          "exp": "{{data.cards.expiry}}"
+        }
+      },
+      "expect": {
+        "status": 202,
+        "json": {
+          "status": "requires_action"
+        }
+      },
+      "save": {
+        "order": "orderId"
+      }
+    },
+    {
+      "request": "GET /api/orders/{{order}}",
+      "expect": {
+        "json": {
+          "status": "pending_3ds"
+        }
+      }
+    },
+    {
+      "request": "POST /api/orders/{{order}}/3ds",
+      "body": {
+        "outcome": "complete"
+      },
+      "expect": {
+        "json": {
+          "status": "paid"
+        }
+      }
+    },
+    {
+      "request": "GET /api/orders/{{order}}",
+      "expect": {
+        "json": {
+          "status": "paid"
+        }
+      }
+    }
+  ]
+}

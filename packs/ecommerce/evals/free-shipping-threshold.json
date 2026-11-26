@@ -1,0 +1,62 @@
+{
+  "id": "free-shipping-threshold",
+  "test": "free-shipping-threshold",
+  "goal": "Shipping is judged after the promo.",
+  "steps": [
+    {
+      "request": "POST /api/carts",
+      "body": {},
+      "expect": {
+        "status": 201
+      },
+      "save": {
+        "cart": "id"
+      }
+    },
+    {
+      "request": "POST /api/carts/{{cart}}/items",
+      "body": {
+        "sku": "HOODIE",
+        "qty": 1
+      }
+    },
+    {
+      "request": "POST /api/carts/{{cart}}/items",
+      "body": {
+        "sku": "TSHIRT",
+        "qty": 2
+      }
+    },
+    {
+      "request": "GET /api/carts/{{cart}}?region=US-CA",
+      "expect": {
+        "json": {
+          "price": {
+            "subtotal": 11000,
+            "shipping": 0,
+            "tax": 798,
+            "total": 11798
+          }
+        }
+      }
+    },
+    {
+      "request": "POST /api/carts/{{cart}}/promo",
+      "body": {
+        "code": "{{data.promo.valid}}"
+      }
+    },
+    {
+      "request": "GET /api/carts/{{cart}}?region=US-CA",
+      "expect": {
+        "json": {
+          "price": {
+            "shipping": 500,
+            "tax": 718,
+            "total": 11118
+          }
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,100 @@
+{
+  "id": "billing-upgrade",
+  "test": "billing-upgrade",
+  "goal": "A paid upgrade changes the plan and records one invoice.",
+  "steps": [
+    {
+      "request": "POST /api/signup",
+      "body": {
+        "email": "{{data.owner.email}}",
+        "password": "{{data.owner.password}}",
+        "orgName": "{{data.owner.org}}"
+      },
+      "expect": {
+        "status": 201,
+        "json": {
+          "verified": false
+        }
+      },
+      "save": {
+        "org": "orgId"
+      }
+    },
+    {
+      "request": "GET /api/outbox?to={{data.owner.email}}",
+      "expect": {
+        "json": {
+          "messages": [
+            {
+              "kind": "verify"
+            }
+          ]
+        }
+      },
+      "save": {
+        "verifyToken": "messages.0.token"
+      }
+    },
+    {
+      "request": "POST /api/verify",
+      "body": {
+        "token": "{{verifyToken}}"
+      },
+      "expect": {
+        "json": {
+          "verified": true
+        }
+      }
+    },
+    {
+      "request": "POST /api/login",
+      "body": {
+        "email": "{{data.owner.email}}",
+        "password": "{{data.owner.password}}"
+      },
+      "save": {
+        "ownerSession": "session"
+      }
+    },
+    {
+      "request": "GET /api/orgs/{{org}}/billing?session={{ownerSession}}",
+      "expect": {
+        "json": {
+          "plan": "free",
+          "seats": 1,
+          "invoices": []
+        }
+      }
+    },
+    {
+      "request": "POST /api/orgs/{{org}}/billing/plan",
+      "body": {
+        "session": "{{ownerSession}}",
+        "plan": "pro",
+        "card": {
+          "number": "{{data.cards.good}}"
+        }
+      },
+      "expect": {
+        "json": {
+          "plan": "pro"
+        }
+      }
+    },
+    {
+      "request": "GET /api/orgs/{{org}}/billing?session={{ownerSession}}",
+      "expect": {
+        "json": {
+          "plan": "pro",
+          "seats": 5,
+          "invoices": [
+            {
+              "plan": "pro",
+              "amount": 2900
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

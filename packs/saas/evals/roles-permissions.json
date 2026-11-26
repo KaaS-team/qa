@@ -1,0 +1,282 @@
+{
+  "id": "roles-permissions",
+  "test": "roles-permissions",
+  "goal": "Viewer reads only, member writes, admin manages people, only the owner sees billing.",
+  "steps": [
+    {
+      "request": "POST /api/signup",
+      "body": {
+        "email": "{{data.owner.email}}",
+        "password": "{{data.owner.password}}",
+        "orgName": "{{data.owner.org}}"
+      },
+      "expect": {
+        "status": 201,
+        "json": {
+          "verified": false
+        }
+      },
+      "save": {
+        "org": "orgId"
+      }
+    },
+    {
+      "request": "GET /api/outbox?to={{data.owner.email}}",
+      "expect": {
+        "json": {
+          "messages": [
+            {
+              "kind": "verify"
+            }
+          ]
+        }
+      },
+      "save": {
+        "verifyToken": "messages.0.token"
+      }
+    },
+    {
+      "request": "POST /api/verify",
+      "body": {
+        "token": "{{verifyToken}}"
+      },
+      "expect": {
+        "json": {
+          "verified": true
+        }
+      }
+    },
+    {
+      "request": "POST /api/login",
+      "body": {
+        "email": "{{data.owner.email}}",
+        "password": "{{data.owner.password}}"
+      },
+      "save": {
+        "ownerSession": "session"
+      }
+    },
+    {
+      "request": "POST /api/orgs/{{org}}/billing/plan",
+      "body": {
+        "session": "{{ownerSession}}",
+        "plan": "pro",
+        "card": {
+          "number": "{{data.cards.good}}"
+        }
+      },
+      "expect": {
+        "json": {
+          "plan": "pro"
+        }
+      }
+    },
+    {
+      "request": "POST /api/orgs/{{org}}/invites",
+      "body": {
+        "session": "{{ownerSession}}",
+        "email": "{{data.admin.email}}",
+        "role": "admin"
+      },
+      "expect": {
+        "status": 201
+      }
+    },
+    {
+      "request": "GET /api/outbox?to={{data.admin.email}}",
+      "expect": {
+        "json": {
+          "messages": [
+            {
+              "kind": "invite"
+            }
+          ]
+        }
+      },
+      "save": {
+        "adminSessionToken": "messages.0.token"
+      }
+    },
+    {
+      "request": "POST /api/invites/accept",
+      "body": {
+        "token": "{{adminSessionToken}}",
+        "password": "{{data.admin.password}}"
+      },
+      "expect": {
+        "json": {
+          "role": "admin"
+        }
+      },
+      "save": {
+        "adminSession": "session"
+      }
+    },
+    {
+      "request": "POST /api/orgs/{{org}}/invites",
+      "body": {
+        "session": "{{ownerSession}}",
+        "email": "{{data.member.email}}",
+        "role": "member"
+      },
+      "expect": {
+        "status": 201
+      }
+    },
+    {
+      "request": "GET /api/outbox?to={{data.member.email}}",
+      "expect": {
+        "json": {
+          "messages": [
+            {
+              "kind": "invite"
+            }
+          ]
+        }
+      },
+      "save": {
+        "memberSessionToken": "messages.0.token"
+      }
+    },
+    {
+      "request": "POST /api/invites/accept",
+      "body": {
+        "token": "{{memberSessionToken}}",
+        "password": "{{data.member.password}}"
+      },
+      "expect": {
+        "json": {
+          "role": "member"
+        }
+      },
+      "save": {
+        "memberSession": "session"
+      }
+    },
+    {
+      "request": "POST /api/orgs/{{org}}/invites",
+      "body": {
+        "session": "{{ownerSession}}",
+        "email": "{{data.viewer.email}}",
+        "role": "viewer"
+      },
+      "expect": {
+        "status": 201
+      }
+    },
+    {
+      "request": "GET /api/outbox?to={{data.viewer.email}}",
+      "expect": {
+        "json": {
+          "messages": [
+            {
+              "kind": "invite"
+            }
+          ]
+        }
+      },
+      "save": {
+        "viewerSessionToken": "messages.0.token"
+      }
+    },
+    {
+      "request": "POST /api/invites/accept",
+      "body": {
+        "token": "{{viewerSessionToken}}",
+        "password": "{{data.viewer.password}}"
+      },
+      "expect": {
+        "json": {
+          "role": "viewer"
+        }
+      },
+      "save": {
+        "viewerSession": "session"
+      }
+    },
+    {
+      "request": "POST /api/orgs/{{org}}/projects",
+      "body": {
+        "session": "{{viewerSession}}",
+        "name": "Launch"
+      },
+      "expect": {
+        "status": 403,
+        "json": {
+          "error": "forbidden"
+        }
+      }
+    },
+    {
+      "request": "POST /api/orgs/{{org}}/projects",
+      "body": {
+        "session": "{{memberSession}}",
+        "name": "Launch"
+      },
+      "expect": {
+        "status": 201,
+        "json": {
+          "projects": [
+            "Launch"
+          ]
+        }
+      }
+    },
+    {
+      "request": "GET /api/orgs/{{org}}/members?session={{viewerSession}}",
+      "expect": {
+        "json": {
+          "members": [
+            {},
+            {},
+            {},
+            {}
+          ]
+        }
+      }
+    },
+    {
+      "request": "POST /api/orgs/{{org}}/invites",
+      "body": {
+        "session": "{{adminSession}}",
+        "email": "new@acme.test",
+        "role": "member"
+      },
+      "expect": {
+        "status": 201
+      }
+    },
+    {
+      "request": "POST /api/orgs/{{org}}/invites",
+      "body": {
+        "session": "{{adminSession}}",
+        "email": "boss@acme.test",
+        "role": "owner"
+      },
+      "expect": {
+        "status": 403,
+        "json": {
+          "error": "forbidden"
+        }
+      }
+    },
+    {
+      "request": "GET /api/orgs/{{org}}/billing?session={{adminSession}}",
+      "expect": {
+        "status": 403,
+        "json": {
+          "error": "forbidden"
+        }
+      }
+    },
+    {
+      "request": "GET /api/orgs/{{org}}/billing?session={{ownerSession}}",
+      "expect": {
+        "json": {
+          "plan": "pro",
+          "seatsUsed": 5
+        }
+      }
+    }
+  ]
+}

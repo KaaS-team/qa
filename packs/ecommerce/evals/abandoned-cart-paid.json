@@ -1,0 +1,66 @@
+{
+  "id": "abandoned-cart-paid",
+  "test": "abandoned-cart-paid",
+  "goal": "A paid cart is never reminded.",
+  "steps": [
+    {
+      "request": "POST /api/carts",
+      "body": {
+        "email": "{{data.shopper.email}}"
+      },
+      "expect": {
+        "status": 201
+      },
+      "save": {
+        "cart": "id"
+      }
+    },
+    {
+      "request": "POST /api/carts/{{cart}}/items",
+      "body": {
+        "sku": "MUG",
+        "qty": 1
+      }
+    },
+    {
+      "request": "POST /api/carts/{{cart}}/checkout",
+      "body": {
+        "region": "US-CA",
+        "card": {
+          "number": "{{data.cards.good}}",
+          "exp": "{{data.cards.expiry}}"
+        }
+      },
+      "expect": {
+        "json": {
+          "status": "paid"
+        }
+      }
+    },
+    {
+      "request": "POST /api/clock/advance",
+      "body": {
+        "minutes": 120
+      }
+    },
+    {
+      "request": "POST /api/abandoned/sweep",
+      "body": {
+        "olderThanMinutes": 60
+      },
+      "expect": {
+        "json": {
+          "sent": 0
+        }
+      }
+    },
+    {
+      "request": "GET /api/outbox",
+      "expect": {
+        "json": {
+          "messages": []
+        }
+      }
+    }
+  ]
+}
