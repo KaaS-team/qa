@@ -1,0 +1,283 @@
+{
+  "schema": "knowledge.v1",
+  "app": "fixture-app",
+  "generated_at": "2026-11-26T19:00:00.000Z",
+  "routes": [
+    {
+      "id": "home",
+      "path": "/",
+      "title": "Home"
+    },
+    {
+      "id": "products",
+      "path": "/products",
+      "title": "Products"
+    },
+    {
+      "id": "about",
+      "path": "/about",
+      "title": "About"
+    },
+    {
+      "id": "contact",
+      "path": "/contact",
+      "title": "Contact"
+    },
+    {
+      "id": "login",
+      "path": "/login",
+      "title": "Sign in"
+    },
+    {
+      "id": "admin",
+      "path": "/admin",
+      "requires_login": true
+    },
+    {
+      "id": "products-id",
+      "path": "/products/:id",
+      "title": "Product 1"
+    },
+    {
+      "id": "orders-id",
+      "path": "/orders/:id",
+      "title": "Order 10"
+    }
+  ],
+  "features": [
+    {
+      "id": "send-message-on-contact-contact",
+      "name": "Send message on Contact",
+      "routes": [
+        "contact"
+      ]
+    },
+    {
+      "id": "sign-in-login",
+      "name": "Sign in",
+      "routes": [
+        "login"
+      ]
+    }
+  ],
+  "logins": [
+    {
+      "id": "admin",
+      "persona": "admin",
+      "route": "login",
+      "secret_ref": "QA_ADMIN_LOGIN"
+    }
+  ],
+  "edges": [
+    {
+      "from": "home",
+      "to": "products",
+      "action": "Click Products"
+    },
+    {
+      "from": "home",
+      "to": "about",
+      "action": "Click About"
+    },
+    {
+      "from": "home",
+      "to": "contact",
+      "action": "Click Contact"
+    },
+    {
+      "from": "home",
+      "to": "login",
+      "action": "Click Sign in"
+    },
+    {
+      "from": "home",
+      "to": "admin",
+      "action": "Click Admin"
+    },
+    {
+      "from": "products",
+      "to": "home",
+      "action": "Click Home"
+    },
+    {
+      "from": "products",
+      "to": "about",
+      "action": "Click About"
+    },
+    {
+      "from": "products",
+      "to": "contact",
+      "action": "Click Contact"
+    },
+    {
+      "from": "products",
+      "to": "login",
+      "action": "Click Sign in"
+    },
+    {
+      "from": "products",
+      "to": "admin",
+      "action": "Click Admin"
+    },
+    {
+      "from": "products",
+      "to": "products-id",
+      "action": "Click One"
+    },
+    {
+      "from": "products",
+      "to": "products-id",
+      "action": "Click Two"
+    },
+    {
+      "from": "products",
+      "to": "products-id",
+      "action": "Click Three"
+    },
+    {
+      "from": "about",
+      "to": "home",
+      "action": "Click Home"
+    },
+    {
+      "from": "about",
+      "to": "products",
+      "action": "Click Products"
+    },
+    {
+      "from": "about",
+      "to": "contact",
+      "action": "Click Contact"
+    },
+    {
+      "from": "about",
+      "to": "login",
+      "action": "Click Sign in"
+    },
+    {
+      "from": "about",
+      "to": "admin",
+      "action": "Click Admin"
+    },
+    {
+      "from": "contact",
+      "to": "home",
+      "action": "Click Home"
+    },
+    {
+      "from": "contact",
+      "to": "products",
+      "action": "Click Products"
+    },
+    {
+      "from": "contact",
+      "to": "about",
+      "action": "Click About"
+    },
+    {
+      "from": "contact",
+      "to": "login",
+      "action": "Click Sign in"
+    },
+    {
+      "from": "contact",
+      "to": "admin",
+      "action": "Click Admin"
+    },
+    {
+      "from": "login",
+      "to": "home",
+      "action": "Click Home"
+    },
+    {
+      "from": "login",
+      "to": "products",
+      "action": "Click Products"
+    },
+    {
+      "from": "login",
+      "to": "about",
+      "action": "Click About"
+    },
+    {
+      "from": "login",
+      "to": "contact",
+      "action": "Click Contact"
+    },
+    {
+      "from": "login",
+      "to": "admin",
+      "action": "Click Admin"
+    },
+    {
+      "from": "admin",
+      "to": "login",
+      "action": "Redirected to sign in"
+    },
+    {
+      "from": "products-id",
+      "to": "home",
+      "action": "Click Home"
+    },
+    {
+      "from": "products-id",
+      "to": "products",
+      "action": "Click Products"
+    },
+    {
+      "from": "products-id",
+      "to": "about",
+      "action": "Click About"
+    },
+    {
+      "from": "products-id",
+      "to": "contact",
+      "action": "Click Contact"
+    },
+    {
+      "from": "products-id",
+      "to": "login",
+      "action": "Click Sign in"
+    },
+    {
+      "from": "products-id",
+      "to": "admin",
+      "action": "Click Admin"
+    },
+    {
+      "from": "products-id",
+      "to": "orders-id",
+      "action": "Click Orders"
+    },
+    {
+      "from": "orders-id",
+      "to": "home",
+      "action": "Click Home"
+    },
+    {
+      "from": "orders-id",
+      "to": "products",
+      "action": "Click Products"
+    },
+    {
+      "from": "orders-id",
+      "to": "about",
+      "action": "Click About"
+    },
+    {
+      "from": "orders-id",
+      "to": "contact",
+      "action": "Click Contact"
+    },
+    {
+      "from": "orders-id",
+      "to": "login",
+      "action": "Click Sign in"
+    },
+    {
+      "from": "orders-id",
+      "to": "admin",
+      "action": "Click Admin"
+    }
+  ]
+}
