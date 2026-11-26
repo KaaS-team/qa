@@ -1,106 +1,120 @@
-/** The evidence viewer: steps on the left, the chosen step's screenshot, console and network on the right. */
-import type { ConsoleEntry } from '../../contracts/index.ts';
-import { attention, chip, empty, html, log, pageHeader, table, timeline, type LogLine, type Row, type Status } from '../html.ts';
-import type { Store } from '../data.ts';
-import { caseStatus, card, clock, duration, hrefWith, type Page } from '../layout.ts';
+/**
+ * Evidence views: the console, network and trace panels for one step, the video player and its step
+ * captions. The case result page in run-case.ts lays them out. Everything here reads evidence.v1 only.
+ */
+import type { ConsoleEntry, EvidenceV1 } from '../../contracts/index.ts';
+import { button, chip, empty, html, log, table, type Html, type LogLine, type Row, type Status } from '../html.ts';
+import { clock, duration, hrefWith } from '../layout.ts';
+import { pathOf, type StepState } from './run-parts.ts';
+
+export { evidencePage } from './run-case.ts';
 
 const LEVEL: Record<ConsoleEntry['level'], Status> = { error: 'fail', warn: 'wait', info: 'info', log: '', debug: '' };
+
+type Step = EvidenceV1['steps'][number];
 
 /** A link that serves one file of this bundle. The server only serves paths the bundle names. */
 export const fileHref = (runId: string, testId: string, path: string): string => hrefWith('/files', { run: runId, test: testId, path });
 
-/** Hides the query string of a URL: it can carry tokens even after redaction marks it. */
-function shortUrl(url: string): string {
-  try {
-    const u = new URL(url);
-    return `${u.pathname}${u.search ? '?…' : ''}`;
-  } catch {
-    return url.split('?')[0] ?? url;
-  }
+/** The console lines of one step, errors and warnings marked. */
+export function consolePanel(step: Step | undefined): Html {
+  const lines: LogLine[] = (step?.console ?? []).map((e) => ({ text: `${e.level.padEnd(5)} ${e.text}`, time: clock(e.ts), status: LEVEL[e.level] }));
+  return log('Console', lines, 'No console output in this step.');
 }
 
-export function evidencePage(store: Store, runId: string, testId: string, stepParam: string): Page | undefined {
-  const run = store.run(runId);
-  const c = run?.cases.find((x) => x.test_id === testId);
-  if (!run || !c) return undefined;
-  const found = store.evidence(runId, testId);
-  const crumbs = [
-    { label: 'Runs', href: '/runs' },
-    { label: run.id, href: `/runs/${encodeURIComponent(run.id)}` },
-    { label: testId },
-  ];
-  const cs = caseStatus(c.status);
-  const header = pageHeader(testId, html`${chip(cs.label, cs.status)} <span class="ui-muted">in run ${run.id}, ${duration(c.duration_ms)}</span>`);
-  if (!found) {
-    return {
-      title: `Evidence for ${testId}`,
-      section: '/runs',
-      crumbs,
-      body: html`${header}${empty('No evidence for this case', 'The run did not record a bundle for it. Evidence is written when the case runs in a browser.')}`,
-    };
-  }
-  const { bundle } = found;
-  const failedAt = c.status === 'failed' || c.status === 'error' ? bundle.steps.length - 1 : -1;
-  const wanted = Number.parseInt(stepParam, 10);
-  const index = Number.isInteger(wanted) && wanted >= 1 && wanted <= bundle.steps.length ? wanted - 1 : Math.max(failedAt, 0);
-  const step = bundle.steps[index];
-  const message = store.messages(run.id)[testId];
+const httpStatus = (n: number | undefined): Status => (n === undefined ? 'fail' : n >= 400 ? 'fail' : n >= 300 ? 'info' : 'pass');
 
-  const events = bundle.steps.map((s, i) => {
-    const errors = s.console.filter((e) => e.level === 'error').length;
-    const failed = i === failedAt;
-    const status: Status = failed ? 'fail' : i < (failedAt === -1 ? bundle.steps.length : failedAt) ? 'pass' : '';
-    const label = html`<a href="${hrefWith(`/runs/${encodeURIComponent(run.id)}/cases/${encodeURIComponent(testId)}`, { step: String(i + 1) })}"${i === index ? html` aria-current="step"` : ''}>${i + 1}. ${s.text}</a>`;
-    return {
-      time: clock(s.started_at),
-      title: label,
-      duration: duration(s.duration_ms),
-      status,
-      body: failed ? 'Failed here' : errors ? `${errors} console ${errors === 1 ? 'error' : 'errors'}` : undefined,
-    };
-  });
-
-  const shot = step?.screenshot_path
-    ? html`<figure class="dash-shot"><a href="${fileHref(run.id, testId, step.screenshot_path)}"><img src="${fileHref(run.id, testId, step.screenshot_path)}" alt="Screenshot after step ${index + 1}: ${step.text}" loading="lazy"></a>
-<figcaption>After step ${index + 1}. Select to open full size.</figcaption></figure>`
-    : empty('No screenshot for this step');
-
-  const lines: LogLine[] = (step?.console ?? []).map((e) => ({ text: `${e.level.padEnd(5)} ${e.text}`, time: clock(e.ts), status: LEVEL[e.level] }));
-  const net: Row[] = (step?.network ?? []).map((n) => {
-    const st: Status = n.status === undefined ? '' : n.status >= 400 ? 'fail' : n.status >= 300 ? 'info' : 'pass';
+/** The requests one step made. Query strings stay hidden, and scrubbed requests say so. */
+export function networkPanel(step: Step | undefined): Html {
+  const rows: Row[] = (step?.network ?? []).map((n) => {
+    const st = httpStatus(n.status);
     return {
       status: st === 'fail' ? 'fail' : undefined,
       cells: [
         n.method,
-        { content: html`<span class="ui-mono">${shortUrl(n.url)}</span>`, wrap: true },
-        n.status === undefined ? chip('No reply') : chip(String(n.status), st),
+        { content: html`<span class="ui-mono">${pathOf(n.url)}</span>`, wrap: true },
+        n.status === undefined ? chip('No reply', 'fail') : chip(String(n.status), st),
         { content: duration(n.duration_ms), num: true },
-        n.redacted ? 'Scrubbed' : '–',
+        n.redacted ? 'Scrubbed' : 'None',
       ],
     };
   });
+  return table(
+    'Network requests in this step',
+    [{ label: 'Method' }, { label: 'Path' }, { label: 'Status' }, { label: 'Time', num: true }, { label: 'Redaction', wide: true }],
+    rows,
+    empty('No network requests in this step'),
+    'md',
+  );
+}
 
-  const artefacts = [
-    bundle.trace_path
-      ? html`<li><a href="${fileHref(run.id, testId, bundle.trace_path)}" download>Download trace</a> <span class="ui-muted">Open it with <code>npx playwright show-trace</code> or trace.playwright.dev.</span></li>`
-      : html`<li class="ui-muted">No trace was recorded.</li>`,
-    bundle.video_path ? html`<li><a href="${fileHref(run.id, testId, bundle.video_path)}">Video</a></li>` : '',
-  ];
-
-  return {
-    title: `Evidence for ${testId}`,
-    section: '/runs',
-    crumbs,
-    body: html`${header}
-${message && failedAt >= 0 ? attention('What broke', message, 'fail') : ''}
-<div class="dash-split">
-${card('Steps', html`<div class="ui-card-body">${timeline('Steps', events, 'No steps were recorded.')}</div>`)}
-<div class="ui-stack">
-${card(step ? `Step ${index + 1}: ${step.text}` : 'Step', html`<div class="ui-card-body">${shot}</div>`)}
-${log('Console', lines, 'No console output in this step.')}
-${table('Network', [{ label: 'Method' }, { label: 'Path' }, { label: 'Status' }, { label: 'Time', wide: true, num: true }, { label: 'Redaction', wide: true }], net, empty('No network requests in this step'), 'md')}
-${card('Trace and video', html`<ul class="ui-card-body ui-stack" data-gap="sm">${artefacts}</ul>`)}
+/** The trace file and a timing table of every step, so a person can see where the time went. */
+export function tracePanel(runId: string, bundle: EvidenceV1, states: StepState[], current: number): Html {
+  const t0 = Date.parse(bundle.steps[0]?.started_at ?? '');
+  const rows: Row[] = bundle.steps.map((s, i) => {
+    const offset = Date.parse(s.started_at) - t0;
+    const st = states[i] ?? { status: '' as Status, label: 'Not run' };
+    return {
+      status: st.status === 'fail' ? 'fail' : undefined,
+      cells: [
+        { content: String(i + 1), num: true },
+        { content: i === current ? html`<strong>${s.text}</strong>` : s.text, wrap: true },
+        chip(st.label, st.status),
+        { content: Number.isFinite(offset) ? `+${duration(offset)}` : 'Unknown', num: true },
+        { content: duration(s.duration_ms), num: true },
+      ],
+    };
+  });
+  const file = bundle.trace_path
+    ? html`<div class="dash-trace-file">
+<div>
+<p class="dash-strong">Playwright trace</p>
+<p class="ui-muted">Every action, DOM snapshot and request, frame by frame. Open it with <code class="ui-mono">npx playwright show-trace ${bundle.trace_path}</code> or at trace.playwright.dev.</p>
 </div>
-</div>`,
-  };
+${button({ label: 'Download trace', href: fileHref(runId, bundle.test_id, bundle.trace_path), size: 'sm' })}
+</div>`
+    : empty('No trace was recorded', 'The timing below comes from the evidence bundle.');
+  return html`${file}
+${table(
+  'Step timing',
+  [{ label: 'Step', num: true }, { label: 'Action' }, { label: 'Result' }, { label: 'Started', num: true, wide: true }, { label: 'Took', num: true }],
+  rows,
+  empty('No steps were recorded'),
+)}`;
+}
+
+/** The case recording, with a caption per step so the player says which step is on screen. */
+export function videoPlayer(runId: string, bundle: EvidenceV1, captions: string): Html {
+  if (!bundle.video_path) {
+    return empty('No video for this case', 'The run did not record a video. Step screenshots are in the replay.');
+  }
+  const src = fileHref(runId, bundle.test_id, bundle.video_path);
+  return html`<figure class="dash-video">
+<video controls preload="metadata" src="${src}" aria-label="Recording of ${bundle.test_id}">
+<track kind="captions" srclang="en" label="Steps" src="${captions}" default>
+<a href="${src}">Download the recording</a>
+</video>
+<figcaption>The whole case as recorded. Captions name each step. <a href="${src}" download>Download</a></figcaption>
+</figure>`;
+}
+
+const vttTime = (ms: number): string => {
+  const t = Math.max(0, Math.round(ms));
+  const h = Math.floor(t / 3600000);
+  const m = Math.floor((t % 3600000) / 60000);
+  const s = Math.floor((t % 60000) / 1000);
+  const p = (n: number, w = 2) => String(n).padStart(w, '0');
+  return `${p(h)}:${p(m)}:${p(s)}.${p(t % 1000, 3)}`;
+};
+
+/** WebVTT captions, one cue per step, timed from the bundle. */
+export function captionsVtt(bundle: EvidenceV1): string {
+  const t0 = Date.parse(bundle.steps[0]?.started_at ?? '');
+  const cues = bundle.steps.map((s, i) => {
+    const start = Number.isFinite(t0) ? Date.parse(s.started_at) - t0 : 0;
+    const from = Number.isFinite(start) ? start : 0;
+    const text = `Step ${i + 1}: ${s.text}`.replace(/-->/g, '->').replace(/\r?\n/g, ' ');
+    return `${i + 1}\n${vttTime(from)} --> ${vttTime(from + Math.max(s.duration_ms, 1))}\n${text}\n`;
+  });
+  return `WEBVTT\n\n${cues.join('\n')}`;
 }

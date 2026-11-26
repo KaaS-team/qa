@@ -79,23 +79,24 @@ test('runs list, filters and the run page show what broke', () => {
   assert.match(failed, /run-0042/);
   assert.doesNotMatch(failed, /run-0040/);
   const run = get(demo, '/runs/run-0042').body;
-  assert.match(run, /1 of 4 cases failed/);
+  assert.match(run, /What broke <span class="ui-muted ui-num">1 of 4<\/span>/);
   assert.match(run, /payment request failed with status 502/);
-  assert.match(run, /href="\/runs\/run-0042\/cases\/checkout-card">Evidence/);
+  assert.match(run, /href="\/runs\/run-0042\/cases\/checkout-card">Replay/);
 });
 
 test('the evidence viewer shows steps, the screenshot, console, network and the trace link', () => {
   const body = get(demo, '/runs/run-0042/cases/checkout-card').body;
-  assert.match(body, /1\. Open the home page/);
-  assert.match(body, /aria-current="step">5\. Confirm the order/);
+  assert.match(body, /Step 1: <\/span>Open the home page/);
+  assert.match(body, /aria-current="step">\n<span class="dash-replay-n" aria-hidden="true">5<\/span>\n<span class="dash-replay-text"><span class="ui-visually-hidden">Step 5: <\/span>Confirm the order/);
   assert.match(body, /<img src="\/files\?run=run-0042&amp;test=checkout-card&amp;path=checkout-card-step-5\.png"/);
   assert.match(body, /TypeError: card\.validate is not a function/);
-  assert.match(body, /data-status="fail">502/);
-  assert.match(body, /\/api\/payments\?…/, 'query strings are hidden');
-  assert.doesNotMatch(body, /session=redacted/);
-  assert.match(body, /Download trace/);
+  const net = get(demo, '/runs/run-0042/cases/checkout-card?tab=network').body;
+  assert.match(net, /data-status="fail">502/);
+  assert.match(net, /\/api\/payments\?…/, 'query strings are hidden');
+  assert.doesNotMatch(net, /session=redacted/);
+  assert.match(get(demo, '/runs/run-0042/cases/checkout-card?tab=trace').body, /Download trace/);
   const step2 = get(demo, '/runs/run-0042/cases/checkout-card?step=2').body;
-  assert.match(step2, /aria-current="step">2\. Add the blue mug/);
+  assert.match(step2, /aria-current="step">\n<span class="dash-replay-n" aria-hidden="true">2<\/span>\n<span class="dash-replay-text"><span class="ui-visually-hidden">Step 2: <\/span>Add the blue mug/);
   assert.match(step2, /checkout-card-step-2\.png/);
 });
 
@@ -263,7 +264,7 @@ test('kaas-qa dashboard serves pages over HTTP and checks its flags', async () =
     const res = await fetch(`http://127.0.0.1:${port}/runs/run-0042`);
     assert.equal(res.status, 200);
     assert.match(res.headers.get('content-security-policy') ?? '', /script-src|default-src 'none'/);
-    assert.match(await res.text(), /1 of 4 cases failed/);
+    assert.match(await res.text(), /What broke <span class="ui-muted ui-num">1 of 4<\/span>/);
     const css = await fetch(`http://127.0.0.1:${port}/_ui/tokens.css`);
     assert.match(css.headers.get('content-type') ?? '', /text\/css/);
   } finally {
