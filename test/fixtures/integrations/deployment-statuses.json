@@ -1,0 +1,4 @@
+[
+  {"state":"success","environment_url":"https://acme-web-git-feat-login-acme.vercel.app","target_url":"https://vercel.com/acme/web/abc"},
+  {"state":"pending","environment_url":""}
+]
