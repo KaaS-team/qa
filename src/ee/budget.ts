@@ -1,5 +1,5 @@
 /**
- * Ported from KaaS-team/factory@c04906f797376179be9081930d33e04ab6535f99 ee/contract/reference_test.go (refBudget) and ee/contract/budget.go
+ * Ported from KaaS-team/factory@c04906f797376179be9081930d33e04ab6535f99 ee/contract/budget.go, ee/contract/reference_test.go
  * Original licence: Apache-2.0. The period reset is new: a limit with a period starts a fresh spend count at 00:00 UTC.
  */
 import { ContractError, REASON, type BudgetKey, type BudgetLimit, type Micros, type Period, type Reservation } from './contract.ts';
@@ -26,14 +26,26 @@ export class Budget {
   private next = 0;
   private readonly now: () => Date;
 
-  constructor(limits: Iterable<{ key: BudgetKey; micros: Micros; period?: Period }>, now: () => Date = () => new Date()) {
+  private readonly onCommit?: (snapshot: Record<string, { micros: Micros; window: number }>) => void;
+
+  constructor(limits: Iterable<{ key: BudgetKey; micros: Micros; period?: Period }>, now: () => Date = () => new Date(), onCommit?: (snapshot: Record<string, { micros: Micros; window: number }>) => void) {
     this.now = now;
+    this.onCommit = onCommit;
     for (const l of limits) this.limits.set(keyOf(l.key), { micros: l.micros, period: l.period });
   }
 
   /** From a policy's effective limits. */
-  static fromPolicy(limits: BudgetLimit[], now?: () => Date): Budget {
-    return new Budget(limits.map((l) => ({ key: { scope: l.scope, id: l.id }, micros: microsOf(l.usd), period: l.period })), now);
+  static fromPolicy(limits: BudgetLimit[], now?: () => Date, onCommit?: Budget['onCommit']): Budget {
+    return new Budget(limits.map((l) => ({ key: { scope: l.scope, id: l.id }, micros: microsOf(l.usd), period: l.period })), now, onCommit);
+  }
+
+  /** Spend so far, for saving between runs. Open reservations are not part of it. */
+  snapshot(): Record<string, { micros: Micros; window: number }> {
+    return Object.fromEntries(this.spent);
+  }
+
+  restore(s: Record<string, { micros: Micros; window: number }>): void {
+    for (const [k, v] of Object.entries(s)) this.spent.set(k, { micros: v.micros, window: v.window });
   }
 
   private spentOf(id: string): Micros {
@@ -80,6 +92,7 @@ export class Budget {
       const p = this.limits.get(kid)?.period;
       this.spent.set(kid, { micros: this.spentOf(kid) + actual, window: p ? periodStart(p, this.now()) : 0 });
     }
+    this.onCommit?.(this.snapshot());
   }
 
   release(id: string): void {

@@ -7,6 +7,7 @@ import { existsSync, readFileSync, statSync } from 'node:fs';
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import { extname, join, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import type { EeGuard } from '../ee/guard.ts';
 import { createStore, inside, type Store } from './data.ts';
 import { empty, html, pageHeader } from './html.ts';
 import { page, type Counts, type Page } from './layout.ts';
@@ -157,6 +158,8 @@ export interface DashboardOptions {
   log?: (line: string) => void;
   /** How Run now starts a run. Tests pass a fake. */
   caseDeps?: CaseDeps;
+  /** Enterprise guard (src/ee). Without it the dashboard is the local, loopback single-user one. */
+  guard?: EeGuard;
 }
 
 /** The path parts of a request URL, or undefined when it does not decode. */
@@ -185,7 +188,7 @@ function readBody(req: IncomingMessage, limit: number): Promise<string | undefin
   });
 }
 
-export function handler(store: Store, log: (line: string) => void, deps: CaseDeps = defaultCaseDeps) {
+export function handler(store: Store, log: (line: string) => void, deps: CaseDeps = defaultCaseDeps, guard?: EeGuard) {
   const send = (req: IncomingMessage, res: ServerResponse, reply: Reply) => {
     res.writeHead(reply.status, { ...SECURITY_HEADERS, 'content-type': reply.type, ...reply.headers });
     res.end(req.method === 'HEAD' ? undefined : reply.body);
@@ -194,7 +197,7 @@ export function handler(store: Store, log: (line: string) => void, deps: CaseDep
     log(`dashboard: ${req.method} ${req.url}: ${e instanceof Error ? (e.stack ?? e.message) : String(e)}`);
     return { status: 500, type: 'text/plain; charset=utf-8', body: 'Something went wrong showing this page. Try again, or check the dashboard log.' };
   };
-  return (req: IncomingMessage, res: ServerResponse): void => {
+  const inner = (req: IncomingMessage, res: ServerResponse): void => {
     const parts = req.method === 'POST' ? pathParts(req.url ?? '/') : undefined;
     if (parts && isCasesPost(parts)) {
       readBody(req, MAX_FORM_BYTES)
@@ -215,11 +218,21 @@ export function handler(store: Store, log: (line: string) => void, deps: CaseDep
     }
     send(req, res, reply);
   };
+  // With the enterprise guard on, every request is authenticated and authorized before any route runs.
+  if (!guard) return inner;
+  return (req: IncomingMessage, res: ServerResponse): void => {
+    guard
+      .dashboard(req, res)
+      .then((ok) => {
+        if (ok) inner(req, res);
+      })
+      .catch((e: unknown) => send(req, res, failed(req, e)));
+  };
 }
 
 export function startDashboard(o: DashboardOptions): Promise<Server> {
   const store = createStore(o.root);
-  const server = createServer(handler(store, o.log ?? ((l) => process.stderr.write(`${l}\n`)), o.caseDeps));
+  const server = createServer(handler(store, o.log ?? ((l) => process.stderr.write(`${l}\n`)), o.caseDeps, o.guard));
   return new Promise((resolve, reject) => {
     server.once('error', reject);
     server.listen(o.port, o.host ?? '127.0.0.1', () => resolve(server));

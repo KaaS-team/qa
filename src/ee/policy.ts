@@ -1,5 +1,5 @@
 /**
- * Ported from KaaS-team/factory@c04906f797376179be9081930d33e04ab6535f99 ee/contract/reference_test.go (refCompiler, refPolicy) and ee/contract/policy.go
+ * Ported from KaaS-team/factory@c04906f797376179be9081930d33e04ab6535f99 ee/contract/policy.go, ee/contract/reference_test.go
  * Original licence: Apache-2.0. Layers are JSON objects of the PolicyFile shape; there is no TOML reader.
  */
 import { ContractError, POLICY_VERSION, REASON, type BudgetLimit, type Decision, type Layer, type PolicyFile, type PolicyRequest } from './contract.ts';

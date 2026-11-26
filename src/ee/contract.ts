@@ -1,5 +1,5 @@
 /**
- * Ported from KaaS-team/factory@c04906f797376179be9081930d33e04ab6535f99 ee/contract/identity.go, authz.go, policy.go, audit.go, budget.go, reason.go
+ * Ported from KaaS-team/factory@c04906f797376179be9081930d33e04ab6535f99 ee/contract/identity.go, ee/contract/authz.go, ee/contract/policy.go, ee/contract/audit.go, ee/contract/budget.go, ee/contract/reason.go
  * Original licence: Apache-2.0. Types and constants only; the behaviour lives in the sibling files.
  */
 

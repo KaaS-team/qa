@@ -2,6 +2,7 @@
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { createInterface } from 'node:readline';
+import type { EeGuard } from '../ee/guard.ts';
 import { OAuthServer } from './oauth.ts';
 import { handleMessage, type Rpc, type Session } from './protocol.ts';
 import type { Scope } from './types.ts';
@@ -42,6 +43,8 @@ export interface HttpOptions {
   issuer?: string;
   approvalCode?: string;
   log?: (l: string) => void;
+  /** Enterprise guard: every request needs a principal, and the OAuth routes are off. */
+  guard?: EeGuard;
 }
 
 /** Streamable HTTP, JSON replies only, at /mcp. Every call needs a bearer token from the OAuth routes. */
@@ -50,9 +53,12 @@ export async function serveHttp(o: HttpOptions): Promise<{ server: Server; oauth
   let oauth!: OAuthServer;
   const server = createServer(async (req, res) => {
     try {
-      if (await oauth.handle(req, res)) return;
+      // With the enterprise guard on, authentication comes first for every path, so nothing answers an anonymous caller.
+      const principal = o.guard ? await o.guard.mcpAuthenticate(req, res) : undefined;
+      if (o.guard && !principal) return;
+      if (!o.guard && (await oauth.handle(req, res))) return;
       if (new URL(req.url ?? '/', 'http://x').pathname !== '/mcp') return void res.writeHead(404).end();
-      const scopes = oauth.verify(req.headers.authorization);
+      const scopes = o.guard ? scopesFor('write') : oauth.verify(req.headers.authorization);
       if (!scopes) return void res.writeHead(401, { 'www-authenticate': oauth.challengeHeader() }).end();
       if (req.method !== 'POST') return void res.writeHead(405, { allow: 'POST' }).end();
       const chunks: Buffer[] = [];
@@ -68,7 +74,7 @@ export async function serveHttp(o: HttpOptions): Promise<{ server: Server; oauth
       } catch {
         return void res.writeHead(400).end();
       }
-      const session: Session = { scopes, log };
+      const session: Session = { scopes, log, ...(o.guard && principal ? { guard: o.guard.sessionGuard(principal) } : {}) };
       const results = (await Promise.all((Array.isArray(body) ? body : [body]).map((m) => handleMessage(m, session)))).filter(Boolean);
       if (results.length === 0) return void res.writeHead(202).end();
       res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify(Array.isArray(body) ? results : results[0]));
