@@ -1,0 +1,18 @@
+{
+  "schema": "verdict.v1",
+  "run_id": "run-2026-11-26-002",
+  "pr": { "repo": "acme/shop", "number": 43, "head_sha": "b2c3d4e", "base_sha": "9f8e7d6" },
+  "verdict": "fail",
+  "affected_flows": ["checkout"],
+  "reasons": [{ "flow": "checkout", "test_id": "checkout-guest", "message": "Step 3 failed." }],
+  "evidence_refs": ["evidence/checkout-guest.json"],
+  "for_agent": {
+    "summary": "Guest checkout fails at payment.",
+    "repro_steps": ["Open the home page", "Add the first item to the cart", "Pay with the test card"],
+    "failing_tests": ["checkout-guest"],
+    "failing_step": "Pay with the test card",
+    "expected": "The order confirmation page shows an order number",
+    "actual": "The pay button stayed disabled",
+    "evidence_links": ["evidence/checkout-guest.json"]
+  }
+}
