@@ -1,0 +1,156 @@
+/* Dashboard layer: the few pieces the KaaS ui CSS does not have yet. Tokens only, no raw colours.
+   Candidates for the ui repo: .dash-tabs (filter tabs), .dash-split (list beside detail), .dash-shot,
+   .dash-facts (a definition list). */
+
+.dash-skip:focus-visible {
+  position: fixed;
+  top: var(--ui-space-2);
+  left: var(--ui-space-2);
+  z-index: 20;
+  width: auto;
+  height: auto;
+  padding: var(--ui-space-2) var(--ui-space-3);
+  clip-path: none;
+  background: var(--ui-surface);
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius-md);
+}
+
+/* filter tabs: links that narrow a list; the current one is raised like the nav */
+.dash-tabs ul {
+  display: flex;
+  gap: var(--ui-space-1);
+  overflow-x: auto;
+  border-bottom: 1px solid var(--ui-border);
+  scrollbar-width: none;
+}
+.dash-tabs a {
+  display: flex;
+  align-items: center;
+  gap: var(--ui-space-1);
+  min-height: 32px;
+  padding: 0 var(--ui-space-3);
+  margin-bottom: -1px;
+  border-bottom: 2px solid transparent;
+  color: var(--ui-muted);
+  font-size: var(--ui-type-sm);
+  font-weight: 500;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.dash-tabs a:hover {
+  color: var(--ui-text);
+}
+.dash-tabs a[aria-current='page'] {
+  border-bottom-color: var(--ui-accent);
+  color: var(--ui-text);
+}
+
+/* list beside detail; stacks on a phone */
+.dash-split {
+  display: grid;
+  grid-template-columns: minmax(260px, 1fr) minmax(0, 2fr);
+  gap: var(--ui-space-4);
+  align-items: start;
+}
+@media (max-width: 960px) {
+  .dash-split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* step links inside the timeline read as titles */
+.ui-timeline a {
+  color: var(--ui-text);
+  text-decoration: none;
+}
+.ui-timeline a:hover {
+  text-decoration: underline;
+}
+.ui-timeline a[aria-current='step'] {
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-color: var(--ui-accent);
+}
+
+/* a screenshot in a frame */
+.dash-shot {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ui-space-2);
+}
+.dash-shot img {
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius-md);
+  background: var(--ui-raised);
+}
+.dash-shot figcaption {
+  color: var(--ui-muted);
+  font-size: var(--ui-type-xs);
+}
+
+/* label and value pairs */
+.dash-facts {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: var(--ui-space-2) var(--ui-space-4);
+  font-size: var(--ui-type-sm);
+}
+.dash-facts dt {
+  color: var(--ui-muted);
+}
+
+.dash-steps {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ui-space-2);
+  padding-left: var(--ui-space-6);
+  list-style: decimal;
+  font-size: var(--ui-type-sm);
+}
+.dash-expect {
+  border-top: 1px solid var(--ui-border);
+  font-size: var(--ui-type-sm);
+}
+.dash-expect h3 {
+  margin-bottom: var(--ui-space-2);
+  font-size: var(--ui-type-sm);
+}
+.dash-expect ul {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ui-space-1);
+  padding-left: var(--ui-space-5);
+  list-style: disc;
+}
+
+.dash-strong,
+.dash-todo {
+  font-weight: 500;
+}
+.dash-yes {
+  color: var(--ui-text);
+  font-weight: 500;
+}
+.ui-card-body.ui-stack {
+  font-size: var(--ui-type-sm);
+}
+
+/* a table inside a titled card: the card title already names it, so the caption is for screen readers only */
+.ui-card > .ui-table-wrap caption {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* at phone width, tables drop their secondary columns so status and name fit without scrolling */
+@media (max-width: 720px) {
+  .ui-table .dash-wide {
+    display: none;
+  }
+}

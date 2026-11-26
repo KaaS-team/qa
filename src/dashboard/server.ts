@@ -1,0 +1,162 @@
+/**
+ * The dashboard server: node:http, server-rendered pages, no client script.
+ * It binds to loopback by default, serves only the ui CSS and files an evidence bundle names,
+ * and answers errors with plain words while the detail goes to the operator log.
+ */
+import { existsSync, readFileSync, statSync } from 'node:fs';
+import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
+import { extname, join, normalize } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { createStore, inside, type Store } from './data.ts';
+import { empty, html, pageHeader } from './html.ts';
+import { page, type Counts, type Page } from './layout.ts';
+import { auditPage, rolesPage, usersPage } from './pages/admin.ts';
+import { casePage, casesPage, issuePage, issuesPage } from './pages/cases.ts';
+import { coveragePage, schedulesPage } from './pages/coverage.ts';
+import { evidencePage } from './pages/evidence.ts';
+import { overviewPage, runPage, runsPage } from './pages/runs.ts';
+
+// tsc emits only .js into dist/, so a built copy reads the CSS from the source tree beside it.
+const here = (p: string) => fileURLToPath(new URL(p, import.meta.url));
+const ASSETS = existsSync(here('./dashboard.css')) ? here('./') : here('../../src/dashboard/');
+const CSS_DIR = join(ASSETS, 'vendor', 'ui');
+const OWN_CSS = join(ASSETS, 'dashboard.css');
+const CSS_FILES = new Set(['ui.css', 'tokens.css', 'base.css', 'shell.css', 'table.css', 'controls.css', 'chip.css', 'log.css', 'timeline.css']);
+
+const TYPES: Record<string, string> = {
+  '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.webp': 'image/webp',
+  '.webm': 'video/webm',
+  '.zip': 'application/zip',
+  '.html': 'text/plain; charset=utf-8',
+  '.json': 'application/json',
+};
+
+const SECURITY_HEADERS: Record<string, string> = {
+  'content-security-policy': "default-src 'none'; style-src 'self'; img-src 'self'; media-src 'self'; form-action 'none'; frame-ancestors 'none'; base-uri 'none'",
+  'x-content-type-options': 'nosniff',
+  'referrer-policy': 'no-referrer',
+  'cache-control': 'no-store',
+};
+
+export interface Reply {
+  status: number;
+  type: string;
+  body: string | Buffer;
+}
+
+function notFound(counts: Counts, what = 'Page'): Reply {
+  const p: Page = {
+    title: 'Not found',
+    section: '',
+    crumbs: [{ label: 'Not found' }],
+    body: html`${pageHeader(`${what} not found`, 'It may have been removed, or the link is wrong.')}${empty('Nothing here', undefined, { label: 'Go to the overview', href: '/' })}`,
+  };
+  return { status: 404, type: 'text/html; charset=utf-8', body: page(p, counts) };
+}
+
+function counts(store: Store): Counts {
+  return {
+    runs: store.runs().length,
+    cases: new Set([...store.tests().map((t) => t.id), ...store.runs().flatMap((r) => r.cases.map((c) => c.test_id))]).size,
+    openIssues: store.issues().filter((i) => i.status === 'open').length,
+  };
+}
+
+/** Serves a file only when the case's evidence bundle names it and it sits inside the workspace. */
+function evidenceFile(store: Store, q: URLSearchParams): Reply | undefined {
+  const run = q.get('run') ?? '';
+  const test = q.get('test') ?? '';
+  const path = q.get('path') ?? '';
+  let found;
+  try {
+    found = store.evidence(run, test);
+  } catch {
+    return undefined;
+  }
+  if (!found) return undefined;
+  const named = new Set<string>();
+  const b = found.bundle;
+  if (b.trace_path) named.add(b.trace_path);
+  if (b.video_path) named.add(b.video_path);
+  for (const s of b.steps) if (s.screenshot_path) named.add(s.screenshot_path);
+  if (!named.has(path)) return undefined;
+  const abs = normalize(join(found.base, path));
+  if (!inside(store.root, abs) || !existsSync(abs) || !statSync(abs).isFile()) return undefined;
+  return { status: 200, type: TYPES[extname(abs).toLowerCase()] ?? 'application/octet-stream', body: readFileSync(abs) };
+}
+
+/** Routes one GET. Pure over the store, so tests call it without a socket. */
+export function route(store: Store, method: string, rawUrl: string): Reply {
+  const url = new URL(rawUrl, 'http://dashboard.invalid');
+  let parts: string[];
+  try {
+    parts = url.pathname.split('/').filter(Boolean).map((p) => decodeURIComponent(p));
+  } catch {
+    parts = ['', ''];
+  }
+  if (method !== 'GET' && method !== 'HEAD') return { status: 405, type: 'text/plain; charset=utf-8', body: 'This dashboard is read only.' };
+
+  if (parts[0] === '_ui' && parts.length === 2) {
+    const name = parts[1] as string;
+    if (name === 'dashboard.css') return { status: 200, type: 'text/css; charset=utf-8', body: readFileSync(OWN_CSS) };
+    if (CSS_FILES.has(name)) return { status: 200, type: 'text/css; charset=utf-8', body: readFileSync(join(CSS_DIR, name)) };
+    return { status: 404, type: 'text/plain; charset=utf-8', body: 'Not found.' };
+  }
+  if (parts[0] === 'files' && parts.length === 1) {
+    return evidenceFile(store, url.searchParams) ?? { status: 404, type: 'text/plain; charset=utf-8', body: 'Not found.' };
+  }
+
+  const c = counts(store);
+  const q = (k: string) => url.searchParams.get(k) ?? '';
+  let p: Page | undefined;
+  const [a, b, x, d] = parts;
+  if (parts.length === 0) p = overviewPage(store);
+  else if (a === 'runs' && parts.length === 1) p = runsPage(store, q('status'));
+  else if (a === 'runs' && parts.length === 2) p = runPage(store, b as string);
+  else if (a === 'runs' && x === 'cases' && parts.length === 4) p = evidencePage(store, b as string, d as string, q('step'));
+  else if (a === 'cases' && parts.length === 1) p = casesPage(store);
+  else if (a === 'cases' && parts.length === 2) p = casePage(store, b as string);
+  else if (a === 'issues' && parts.length === 1) p = issuesPage(store, q('status'));
+  else if (a === 'issues' && parts.length === 2) p = issuePage(store, b as string);
+  else if (a === 'coverage' && parts.length === 1) p = coveragePage(store);
+  else if (a === 'schedules' && parts.length === 1) p = schedulesPage(store);
+  else if (a === 'admin' && b === 'users' && parts.length === 2) p = usersPage(store);
+  else if (a === 'admin' && b === 'roles' && parts.length === 2) p = rolesPage();
+  else if (a === 'admin' && b === 'audit' && parts.length === 2) p = auditPage(store, q('outcome'));
+  if (!p) return notFound(c);
+  return { status: p.status ?? 200, type: 'text/html; charset=utf-8', body: page(p, c) };
+}
+
+export interface DashboardOptions {
+  root: string;
+  port: number;
+  host?: string;
+  /** Operator log. Error detail goes here, never to the page. */
+  log?: (line: string) => void;
+}
+
+export function handler(store: Store, log: (line: string) => void) {
+  return (req: IncomingMessage, res: ServerResponse): void => {
+    let reply: Reply;
+    try {
+      reply = route(store, req.method ?? 'GET', req.url ?? '/');
+    } catch (e) {
+      log(`dashboard: ${req.method} ${req.url}: ${e instanceof Error ? (e.stack ?? e.message) : String(e)}`);
+      reply = { status: 500, type: 'text/plain; charset=utf-8', body: 'Something went wrong showing this page. Try again, or check the dashboard log.' };
+    }
+    res.writeHead(reply.status, { ...SECURITY_HEADERS, 'content-type': reply.type });
+    res.end(req.method === 'HEAD' ? undefined : reply.body);
+  };
+}
+
+export function startDashboard(o: DashboardOptions): Promise<Server> {
+  const store = createStore(o.root);
+  const server = createServer(handler(store, o.log ?? ((l) => process.stderr.write(`${l}\n`))));
+  return new Promise((resolve, reject) => {
+    server.once('error', reject);
+    server.listen(o.port, o.host ?? '127.0.0.1', () => resolve(server));
+  });
+}
