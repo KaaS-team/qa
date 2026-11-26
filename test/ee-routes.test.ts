@@ -47,7 +47,7 @@ function world(opts: { budget?: Budget; oidc?: OidcClient } = {}) {
   }
   const guard = new EeGuard({ identity, audit, budget: opts.budget, runReserveUsd: 0.01, oidc: opts.oidc, scim: scimHandler({ identity, audit, tokenSha256: sha256Hex(SCIM_TOKEN) }) });
   const log: string[] = [];
-  const dash: Server = createServer(handler(createStore(root), (l) => log.push(l), { startRun: async () => ({ id: 'run-x' }) }, guard));
+  const dash: Server = createServer(handler(createStore(root), (l) => log.push(l), { startRun: async () => ({ id: 'run-x' }) }, [], guard));
   return { root, identity, audit, guard, tokens, dash, log };
 }
 
