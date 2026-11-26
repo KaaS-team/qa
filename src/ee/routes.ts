@@ -42,6 +42,16 @@ export const DASHBOARD_ROUTES: readonly RouteRule[] = [
   { method: 'GET', pattern: new RegExp(`^/prs/${seg}$`), need: 'run.read', example: '/prs/1' },
   { method: 'GET', pattern: /^\/coverage$/, need: 'run.read', example: '/coverage' },
   { method: 'GET', pattern: /^\/schedules$/, need: 'run.read', example: '/schedules' },
+  { method: 'GET', pattern: /^\/schedules\/new$/, need: 'run.read', example: '/schedules/new' },
+  { method: 'GET', pattern: new RegExp(`^/schedules/${seg}$`), need: 'run.read', example: '/schedules/s1' },
+  // A schedule starts runs, so creating or changing one needs run.start.
+  { method: 'POST', pattern: /^\/schedules$/, need: 'run.start', example: '/schedules' },
+  { method: 'POST', pattern: new RegExp(`^/schedules/${seg}/${seg}$`), need: 'run.start', example: '/schedules/s1/pause' },
+  { method: 'GET', pattern: /^\/map$/, need: 'run.read', example: '/map' },
+  // Setup holds app logins and the test inbox, so reading it is as guarded as changing it.
+  { method: 'GET', pattern: /^\/setup$/, need: 'settings.write', example: '/setup' },
+  { method: 'GET', pattern: /^\/setup\/(app|environments|logins|inbox)$/, need: 'settings.write', example: '/setup/logins' },
+  { method: 'POST', pattern: new RegExp(`^/setup/(app|environments|logins|inbox)(/${seg}/remove|/remove)?$`), need: 'settings.write', example: '/setup/app' },
   { method: 'GET', pattern: /^\/files$/, need: 'run.read', example: '/files?run=r1&test=t1&path=x.png' },
   { method: 'GET', pattern: new RegExp(`^/_ui/${seg}$`), need: 'run.read', example: '/_ui/ui.css' },
   { method: 'GET', pattern: /^\/admin\/users$/, need: 'admin.users', example: '/admin/users' },
