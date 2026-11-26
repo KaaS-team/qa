@@ -60,8 +60,10 @@ export default defineCommand({
         ctx.err(`--http takes a port number here.\n${USAGE}`);
         return 2;
       }
-      const s = await serveHttp({ port });
-      ctx.err(`kaas-qa MCP on ${s.url}/mcp. Approval code for new connections: ${s.oauth.approvalCode}`);
+      const { loadGuard } = await import('../../ee/config.ts');
+      const guard = loadGuard(ctx.cwd, ctx.err);
+      const s = await serveHttp({ port, guard });
+      ctx.err(guard ? `kaas-qa MCP on ${s.url}/mcp. Every call needs a token for a provisioned principal.` : `kaas-qa MCP on ${s.url}/mcp. Approval code for new connections: ${s.oauth.approvalCode}`);
       await new Promise<void>((done) => s.server.once('close', done));
       return 0;
     }
