@@ -1,0 +1,74 @@
+{
+  "id": "kyc-approved-transfer",
+  "test": "kyc-approved-transfer",
+  "goal": "An approved document unlocks transfers up to the limit.",
+  "steps": [
+    {
+      "request": "POST /api/register",
+      "body": {
+        "email": "{{data.alice.email}}",
+        "password": "{{data.alice.password}}"
+      },
+      "expect": {
+        "status": 201
+      },
+      "save": {
+        "userId": "userId"
+      }
+    },
+    {
+      "request": "POST /api/login",
+      "body": {
+        "email": "{{data.alice.email}}",
+        "password": "{{data.alice.password}}"
+      },
+      "save": {
+        "session": "session"
+      }
+    },
+    {
+      "request": "POST /api/kyc",
+      "body": {
+        "session": "{{session}}",
+        "fullName": "{{data.kyc.name}}",
+        "documentNumber": "{{data.kyc.approvedDoc}}",
+        "dob": "{{data.kyc.adultDob}}",
+        "country": "{{data.kyc.country}}"
+      },
+      "expect": {
+        "json": {
+          "status": "approved"
+        }
+      }
+    },
+    {
+      "request": "POST /api/transfers",
+      "body": {
+        "session": "{{session}}",
+        "amount": 25000,
+        "to": "GB00TEST"
+      },
+      "expect": {
+        "status": 201,
+        "json": {
+          "sent": 25000,
+          "balance": 475000
+        }
+      }
+    },
+    {
+      "request": "POST /api/transfers",
+      "body": {
+        "session": "{{session}}",
+        "amount": 100001,
+        "to": "GB00TEST"
+      },
+      "expect": {
+        "status": 422,
+        "json": {
+          "error": "over_limit"
+        }
+      }
+    }
+  ]
+}

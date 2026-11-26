@@ -1,0 +1,165 @@
+{
+  "id": "invite-expired-reused",
+  "test": "invite-expired-reused",
+  "goal": "An invite is single use and lapses after seven days.",
+  "steps": [
+    {
+      "request": "POST /api/signup",
+      "body": {
+        "email": "{{data.owner.email}}",
+        "password": "{{data.owner.password}}",
+        "orgName": "{{data.owner.org}}"
+      },
+      "expect": {
+        "status": 201,
+        "json": {
+          "verified": false
+        }
+      },
+      "save": {
+        "org": "orgId"
+      }
+    },
+    {
+      "request": "GET /api/outbox?to={{data.owner.email}}",
+      "expect": {
+        "json": {
+          "messages": [
+            {
+              "kind": "verify"
+            }
+          ]
+        }
+      },
+      "save": {
+        "verifyToken": "messages.0.token"
+      }
+    },
+    {
+      "request": "POST /api/verify",
+      "body": {
+        "token": "{{verifyToken}}"
+      },
+      "expect": {
+        "json": {
+          "verified": true
+        }
+      }
+    },
+    {
+      "request": "POST /api/login",
+      "body": {
+        "email": "{{data.owner.email}}",
+        "password": "{{data.owner.password}}"
+      },
+      "save": {
+        "ownerSession": "session"
+      }
+    },
+    {
+      "request": "POST /api/orgs/{{org}}/billing/plan",
+      "body": {
+        "session": "{{ownerSession}}",
+        "plan": "pro",
+        "card": {
+          "number": "{{data.cards.good}}"
+        }
+      },
+      "expect": {
+        "json": {
+          "plan": "pro"
+        }
+      }
+    },
+    {
+      "request": "POST /api/orgs/{{org}}/invites",
+      "body": {
+        "session": "{{ownerSession}}",
+        "email": "{{data.member.email}}",
+        "role": "member"
+      },
+      "expect": {
+        "status": 201
+      }
+    },
+    {
+      "request": "GET /api/outbox?to={{data.member.email}}",
+      "expect": {
+        "json": {
+          "messages": [
+            {
+              "kind": "invite"
+            }
+          ]
+        }
+      },
+      "save": {
+        "memberSessionToken": "messages.0.token"
+      }
+    },
+    {
+      "request": "POST /api/invites/accept",
+      "body": {
+        "token": "{{memberSessionToken}}",
+        "password": "{{data.member.password}}"
+      },
+      "expect": {
+        "json": {
+          "role": "member"
+        }
+      },
+      "save": {
+        "memberSession": "session"
+      }
+    },
+    {
+      "request": "POST /api/invites/accept",
+      "body": {
+        "token": "{{memberSessionToken}}",
+        "password": "{{data.member.password}}"
+      },
+      "expect": {
+        "status": 409,
+        "json": {
+          "error": "invite_used"
+        }
+      }
+    },
+    {
+      "request": "POST /api/orgs/{{org}}/invites",
+      "body": {
+        "session": "{{ownerSession}}",
+        "email": "{{data.viewer.email}}",
+        "role": "viewer"
+      },
+      "expect": {
+        "status": 201
+      }
+    },
+    {
+      "request": "POST /api/clock/advance",
+      "body": {
+        "days": 8
+      }
+    },
+    {
+      "request": "GET /api/outbox?to={{data.viewer.email}}",
+      "save": {
+        "viewerToken": "messages.0.token"
+      }
+    },
+    {
+      "request": "POST /api/invites/accept",
+      "body": {
+        "token": "{{viewerToken}}",
+        "password": "{{data.viewer.password}}"
+      },
+      "expect": {
+        "status": 410,
+        "json": {
+          "error": "invite_expired"
+        }
+      }
+    }
+  ]
+}

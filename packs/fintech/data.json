@@ -1,0 +1,19 @@
+{
+  "sets": {
+    "alice": { "email": "alice@bank.test", "password": "s3cure-pass-1" },
+    "mfa": { "badCode": "abcdef" },
+    "kyc": {
+      "approvedDoc": "GB1234560000",
+      "rejectedDoc": "GB1234561111",
+      "reviewDoc": "GB1234562222",
+      "adultDob": "1990-05-15",
+      "minorDob": "2015-01-01",
+      "name": "Alice Example",
+      "country": "GB",
+      "restrictedCountry": "KP"
+    }
+  },
+  "environments": {
+    "staging": { "alice": { "email": "alice@staging.bank.test" } }
+  }
+}

@@ -1,0 +1,63 @@
+{
+  "id": "signup-validation",
+  "test": "signup-validation",
+  "goal": "Email format, password length and duplicate emails are checked.",
+  "steps": [
+    {
+      "request": "POST /api/signup",
+      "body": {
+        "email": "{{data.invalid.email}}",
+        "password": "{{data.owner.password}}"
+      },
+      "expect": {
+        "status": 422,
+        "json": {
+          "error": "email_invalid"
+        }
+      }
+    },
+    {
+      "request": "POST /api/signup",
+      "body": {
+        "email": "{{data.owner.email}}",
+        "password": "{{data.invalid.shortPassword}}"
+      },
+      "expect": {
+        "status": 422,
+        "json": {
+          "error": "password_too_short"
+        }
+      }
+    },
+    {
+      "request": "POST /api/signup",
+      "body": {
+        "email": "{{data.owner.email}}",
+        "password": "{{data.owner.password}}",
+        "orgName": "{{data.owner.org}}"
+      },
+      "expect": {
+        "status": 201,
+        "json": {
+          "verified": false
+        }
+      },
+      "save": {
+        "org": "orgId"
+      }
+    },
+    {
+      "request": "POST /api/signup",
+      "body": {
+        "email": "{{data.owner.email}}",
+        "password": "{{data.owner.password}}"
+      },
+      "expect": {
+        "status": 409,
+        "json": {
+          "error": "email_taken"
+        }
+      }
+    }
+  ]
+}

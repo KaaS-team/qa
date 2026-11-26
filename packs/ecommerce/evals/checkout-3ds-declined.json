@@ -1,0 +1,60 @@
+{
+  "id": "checkout-3ds-declined",
+  "test": "checkout-3ds-declined",
+  "goal": "A card that fails after authentication is declined even when the challenge completes.",
+  "steps": [
+    {
+      "request": "POST /api/carts",
+      "body": {},
+      "expect": {
+        "status": 201
+      },
+      "save": {
+        "cart": "id"
+      }
+    },
+    {
+      "request": "POST /api/carts/{{cart}}/items",
+      "body": {
+        "sku": "HOODIE",
+        "qty": 1
+      }
+    },
+    {
+      "request": "POST /api/carts/{{cart}}/checkout",
+      "body": {
+        "region": "US-CA",
+        "card": {
+          "number": "{{data.cards.threeDsFails}}",
+          "exp": "{{data.cards.expiry}}"
+        }
+      },
+      "expect": {
+        "status": 202
+      },
+      "save": {
+        "order": "orderId"
+      }
+    },
+    {
+      "request": "POST /api/orders/{{order}}/3ds",
+      "body": {
+        "outcome": "complete"
+      },
+      "expect": {
+        "status": 402,
+        "json": {
+          "error": "card_declined"
+        }
+      }
+    },
+    {
+      "request": "GET /api/orders/{{order}}",
+      "expect": {
+        "json": {
+          "status": "failed"
+        }
+      }
+    }
+  ]
+}

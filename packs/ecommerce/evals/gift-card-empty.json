@@ -1,0 +1,37 @@
+{
+  "id": "gift-card-empty",
+  "test": "gift-card-empty",
+  "goal": "An empty gift card is refused.",
+  "steps": [
+    {
+      "request": "POST /api/carts",
+      "body": {},
+      "expect": {
+        "status": 201
+      },
+      "save": {
+        "cart": "id"
+      }
+    },
+    {
+      "request": "POST /api/carts/{{cart}}/items",
+      "body": {
+        "sku": "MUG",
+        "qty": 1
+      }
+    },
+    {
+      "request": "POST /api/carts/{{cart}}/checkout",
+      "body": {
+        "region": "US-CA",
+        "giftCard": "{{data.gift.empty}}"
+      },
+      "expect": {
+        "status": 422,
+        "json": {
+          "error": "gift_card_empty"
+        }
+      }
+    }
+  ]
+}

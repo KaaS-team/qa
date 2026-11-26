@@ -1,0 +1,75 @@
+{
+  "id": "passkey-skips-mfa",
+  "test": "passkey-skips-mfa",
+  "goal": "A passkey counts as two factors.",
+  "steps": [
+    {
+      "request": "POST /api/register",
+      "body": {
+        "email": "{{data.alice.email}}",
+        "password": "{{data.alice.password}}"
+      },
+      "expect": {
+        "status": 201
+      },
+      "save": {
+        "userId": "userId"
+      }
+    },
+    {
+      "request": "POST /api/login",
+      "body": {
+        "email": "{{data.alice.email}}",
+        "password": "{{data.alice.password}}"
+      },
+      "save": {
+        "session": "session"
+      }
+    },
+    {
+      "request": "POST /api/mfa/enroll",
+      "body": {
+        "session": "{{session}}"
+      },
+      "save": {
+        "seed": "seed"
+      }
+    },
+    {
+      "request": "POST /api/mfa/confirm",
+      "body": {
+        "session": "{{session}}",
+        "code": "{{totp:seed}}"
+      },
+      "expect": {
+        "json": {
+          "enabled": true
+        }
+      },
+      "save": {
+        "recovery1": "recoveryCodes.0",
+        "recovery2": "recoveryCodes.1"
+      }
+    },
+    {
+      "action": "passkey.register",
+      "args": {
+        "session": "{{session}}"
+      },
+      "expect": {
+        "status": 201
+      }
+    },
+    {
+      "action": "passkey.login",
+      "args": {
+        "email": "{{data.alice.email}}"
+      },
+      "expect": {
+        "json": {
+          "userId": "{{userId}}"
+        }
+      }
+    }
+  ]
+}

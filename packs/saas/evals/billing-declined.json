@@ -1,0 +1,85 @@
+{
+  "id": "billing-declined",
+  "test": "billing-declined",
+  "goal": "A declined upgrade changes nothing.",
+  "steps": [
+    {
+      "request": "POST /api/signup",
+      "body": {
+        "email": "{{data.owner.email}}",
+        "password": "{{data.owner.password}}",
+        "orgName": "{{data.owner.org}}"
+      },
+      "expect": {
+        "status": 201,
+        "json": {
+          "verified": false
+        }
+      },
+      "save": {
+        "org": "orgId"
+      }
+    },
+    {
+      "request": "GET /api/outbox?to={{data.owner.email}}",
+      "expect": {
+        "json": {
+          "messages": [
+            {
+              "kind": "verify"
+            }
+          ]
+        }
+      },
+      "save": {
+        "verifyToken": "messages.0.token"
+      }
+    },
+    {
+      "request": "POST /api/verify",
+      "body": {
+        "token": "{{verifyToken}}"
+      },
+      "expect": {
+        "json": {
+          "verified": true
+        }
+      }
+    },
+    {
+      "request": "POST /api/login",
+      "body": {
+        "email": "{{data.owner.email}}",
+        "password": "{{data.owner.password}}"
+      },
+      "save": {
+        "ownerSession": "session"
+      }
+    },
+    {
+      "request": "POST /api/orgs/{{org}}/billing/plan",
+      "body": {
+        "session": "{{ownerSession}}",
+        "plan": "pro",
+        "card": {
+          "number": "{{data.cards.declined}}"
+        }
+      },
+      "expect": {
+        "status": 402,
+        "json": {
+          "error": "card_declined"
+        }
+      }
+    },
+    {
+      "request": "GET /api/orgs/{{org}}/billing?session={{ownerSession}}",
+      "expect": {
+        "json": {
+          "plan": "free",
+          "invoices": []
+        }
+      }
+    }
+  ]
+}

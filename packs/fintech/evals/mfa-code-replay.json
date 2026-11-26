@@ -1,0 +1,108 @@
+{
+  "id": "mfa-code-replay",
+  "test": "mfa-code-replay",
+  "goal": "A one-time code cannot be used twice in its time step.",
+  "steps": [
+    {
+      "request": "POST /api/register",
+      "body": {
+        "email": "{{data.alice.email}}",
+        "password": "{{data.alice.password}}"
+      },
+      "expect": {
+        "status": 201
+      },
+      "save": {
+        "userId": "userId"
+      }
+    },
+    {
+      "request": "POST /api/login",
+      "body": {
+        "email": "{{data.alice.email}}",
+        "password": "{{data.alice.password}}"
+      },
+      "save": {
+        "session": "session"
+      }
+    },
+    {
+      "request": "POST /api/mfa/enroll",
+      "body": {
+        "session": "{{session}}"
+      },
+      "save": {
+        "seed": "seed"
+      }
+    },
+    {
+      "request": "POST /api/mfa/confirm",
+      "body": {
+        "session": "{{session}}",
+        "code": "{{totp:seed}}"
+      },
+      "expect": {
+        "json": {
+          "enabled": true
+        }
+      },
+      "save": {
+        "recovery1": "recoveryCodes.0",
+        "recovery2": "recoveryCodes.1"
+      }
+    },
+    {
+      "request": "POST /api/login",
+      "body": {
+        "email": "{{data.alice.email}}",
+        "password": "{{data.alice.password}}"
+      },
+      "expect": {
+        "json": {
+          "mfaRequired": true
+        }
+      },
+      "save": {
+        "challenge": "challenge"
+      }
+    },
+    {
+      "request": "POST /api/mfa/verify",
+      "body": {
+        "challenge": "{{challenge}}",
+        "code": "{{totp:seed}}"
+      },
+      "save": {
+        "session": "session"
+      }
+    },
+    {
+      "request": "POST /api/login",
+      "body": {
+        "email": "{{data.alice.email}}",
+        "password": "{{data.alice.password}}"
+      },
+      "expect": {
+        "json": {
+          "mfaRequired": true
+        }
+      },
+      "save": {
+        "challenge": "challenge"
+      }
+    },
+    {
+      "request": "POST /api/mfa/verify",
+      "body": {
+        "challenge": "{{challenge}}",
+        "code": "{{totp:seed}}"
+      },
+      "expect": {
+        "status": 401,
+        "json": {
+          "error": "mfa_code_reused"
+        }
+      }
+    }
+  ]
+}

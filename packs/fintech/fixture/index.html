@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Fixture bank</title></head>
+<body>
+<h1>Fixture bank</h1>
+<form id="login">
+  <label>Email <input id="email" type="email"></label>
+  <label>Password <input id="password" type="password"></label>
+  <button type="submit">Sign in</button>
+</form>
+<form id="mfa" hidden>
+  <label>Authentication code <input id="code" autocomplete="one-time-code"></label>
+  <button type="submit">Verify</button>
+</form>
+<p id="result" role="status"></p>
+<script>
+let challenge;
+const $ = (id) => document.getElementById(id);
+const post = async (url, body) => { const r = await fetch(url, { method: 'POST', body: JSON.stringify(body) }); return { status: r.status, data: await r.json() }; };
+$('login').onsubmit = async (e) => {
+  e.preventDefault();
+  const r = await post('/api/login', { email: $('email').value, password: $('password').value });
+  if (r.data.mfaRequired) { challenge = r.data.challenge; $('mfa').hidden = false; $('result').textContent = 'Enter your authentication code'; }
+  else $('result').textContent = r.data.session ? 'Signed in' : r.data.error;
+};
+$('mfa').onsubmit = async (e) => {
+  e.preventDefault();
+  const r = await post('/api/mfa/verify', { challenge, code: $('code').value });
+  $('result').textContent = r.data.session ? 'Signed in' : r.data.error;
+};
+</script>
+</body>
+</html>

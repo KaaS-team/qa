@@ -1,0 +1,53 @@
+{
+  "id": "gift-card-partial",
+  "test": "gift-card-partial",
+  "goal": "The gift card applies after tax and shipping and the card pays the rest.",
+  "steps": [
+    {
+      "request": "POST /api/carts",
+      "body": {},
+      "expect": {
+        "status": 201
+      },
+      "save": {
+        "cart": "id"
+      }
+    },
+    {
+      "request": "POST /api/carts/{{cart}}/items",
+      "body": {
+        "sku": "HOODIE",
+        "qty": 1
+      }
+    },
+    {
+      "request": "POST /api/carts/{{cart}}/checkout",
+      "body": {
+        "region": "US-CA",
+        "giftCard": "{{data.gift.small}}",
+        "card": {
+          "number": "{{data.cards.good}}",
+          "exp": "{{data.cards.expiry}}"
+        }
+      },
+      "expect": {
+        "json": {
+          "status": "paid",
+          "price": {
+            "total": 6935,
+            "giftCardApplied": 2500,
+            "due": 4435
+          }
+        }
+      }
+    },
+    {
+      "request": "GET /api/gift-cards/{{data.gift.small}}",
+      "expect": {
+        "json": {
+          "balance": 0
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,82 @@
+{
+  "id": "mfa-enroll",
+  "test": "mfa-enroll",
+  "goal": "Enrolment needs a valid code, then sign-in asks for MFA.",
+  "steps": [
+    {
+      "request": "POST /api/register",
+      "body": {
+        "email": "{{data.alice.email}}",
+        "password": "{{data.alice.password}}"
+      },
+      "expect": {
+        "status": 201
+      },
+      "save": {
+        "userId": "userId"
+      }
+    },
+    {
+      "request": "POST /api/login",
+      "body": {
+        "email": "{{data.alice.email}}",
+        "password": "{{data.alice.password}}"
+      },
+      "save": {
+        "session": "session"
+      }
+    },
+    {
+      "request": "POST /api/mfa/enroll",
+      "body": {
+        "session": "{{session}}"
+      },
+      "save": {
+        "seed": "seed"
+      }
+    },
+    {
+      "request": "POST /api/mfa/confirm",
+      "body": {
+        "session": "{{session}}",
+        "code": "{{data.mfa.badCode}}"
+      },
+      "expect": {
+        "status": 401,
+        "json": {
+          "error": "mfa_code_invalid"
+        }
+      }
+    },
+    {
+      "request": "POST /api/mfa/confirm",
+      "body": {
+        "session": "{{session}}",
+        "code": "{{totp:seed}}"
+      },
+      "expect": {
+        "json": {
+          "enabled": true
+        }
+      },
+      "save": {
+        "recovery4": "recoveryCodes.3"
+      }
+    },
+    {
+      "request": "POST /api/login",
+      "body": {
+        "email": "{{data.alice.email}}",
+        "password": "{{data.alice.password}}"
+      },
+      "expect": {
+        "json": {
+          "mfaRequired": true
+        }
+      },
+      "save": {
+        "challenge": "challenge"
+      }
+    }
+  ]
+}

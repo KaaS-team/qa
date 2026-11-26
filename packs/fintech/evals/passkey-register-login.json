@@ -1,0 +1,65 @@
+{
+  "id": "passkey-register-login",
+  "test": "passkey-register-login",
+  "goal": "Register with a virtual authenticator, then sign in with its signature.",
+  "steps": [
+    {
+      "request": "POST /api/register",
+      "body": {
+        "email": "{{data.alice.email}}",
+        "password": "{{data.alice.password}}"
+      },
+      "expect": {
+        "status": 201
+      },
+      "save": {
+        "userId": "userId"
+      }
+    },
+    {
+      "request": "POST /api/login",
+      "body": {
+        "email": "{{data.alice.email}}",
+        "password": "{{data.alice.password}}"
+      },
+      "save": {
+        "session": "session"
+      }
+    },
+    {
+      "action": "passkey.register",
+      "args": {
+        "session": "{{session}}"
+      },
+      "expect": {
+        "status": 201,
+        "json": {
+          "registered": true,
+          "passkeys": 1
+        }
+      }
+    },
+    {
+      "action": "passkey.login",
+      "args": {
+        "email": "{{data.alice.email}}"
+      },
+      "expect": {
+        "json": {
+          "userId": "{{userId}}"
+        }
+      },
+      "save": {
+        "passkeySession": "session"
+      }
+    },
+    {
+      "request": "GET /api/kyc?session={{passkeySession}}",
+      "expect": {
+        "json": {
+          "status": "none"
+        }
+      }
+    }
+  ]
+}

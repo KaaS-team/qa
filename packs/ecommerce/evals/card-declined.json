@@ -1,0 +1,94 @@
+{
+  "id": "card-declined",
+  "test": "card-declined",
+  "goal": "Each refusal has its own error and no order is created.",
+  "steps": [
+    {
+      "request": "POST /api/carts",
+      "body": {},
+      "expect": {
+        "status": 201
+      },
+      "save": {
+        "cart": "id"
+      }
+    },
+    {
+      "request": "POST /api/carts/{{cart}}/items",
+      "body": {
+        "sku": "HOODIE",
+        "qty": 1
+      }
+    },
+    {
+      "request": "POST /api/carts/{{cart}}/checkout",
+      "body": {
+        "region": "US-CA",
+        "card": {
+          "number": "{{data.cards.declined}}",
+          "exp": "{{data.cards.expiry}}"
+        }
+      },
+      "expect": {
+        "status": 402,
+        "json": {
+          "error": "card_declined"
+        }
+      }
+    },
+    {
+      "request": "POST /api/carts/{{cart}}/checkout",
+      "body": {
+        "region": "US-CA",
+        "card": {
+          "number": "{{data.cards.insufficient}}",
+          "exp": "{{data.cards.expiry}}"
+        }
+      },
+      "expect": {
+        "status": 402,
+        "json": {
+          "error": "insufficient_funds"
+        }
+      }
+    },
+    {
+      "request": "POST /api/carts/{{cart}}/checkout",
+      "body": {
+        "region": "US-CA",
+        "card": {
+          "number": "{{data.cards.expiredCard}}",
+          "exp": "{{data.cards.expiry}}"
+        }
+      },
+      "expect": {
+        "status": 402,
+        "json": {
+          "error": "expired_card"
+        }
+      }
+    },
+    {
+      "request": "POST /api/carts/{{cart}}/checkout",
+      "body": {
+        "region": "US-CA",
+        "card": {
+          "number": "{{data.cards.good}}",
+          "exp": "{{data.cards.pastExpiry}}"
+        }
+      },
+      "expect": {
+        "status": 402,
+        "json": {
+          "error": "expired_card"
+        }
+      }
+    },
+    {
+      "request": "GET /api/orders/order-1",
+      "expect": {
+        "status": 404
+      }
+    }
+  ]
+}

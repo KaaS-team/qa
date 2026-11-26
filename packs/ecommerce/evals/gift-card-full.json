@@ -1,0 +1,48 @@
+{
+  "id": "gift-card-full",
+  "test": "gift-card-full",
+  "goal": "A large gift card pays the whole order with no card and keeps the rest.",
+  "steps": [
+    {
+      "request": "POST /api/carts",
+      "body": {},
+      "expect": {
+        "status": 201
+      },
+      "save": {
+        "cart": "id"
+      }
+    },
+    {
+      "request": "POST /api/carts/{{cart}}/items",
+      "body": {
+        "sku": "MUG",
+        "qty": 1
+      }
+    },
+    {
+      "request": "POST /api/carts/{{cart}}/checkout",
+      "body": {
+        "region": "US-CA",
+        "giftCard": "{{data.gift.big}}"
+      },
+      "expect": {
+        "json": {
+          "status": "paid",
+          "price": {
+            "total": 1787,
+            "due": 0
+          }
+        }
+      }
+    },
+    {
+      "request": "GET /api/gift-cards/{{data.gift.big}}",
+      "expect": {
+        "json": {
+          "balance": 48213
+        }
+      }
+    }
+  ]
+}

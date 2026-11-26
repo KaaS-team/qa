@@ -1,0 +1,51 @@
+{
+  "id": "promo-then-voucher",
+  "test": "promo-then-voucher",
+  "goal": "The promo takes its percent first, then the voucher comes off what is left.",
+  "steps": [
+    {
+      "request": "POST /api/carts",
+      "body": {},
+      "expect": {
+        "status": 201
+      },
+      "save": {
+        "cart": "id"
+      }
+    },
+    {
+      "request": "POST /api/carts/{{cart}}/items",
+      "body": {
+        "sku": "TSHIRT",
+        "qty": 2
+      }
+    },
+    {
+      "request": "POST /api/carts/{{cart}}/promo",
+      "body": {
+        "code": "{{data.promo.valid}}"
+      }
+    },
+    {
+      "request": "POST /api/carts/{{cart}}/voucher",
+      "body": {
+        "code": "{{data.promo.voucher}}"
+      }
+    },
+    {
+      "request": "GET /api/carts/{{cart}}?region=US-CA",
+      "expect": {
+        "json": {
+          "price": {
+            "subtotal": 5000,
+            "promoDiscount": 500,
+            "voucherDiscount": 500,
+            "shipping": 500,
+            "tax": 290,
+            "total": 4790
+          }
+        }
+      }
+    }
+  ]
+}

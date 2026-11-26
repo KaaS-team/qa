@@ -1,0 +1,13 @@
+{
+  "sets": {
+    "owner": { "email": "owner@acme.test", "password": "correct-horse-1", "org": "Acme" },
+    "admin": { "email": "admin@acme.test", "password": "admin-pass-123" },
+    "member": { "email": "member@acme.test", "password": "member-pass-123" },
+    "viewer": { "email": "viewer@acme.test", "password": "viewer-pass-123" },
+    "invalid": { "email": "not-an-email", "shortPassword": "short" },
+    "cards": { "good": "4242424242424242", "declined": "4000000000000002" }
+  },
+  "environments": {
+    "staging": { "owner": { "email": "owner@staging.acme.test" } }
+  }
+}
