@@ -1,5 +1,5 @@
 /**
- * Ported from KaaS-team/factory@c04906f797376179be9081930d33e04ab6535f99 ee/contract/reference_test.go (canonical, chainHash, refAudit) and ee/contract/audit.go
+ * Ported from KaaS-team/factory@c04906f797376179be9081930d33e04ab6535f99 ee/contract/audit.go, ee/contract/reference_test.go
  * Original licence: Apache-2.0. The file-backed log is new: one AuditEvent per line, the shape the dashboard admin pages read.
  */
 import { createHash } from 'node:crypto';

@@ -2,11 +2,13 @@
 import { parseArgs } from 'node:util';
 import { resolve } from 'node:path';
 import { seedDemo, startDashboard } from '../../dashboard/index.ts';
+import { loadGuard } from '../../ee/config.ts';
 import { defineCommand } from '../types.ts';
 
 const HELP = `Usage: kaas-qa dashboard [--port 4410] [--host 127.0.0.1] [--root .] [--demo <dir>]
 
 Serves the dashboard for the project in --root (default: the current folder).
+With .kaas-qa/ee/config.json present, every route needs a signed-in principal and a role that allows it.
 --demo <dir> writes a sample workspace to <dir> and serves it.`;
 
 export default defineCommand({
@@ -46,7 +48,7 @@ export default defineCommand({
       root = resolve(ctx.cwd, values.demo);
       seedDemo(root);
     }
-    const server = await startDashboard({ root, port, host: values.host, log: ctx.err });
+    const server = await startDashboard({ root, port, host: values.host, log: ctx.err, guard: loadGuard(root, ctx.err) });
     const addr = server.address();
     const shown = typeof addr === 'object' && addr ? addr.port : port;
     ctx.out(`Dashboard on http://${values.host}:${shown}/ . Press Ctrl+C to stop.`);

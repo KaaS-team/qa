@@ -15,10 +15,19 @@ export interface Session {
   scopes: ReadonlySet<Scope>;
   /** Where operator detail goes. Never sent to the client. */
   log?: (line: string) => void;
+  /** Enterprise route guard (src/ee): per-tool authorization, audit and spend gate. Absent for local stdio. */
+  guard?: SessionGuard;
+}
+
+export interface SessionGuard {
+  /** Whether the caller may use the tool; quiet, so tools/list does not audit. */
+  permits(tool: Tool): boolean;
+  /** Authorizes, audits and gates one call, then runs it. Throws a ToolInputError when refused. */
+  call<T>(tool: Tool, run: () => Promise<T>): Promise<T>;
 }
 
 const needs = (t: Tool): Scope => t.scope ?? 'write';
-const allowed = (t: Tool, s: Session) => s.scopes.has(needs(t)) && (needs(t) === 'read' || s.scopes.has('write'));
+const allowed = (t: Tool, s: Session) => s.scopes.has(needs(t)) && (needs(t) === 'read' || s.scopes.has('write')) && (s.guard?.permits(t) ?? true);
 
 const reply = (id: Rpc['id'], result: unknown) => ({ jsonrpc: '2.0' as const, id: id ?? null, result });
 const fail = (id: Rpc['id'], code: number, message: string) => ({ jsonrpc: '2.0' as const, id: id ?? null, error: { code, message } });
@@ -45,11 +54,13 @@ export async function handleMessage(msg: Rpc, session: Session): Promise<object 
     case 'tools/call': {
       const tool = (await loadTools()).find((t) => t.name === params['name']);
       if (!tool) return fail(msg.id, -32602, 'Unknown tool.');
-      if (!allowed(tool, session)) return reply(msg.id, toolError(`This connection has no ${needs(tool)} access, so ${tool.name} is not available.`));
+      // With a guard, the guard authorizes (and audits a denial) inside the call below; the scope check still applies.
+      if (!(session.guard ? session.scopes.has(needs(tool)) : allowed(tool, session))) return reply(msg.id, toolError(`This connection has no ${needs(tool)} access, so ${tool.name} is not available.`));
       const args = params['arguments'];
       if (args !== undefined && (typeof args !== 'object' || args === null || Array.isArray(args))) return fail(msg.id, -32602, 'arguments must be an object.');
       try {
-        const out = await tool.handler((args ?? {}) as Record<string, unknown>);
+        const input = (args ?? {}) as Record<string, unknown>;
+        const out = session.guard ? await session.guard.call(tool, () => tool.handler(input)) : await tool.handler(input);
         return reply(msg.id, { content: [{ type: 'text', text: JSON.stringify(out, null, 2) }], isError: false });
       } catch (e) {
         if (e instanceof ToolInputError) return reply(msg.id, toolError(e.message));
