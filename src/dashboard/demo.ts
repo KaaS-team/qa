@@ -4,7 +4,8 @@
  * the tests and the screenshots. Every record validates against its contract.
  */
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import type { EvidenceV1, KnowledgeV1, RunV1, VerdictV1 } from '../contracts/index.ts';
 import { encodePng } from '../coverage/png.ts';
@@ -118,6 +119,14 @@ function wireframe(seed: number, failed: boolean): Buffer {
   return encodePng({ width, height, data });
 }
 
+// A short recording of the failing checkout case, so the video player has something to play.
+// tsc emits only .js into dist/, so a built copy reads it from the source tree beside it.
+const videoFile = (): string | undefined => {
+  const here = (p: string) => fileURLToPath(new URL(p, import.meta.url));
+  for (const p of [here('./demo-video.webm'), here('../../src/dashboard/demo-video.webm')]) if (existsSync(p)) return p;
+  return undefined;
+};
+
 const iso = (base: number, plusMs: number) => new Date(base + plusMs).toISOString();
 
 export function seedDemo(root: string): void {
@@ -213,6 +222,11 @@ export function seedDemo(root: string): void {
           };
         }),
       };
+      const video = videoFile();
+      if (failed && c.test_id === 'checkout-card' && video) {
+        bundle.video_path = `${c.test_id}.webm`;
+        write(join(dir, bundle.video_path), readFileSync(video));
+      }
       write(join(dir, `${c.test_id}.trace.zip`), Buffer.from('PK\u0005\u0006' + '\u0000'.repeat(18), 'binary'));
       write(join(dir, `${c.test_id}.json`), bundle);
     }

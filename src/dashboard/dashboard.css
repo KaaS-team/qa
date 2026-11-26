@@ -333,3 +333,355 @@
 .dash-inline {
   font-size: var(--ui-type-sm);
 }
+
+/* ---- Run and case result pages (C1). Tokens only. ---- */
+
+/* a second, quieter line under a table cell's main text */
+.dash-sub {
+  display: block;
+  color: var(--ui-muted);
+  font-size: var(--ui-type-xs);
+}
+
+/* step strip: one mark per step, coloured by result, with the count beside it */
+.dash-strip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ui-space-2);
+  font-size: var(--ui-type-xs);
+}
+.dash-strip-marks {
+  display: inline-flex;
+  gap: 2px;
+}
+.dash-strip-marks > span {
+  width: 10px;
+  height: 6px;
+  border-radius: var(--ui-radius-sm);
+  background: var(--ui-border);
+}
+.dash-strip-marks > span[data-status='pass'] {
+  background: var(--ui-pass);
+}
+.dash-strip-marks > span[data-status='fail'] {
+  background: var(--ui-fail);
+}
+.dash-strip-marks > span[data-status='wait'] {
+  background: var(--ui-wait);
+}
+
+/* what broke: the failing step, expected against actual, and the issue */
+.dash-run-broke {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ui-space-3);
+}
+.dash-run-broke > h2 {
+  display: flex;
+  align-items: baseline;
+  gap: var(--ui-space-2);
+}
+.dash-broke {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ui-space-4);
+  padding: var(--ui-space-4) var(--ui-space-5);
+  border: 1px solid var(--ui-border);
+  border-left: 3px solid var(--ui-fail);
+  border-radius: var(--ui-radius-lg);
+  background: var(--ui-surface);
+  box-shadow: var(--ui-shadow-sm);
+}
+.dash-broke-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--ui-space-3);
+}
+.dash-broke-head h2 {
+  margin-top: var(--ui-space-1);
+  font-size: var(--ui-type-lg);
+  font-weight: 600;
+}
+.dash-broke-kicker {
+  display: flex;
+  align-items: center;
+  gap: var(--ui-space-2);
+  font-size: var(--ui-type-xs);
+}
+.dash-broke-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: var(--ui-space-3) var(--ui-space-5);
+  font-size: var(--ui-type-sm);
+}
+.dash-broke-grid > div {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ui-space-1);
+  min-width: 0;
+}
+.dash-broke-grid dt {
+  color: var(--ui-muted);
+  font-size: var(--ui-type-xs);
+  font-weight: 500;
+}
+.dash-broke-grid dd {
+  overflow-wrap: anywhere;
+}
+.dash-broke-grid ul {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ui-space-1);
+  padding-left: var(--ui-space-5);
+  list-style: disc;
+}
+.dash-broke-grid a {
+  font-weight: 600;
+}
+.dash-broke-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--ui-space-3);
+}
+.dash-broke-actual {
+  padding: var(--ui-space-2) var(--ui-space-3);
+  border-radius: var(--ui-radius-md);
+  background: var(--ui-fail-bg);
+  color: var(--ui-text);
+}
+.dash-broke-issue {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ui-space-2);
+  font-size: var(--ui-type-sm);
+}
+@media (max-width: 720px) {
+  .dash-broke {
+    padding: var(--ui-space-4);
+  }
+  .dash-broke-head {
+    flex-direction: column;
+  }
+  .dash-broke-actions {
+    justify-content: flex-start;
+  }
+}
+
+/* the replay: the step list beside the stage */
+.dash-replay {
+  display: grid;
+  grid-template-columns: minmax(280px, 340px) minmax(0, 1fr);
+  gap: var(--ui-space-4);
+  align-items: start;
+}
+@media (max-width: 960px) {
+  .dash-replay {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.dash-replay-steps ol {
+  display: flex;
+  flex-direction: column;
+  padding: var(--ui-space-2);
+}
+.dash-replay-steps li {
+  --_mark: var(--ui-border-strong);
+  --_mark-bg: var(--ui-surface);
+}
+.dash-replay-steps li[data-status='pass'] {
+  --_mark: var(--ui-pass);
+  --_mark-bg: var(--ui-pass-bg);
+}
+.dash-replay-steps li[data-status='fail'] {
+  --_mark: var(--ui-fail);
+  --_mark-bg: var(--ui-fail-bg);
+}
+.dash-replay-steps li[data-status='wait'] {
+  --_mark: var(--ui-wait);
+  --_mark-bg: var(--ui-wait-bg);
+}
+.dash-replay-steps a {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr) 64px;
+  grid-template-areas:
+    'n text thumb'
+    'n meta thumb';
+  column-gap: var(--ui-space-3);
+  row-gap: var(--ui-space-1);
+  align-items: start;
+  padding: var(--ui-space-2);
+  border-radius: var(--ui-radius-md);
+  color: var(--ui-text);
+  font-size: var(--ui-type-sm);
+  text-decoration: none;
+}
+.dash-replay-steps a:hover {
+  background: var(--ui-hover);
+}
+.dash-replay-steps a[aria-current='step'] {
+  background: var(--ui-raised);
+  box-shadow: inset 2px 0 0 var(--ui-accent);
+}
+.dash-replay-n {
+  grid-area: n;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border: 1px solid var(--_mark);
+  border-radius: var(--ui-radius-pill);
+  background: var(--_mark-bg);
+  font-size: var(--ui-type-xs);
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+.dash-replay-text {
+  grid-area: text;
+  font-weight: 500;
+}
+.dash-replay-meta {
+  grid-area: meta;
+  display: flex;
+  align-items: center;
+  gap: var(--ui-space-2);
+  font-size: var(--ui-type-xs);
+}
+.dash-replay-steps img,
+.dash-replay-nothumb {
+  grid-area: thumb;
+  width: 64px;
+  height: 40px;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius-sm);
+  background: var(--ui-raised);
+  object-fit: cover;
+}
+
+/* the stage: the chosen step's screenshot, or the video */
+.dash-stage-head p {
+  display: flex;
+  align-items: center;
+  gap: var(--ui-space-2);
+  margin-top: var(--ui-space-1);
+  font-size: var(--ui-type-xs);
+}
+.dash-stage .dash-tabs,
+.dash-detail .dash-tabs {
+  padding: 0 var(--ui-space-4);
+}
+.dash-stage .dash-shot img {
+  max-height: 560px;
+  object-fit: contain;
+}
+.dash-pager {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ui-space-3);
+  padding: var(--ui-space-3) var(--ui-space-4);
+  border-top: 1px solid var(--ui-border);
+  font-size: var(--ui-type-xs);
+}
+.dash-pager [aria-disabled='true'] {
+  color: var(--ui-muted);
+  box-shadow: none;
+  cursor: default;
+}
+.dash-pager [aria-disabled='true']:hover {
+  background: var(--ui-surface);
+}
+
+.dash-video {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ui-space-2);
+}
+.dash-video video {
+  width: 100%;
+  max-height: 560px;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius-md);
+  background: var(--ui-raised);
+}
+.dash-video figcaption {
+  color: var(--ui-muted);
+  font-size: var(--ui-type-xs);
+}
+
+/* evidence tabs: console, network, trace */
+.dash-detail .ui-card-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ui-space-3);
+}
+.dash-trace-file {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ui-space-4);
+  padding: var(--ui-space-3) var(--ui-space-4);
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius-md);
+  background: var(--ui-raised);
+  font-size: var(--ui-type-sm);
+}
+.dash-trace-file code {
+  font-size: var(--ui-type-xs);
+  overflow-wrap: anywhere;
+}
+@media (max-width: 720px) {
+  .dash-trace-file {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
+
+/* loading: the shape of the replay while a case has no steps yet */
+.dash-skeleton {
+  display: grid;
+  grid-template-columns: minmax(200px, 340px) minmax(0, 1fr);
+  gap: var(--ui-space-4);
+  margin-top: var(--ui-space-4);
+}
+.dash-skeleton ol {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ui-space-3);
+}
+.dash-skeleton li {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ui-space-2);
+}
+.dash-skeleton li > span,
+.dash-skeleton > div {
+  border-radius: var(--ui-radius-md);
+  background: var(--ui-raised);
+}
+.dash-skeleton li > span:first-child {
+  width: 80%;
+  height: 12px;
+}
+.dash-skeleton li > span:last-child {
+  width: 40%;
+  height: 10px;
+}
+.dash-skeleton > div {
+  min-height: 240px;
+}
+@media (max-width: 720px) {
+  .dash-skeleton {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+/* the video is one focusable control; its ring sits on the frame */
+.dash-video video:focus,
+.dash-video video:focus-within,
+.dash-video:focus-within video {
+  outline: 2px solid var(--ui-focus);
+  outline-offset: 2px;
+}

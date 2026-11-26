@@ -13,7 +13,7 @@ import { page, type Counts, type Page } from './layout.ts';
 import { auditPage, rolesPage, usersPage } from './pages/admin.ts';
 import { casePage, casesPage, issuePage, issuesPage } from './pages/cases.ts';
 import { coveragePage, schedulesPage } from './pages/coverage.ts';
-import { evidencePage } from './pages/evidence.ts';
+import { captionsVtt, evidencePage } from './pages/evidence.ts';
 import { overviewPage, runPage, runsPage } from './pages/runs.ts';
 import { prCount, routeIssues } from './routes-issues.ts';
 
@@ -111,6 +111,16 @@ export function route(store: Store, method: string, rawUrl: string): Reply {
     return evidenceFile(store, url.searchParams) ?? { status: 404, type: 'text/plain; charset=utf-8', body: 'Not found.' };
   }
 
+  if (parts[0] === 'runs' && parts[2] === 'cases' && parts[4] === 'captions.vtt' && parts.length === 5) {
+    let bundle;
+    try {
+      bundle = store.evidence(parts[1] as string, parts[3] as string)?.bundle;
+    } catch {
+      bundle = undefined;
+    }
+    return bundle ? { status: 200, type: 'text/vtt; charset=utf-8', body: captionsVtt(bundle) } : { status: 404, type: 'text/plain; charset=utf-8', body: 'Not found.' };
+  }
+
   const c = counts(store);
   const q = (k: string) => url.searchParams.get(k) ?? '';
   let p: Page | undefined;
@@ -122,7 +132,7 @@ export function route(store: Store, method: string, rawUrl: string): Reply {
   else if (parts.length === 0) p = overviewPage(store);
   else if (a === 'runs' && parts.length === 1) p = runsPage(store, q('status'));
   else if (a === 'runs' && parts.length === 2) p = runPage(store, b as string);
-  else if (a === 'runs' && x === 'cases' && parts.length === 4) p = evidencePage(store, b as string, d as string, q('step'));
+  else if (a === 'runs' && x === 'cases' && parts.length === 4) p = evidencePage(store, b as string, d as string, { step: q('step'), tab: q('tab'), view: q('view') });
   else if (a === 'cases' && parts.length === 1) p = casesPage(store);
   else if (a === 'cases' && parts.length === 2) p = casePage(store, b as string);
   else if (a === 'issues' && parts.length === 1) p = issuesPage(store, q('status'));
