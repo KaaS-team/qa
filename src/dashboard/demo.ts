@@ -266,7 +266,27 @@ export function seedDemo(root: string): void {
     verdict(315, 'pass', ['checkout'], 'All 1 affected flow passed.', 'run-0040'),
     verdict(314, 'skipped', [], 'The diff touched docs only.', ''),
   ];
+  // The failing verdict carries what Q5 writes for a fix: repro steps, the failing step and evidence.
+  const failing = verdicts[0]!;
+  failing.reasons = [{ flow: 'checkout', test_id: 'checkout-card', message: 'Failed at step "Confirm the order". POST /api/payments returned 502' }];
+  failing.evidence_refs = ['.kaas-qa/evidence/run-0042/checkout-card.json'];
+  failing.for_agent = {
+    summary: 'A shopper pays by card: failed at step "Confirm the order". POST /api/payments returned 502',
+    repro_steps: ['Open the home page', 'Add the blue mug to the cart', 'Go to checkout', 'Pay with the test card', 'Confirm the order'],
+    failing_tests: ['checkout-card'],
+    repro_command: 'npx kaas-qa run --test checkout-card',
+    suspected_files: ['src/checkout/pay.ts', 'src/checkout/cart.ts'],
+    failing_step: 'Confirm the order',
+    expected: 'The order confirmation shows an order number',
+    actual: 'POST /api/payments returned 502',
+    evidence_links: ['.kaas-qa/evidence/run-0042/checkout-card.json'],
+  };
   for (const v of verdicts) write(join(state, 'verdicts', `pr-${v.pr.number}.json`), v);
+  // An earlier head of 318 that passed, so its page shows more than one run, and 319 still checking.
+  const earlier = verdict(318, 'pass', ['checkout'], 'All 1 affected flow passed.', 'run-0039');
+  earlier.pr.head_sha = '318e1f00c2b4';
+  write(join(state, 'verdicts', 'pr-318-318e1f0.json'), earlier);
+  write(join(state, 'verdicts', 'pr-319.json'), verdict(319, 'unverified', ['checkout', 'login', 'search'], 'The tests did not finish.', 'run-0043'));
 
   const schedules: Schedule[] = [
     { id: 'nightly', name: 'Nightly smoke', kind: 'schedule', cron: '0 3 * * *', target_url: target, tests: ['checkout-card', 'login-email', 'search-products', 'contact-form'], enabled: true },

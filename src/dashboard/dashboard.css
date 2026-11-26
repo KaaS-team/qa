@@ -154,3 +154,182 @@
     display: none;
   }
 }
+
+/* ---- Issues and pull requests (C4). Tokens only. ---- */
+
+/* main column beside a narrower facts column; stacks below 1100px */
+.dash-detail {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(280px, 1fr);
+  gap: var(--ui-space-4);
+  align-items: start;
+}
+@media (max-width: 1100px) {
+  .dash-detail {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* a row's title link with a quiet second line */
+.dash-row-title {
+  display: block;
+  color: var(--ui-text);
+  font-weight: 500;
+  text-decoration: none;
+}
+.dash-row-title:hover {
+  text-decoration: underline;
+}
+.dash-row-sub {
+  display: block;
+  margin-top: 2px;
+  color: var(--ui-muted);
+  font-size: var(--ui-type-xs);
+}
+
+.dash-meta {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ui-space-2);
+  color: var(--ui-muted);
+}
+.dash-card-meta,
+.dash-note {
+  font-size: var(--ui-type-xs);
+}
+.dash-why {
+  display: block;
+  margin-top: var(--ui-space-1);
+  color: var(--ui-muted);
+  font-size: var(--ui-type-xs);
+}
+
+/* severity and verdict chips read in a fixed width so a column of them lines up */
+.dash-sev,
+.dash-verdict {
+  min-width: 72px;
+  justify-content: center;
+}
+.dash-checking,
+.dash-verdict[aria-busy='true'] {
+  cursor: progress;
+}
+.dash-checking {
+  color: var(--ui-info);
+  font-weight: 500;
+}
+
+/* a second, quieter filter row under the tabs */
+.dash-filter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ui-space-2);
+  font-size: var(--ui-type-xs);
+}
+.dash-filter ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ui-space-1);
+}
+.dash-filter a {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ui-space-1);
+  min-height: 24px;
+  padding: 0 var(--ui-space-2);
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius-pill);
+  color: var(--ui-muted);
+  text-decoration: none;
+}
+.dash-filter a:hover {
+  background: var(--ui-hover);
+  color: var(--ui-text);
+}
+.dash-filter a[aria-current='true'] {
+  border-color: var(--ui-accent);
+  color: var(--ui-text);
+  font-weight: 500;
+}
+
+/* the failing repro step */
+.dash-steps li.dash-step-failed {
+  color: var(--ui-fail);
+  font-weight: 500;
+}
+.dash-steps li.dash-step-failed span {
+  margin-right: var(--ui-space-1);
+}
+
+/* expected beside actual */
+.dash-outcome {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  gap: var(--ui-space-3);
+  border-top: 1px solid var(--ui-border);
+  font-size: var(--ui-type-sm);
+}
+.dash-outcome > div {
+  padding: var(--ui-space-3);
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius-md);
+  background: var(--ui-raised);
+}
+.dash-outcome > div[data-status='fail'] {
+  border-color: var(--ui-fail-bg);
+  background: var(--ui-fail-bg);
+}
+.dash-outcome dt {
+  margin-bottom: var(--ui-space-1);
+  color: var(--ui-muted);
+  font-size: var(--ui-type-xs);
+  font-weight: 600;
+  text-transform: uppercase;
+}
+.dash-outcome ul {
+  padding-left: var(--ui-space-5);
+  list-style: disc;
+}
+
+/* code and ticket text */
+.dash-code {
+  margin: 0;
+  padding: var(--ui-space-3);
+  overflow-x: auto;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius-md);
+  background: var(--ui-raised);
+  font-size: var(--ui-type-xs);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.ui-card-body.dash-code {
+  margin: var(--ui-space-4);
+}
+.dash-ticket {
+  line-height: var(--ui-leading);
+}
+
+/* flows as small tags, and short inline lists */
+.dash-flows,
+.dash-inline {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ui-space-1) var(--ui-space-3);
+}
+.dash-flows li {
+  padding: 0 var(--ui-space-2);
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius-sm);
+  color: var(--ui-text);
+  font-size: var(--ui-type-xs);
+  line-height: 20px;
+}
+.dash-flows {
+  gap: var(--ui-space-1);
+}
+.dash-inline {
+  font-size: var(--ui-type-sm);
+}

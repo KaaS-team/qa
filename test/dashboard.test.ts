@@ -179,7 +179,7 @@ test('changes tested counts pass and fail verdicts, not unverified or skipped', 
   const v = (verdict: VerdictV1['verdict']) => ({ verdict }) as VerdictV1;
   assert.deepEqual(changesTested([]), { tested: 0, total: 0, percent: null });
   assert.deepEqual(changesTested([v('pass'), v('fail'), v('unverified'), v('skipped')]), { tested: 2, total: 4, percent: 50 });
-  assert.match(get(demo, '/coverage').body, /3 of 5 pull requests had a pass or fail verdict/);
+  assert.match(get(demo, '/coverage').body, /4 of 7 pull requests had a pass or fail verdict/);
 });
 
 test('coverage gap todos come from the coverage risk ranking', () => {
