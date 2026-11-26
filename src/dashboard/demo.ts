@@ -11,6 +11,8 @@ import type { EvidenceV1, KnowledgeV1, RunV1, VerdictV1 } from '../contracts/ind
 import { encodePng } from '../coverage/png.ts';
 import { newLedger, recordOutcome } from '../heal/flaky.ts';
 import type { Issue } from '../mcp/jobs.ts';
+import { compileSpec, specFileName } from '../runner/spec.ts';
+import type { Recording } from '../runner/types.ts';
 import type { Schedule } from './data.ts';
 import { chainHash, type AuditEvent, type Principal } from './ee.ts';
 
@@ -341,6 +343,53 @@ export function seedDemo(root: string): void {
   });
   write(join(state, 'ee', 'audit.jsonl'), `${lines.join('\n')}\n`);
   seedHistory(root);
+  seedSpecs(root);
+}
+
+/** Recordings of passing runs, so case pages show a compiled spec: one written to qa/specs, one not yet. */
+function seedSpecs(root: string): void {
+  const role = (r: string, name: string) => ({ kind: 'role' as const, role: r, name });
+  const checkout: Recording = {
+    test_id: 'checkout-card',
+    source: 'qa/checkout-card.qa.md',
+    title: 'A shopper pays by card',
+    steps: [
+      { kind: 'step', text: 'Open the home page', actions: [{ action: 'goto', path: '/' }] },
+      { kind: 'step', text: 'Add the blue mug to the cart', actions: [{ action: 'click', locator: role('button', 'Add Blue mug to cart') }] },
+      { kind: 'step', text: 'Go to checkout', actions: [{ action: 'click', locator: role('link', 'Checkout') }, { action: 'expect_url', contains: '/checkout' }] },
+      {
+        kind: 'step',
+        text: 'Pay with the test card',
+        actions: [
+          { action: 'fill', locator: { kind: 'label', text: 'Card number' }, value: '4242 4242 4242 4242' },
+          { action: 'fill', locator: { kind: 'label', text: 'Expiry' }, value: '12/30' },
+          { action: 'fill', locator: { kind: 'label', text: 'CVC' }, value: '123' },
+        ],
+      },
+      { kind: 'step', text: 'Confirm the order', actions: [{ action: 'click', locator: role('button', 'Place order') }] },
+      { kind: 'expectation', text: 'The order confirmation shows an order number', actions: [{ action: 'expect_text', locator: { kind: 'testid', id: 'order-number' }, text: 'Order #' }] },
+    ],
+  };
+  const login: Recording = {
+    test_id: 'login-email',
+    source: 'qa/login-email.qa.md',
+    title: 'A user signs in with email',
+    steps: [
+      { kind: 'step', text: 'Open the sign in page', actions: [{ action: 'goto', path: '/login' }] },
+      {
+        kind: 'step',
+        text: "Enter the demo user's email and password",
+        actions: [
+          { action: 'fill', locator: { kind: 'label', text: 'Email' }, value: 'demo@acme-shop.test' },
+          { action: 'fill', locator: { kind: 'label', text: 'Password' }, value: 'demo-pass-1' },
+        ],
+      },
+      { kind: 'step', text: 'Select Sign in', actions: [{ action: 'click', locator: role('button', 'Sign in') }] },
+      { kind: 'expectation', text: 'The account page greets the user by name', actions: [{ action: 'expect_visible', locator: role('heading', 'Hello, Demo') }] },
+    ],
+  };
+  for (const r of [checkout, login]) write(join(root, '.kaas-qa', 'recordings', `${r.test_id}.json`), r);
+  write(join(root, 'qa', 'specs', specFileName(login.test_id)), compileSpec(login));
 }
 
 /** A small git history, so coverage risk has recent changes to weigh. Skipped when git is missing. */

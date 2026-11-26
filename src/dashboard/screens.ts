@@ -14,6 +14,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { seedDemo } from './demo.ts';
+import { CASE_SCREENS } from './pages/case-screens.ts';
 import { startDashboard } from './server.ts';
 
 export const SCREENS: { name: string; path: string }[] = [
@@ -38,6 +39,8 @@ export const SCREENS: { name: string; path: string }[] = [
   { name: 'admin-audit', path: '/admin/audit' },
   { name: 'not-found', path: '/no-such-page' },
   { name: 'empty-runs', path: '/runs?empty=1' },
+  // C2 case screens that need no form post; src/dashboard/pages/case-screens.ts covers the rest at 1440.
+  ...CASE_SCREENS.filter((s) => !s.act && !s.empty).map((s) => ({ name: `c2-${s.name}`, path: s.path })),
 ];
 
 const VIEWPORTS = [

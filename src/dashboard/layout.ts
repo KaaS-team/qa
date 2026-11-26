@@ -42,10 +42,12 @@ export interface Page {
   crumbs: Crumb[];
   body: Html;
   status?: number;
+  /** Extra stylesheets under /_ui/ this page needs, after ui.css and dashboard.css. */
+  styles?: string[];
 }
 
 export const page = (p: Page, counts: Counts): string =>
-  shell({ title: p.title, brand: BRAND, current: p.section, nav: nav(counts), crumbs: p.crumbs, body: p.body }).value;
+  shell({ title: p.title, brand: BRAND, current: p.section, nav: nav(counts), crumbs: p.crumbs, body: p.body, styles: p.styles }).value;
 
 /** A row of links that filter a list. The current one carries aria-current. */
 export function tabs(label: string, items: { label: string; href: string; current: boolean; count?: number }[]): Html {
