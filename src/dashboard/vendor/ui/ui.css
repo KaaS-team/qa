@@ -1,0 +1,10 @@
+/* Ported from KaaS-team/ui@a34104b922e45226728ead671339516722b82636 css/ui.css (Apache-2.0). Do not edit here; update from the ui repo. */
+/* The whole design system in one import. Order matters: tokens, then base, then each layer. */
+@import url('tokens.css');
+@import url('base.css');
+@import url('shell.css');
+@import url('table.css');
+@import url('controls.css');
+@import url('chip.css');
+@import url('log.css');
+@import url('timeline.css');
