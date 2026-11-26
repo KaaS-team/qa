@@ -65,13 +65,15 @@ export interface Button {
   href?: string;
   variant?: 'primary' | 'secondary' | 'ghost' | 'danger';
   size?: 'sm';
+  /** A button inside a form submits it. */
+  type?: 'button' | 'submit';
 }
 
 export function button(b: Button): Html {
   const v = b.variant ? html` data-variant="${b.variant}"` : '';
   const s = b.size ? html` data-size="${b.size}"` : '';
   if (b.href) return html`<a class="ui-button" href="${b.href}"${v}${s}>${b.label}</a>`;
-  return html`<button class="ui-button" type="button"${v}${s}>${b.label}</button>`;
+  return html`<button class="ui-button" type="${b.type ?? 'button'}"${v}${s}>${b.label}</button>`;
 }
 
 /** empty: what a list says when it has nothing yet. */
@@ -214,6 +216,8 @@ export interface ShellOptions {
   crumbs: Crumb[];
   body: Html;
   brand: string;
+  /** Extra stylesheet names served under /_ui/. */
+  styles?: string[];
 }
 
 /** shell: a whole page, nav rail beside the main column. */
@@ -239,7 +243,7 @@ ${g.items.map(
 <title>${o.title} · ${o.brand}</title>
 <link rel="stylesheet" href="/_ui/ui.css">
 <link rel="stylesheet" href="/_ui/dashboard.css">
-</head>
+${(o.styles ?? []).map((s) => html`<link rel="stylesheet" href="/_ui/${s}">\n`)}</head>
 <body>
 <a class="ui-visually-hidden dash-skip" href="#main">Skip to content</a>
 <div class="ui-shell">

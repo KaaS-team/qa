@@ -11,11 +11,12 @@ import { createStore, inside, type Store } from './data.ts';
 import { empty, html, pageHeader } from './html.ts';
 import { page, type Counts, type Page } from './layout.ts';
 import { auditPage, rolesPage, usersPage } from './pages/admin.ts';
-import { casePage, casesPage, issuePage, issuesPage } from './pages/cases.ts';
+import { issuePage, issuesPage } from './pages/cases.ts';
 import { coveragePage, schedulesPage } from './pages/coverage.ts';
 import { captionsVtt, evidencePage } from './pages/evidence.ts';
 import { overviewPage, runPage, runsPage } from './pages/runs.ts';
 import { prCount, routeIssues } from './routes-issues.ts';
+import { casesGet, casesPost, defaultCaseDeps, isCasesPost, MAX_FORM_BYTES, type CaseDeps } from './routes-cases.ts';
 
 // tsc emits only .js into dist/, so a built copy reads the CSS from the source tree beside it.
 const here = (p: string) => fileURLToPath(new URL(p, import.meta.url));
@@ -46,6 +47,8 @@ export interface Reply {
   status: number;
   type: string;
   body: string | Buffer;
+  /** Extra or replacing response headers, such as a redirect location. */
+  headers?: Record<string, string>;
 }
 
 function notFound(counts: Counts, what = 'Page'): Reply {
@@ -58,7 +61,7 @@ function notFound(counts: Counts, what = 'Page'): Reply {
   return { status: 404, type: 'text/html; charset=utf-8', body: page(p, counts) };
 }
 
-function counts(store: Store): Counts {
+export function counts(store: Store): Counts {
   return {
     runs: store.runs().length,
     cases: new Set([...store.tests().map((t) => t.id), ...store.runs().flatMap((r) => r.cases.map((c) => c.test_id))]).size,
@@ -101,6 +104,8 @@ export function route(store: Store, method: string, rawUrl: string): Reply {
   }
   if (method !== 'GET' && method !== 'HEAD') return { status: 405, type: 'text/plain; charset=utf-8', body: 'This dashboard is read only.' };
 
+  const cases = parts[0] === 'cases' || (parts[0] === '_ui' && parts[1] === 'cases.css') ? casesGet(store, parts, url.searchParams, counts(store)) : undefined;
+  if (cases) return cases;
   if (parts[0] === '_ui' && parts.length === 2) {
     const name = parts[1] as string;
     if (name === 'dashboard.css') return { status: 200, type: 'text/css; charset=utf-8', body: readFileSync(OWN_CSS) };
@@ -133,8 +138,6 @@ export function route(store: Store, method: string, rawUrl: string): Reply {
   else if (a === 'runs' && parts.length === 1) p = runsPage(store, q('status'));
   else if (a === 'runs' && parts.length === 2) p = runPage(store, b as string);
   else if (a === 'runs' && x === 'cases' && parts.length === 4) p = evidencePage(store, b as string, d as string, { step: q('step'), tab: q('tab'), view: q('view') });
-  else if (a === 'cases' && parts.length === 1) p = casesPage(store);
-  else if (a === 'cases' && parts.length === 2) p = casePage(store, b as string);
   else if (a === 'issues' && parts.length === 1) p = issuesPage(store, q('status'));
   else if (a === 'issues' && parts.length === 2) p = issuePage(store, b as string);
   else if (a === 'coverage' && parts.length === 1) p = coveragePage(store);
@@ -152,25 +155,71 @@ export interface DashboardOptions {
   host?: string;
   /** Operator log. Error detail goes here, never to the page. */
   log?: (line: string) => void;
+  /** How Run now starts a run. Tests pass a fake. */
+  caseDeps?: CaseDeps;
 }
 
-export function handler(store: Store, log: (line: string) => void) {
+/** The path parts of a request URL, or undefined when it does not decode. */
+function pathParts(rawUrl: string): string[] | undefined {
+  try {
+    return new URL(rawUrl, 'http://dashboard.invalid').pathname.split('/').filter(Boolean).map((p) => decodeURIComponent(p));
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * Reads a request body up to `limit` bytes. Past that it keeps reading without storing, so the client
+ * still gets its 413, and resolves undefined.
+ */
+function readBody(req: IncomingMessage, limit: number): Promise<string | undefined> {
+  return new Promise((resolve, reject) => {
+    const chunks: Buffer[] = [];
+    let size = 0;
+    req.on('data', (c: Buffer) => {
+      size += c.length;
+      if (size <= limit) chunks.push(c);
+    });
+    req.on('end', () => resolve(size > limit ? undefined : Buffer.concat(chunks).toString('utf8')));
+    req.on('error', reject);
+  });
+}
+
+export function handler(store: Store, log: (line: string) => void, deps: CaseDeps = defaultCaseDeps) {
+  const send = (req: IncomingMessage, res: ServerResponse, reply: Reply) => {
+    res.writeHead(reply.status, { ...SECURITY_HEADERS, 'content-type': reply.type, ...reply.headers });
+    res.end(req.method === 'HEAD' ? undefined : reply.body);
+  };
+  const failed = (req: IncomingMessage, e: unknown): Reply => {
+    log(`dashboard: ${req.method} ${req.url}: ${e instanceof Error ? (e.stack ?? e.message) : String(e)}`);
+    return { status: 500, type: 'text/plain; charset=utf-8', body: 'Something went wrong showing this page. Try again, or check the dashboard log.' };
+  };
   return (req: IncomingMessage, res: ServerResponse): void => {
+    const parts = req.method === 'POST' ? pathParts(req.url ?? '/') : undefined;
+    if (parts && isCasesPost(parts)) {
+      readBody(req, MAX_FORM_BYTES)
+        .then((body) =>
+          body === undefined
+            ? { status: 413, type: 'text/plain; charset=utf-8', body: 'The form is too large.' }
+            : casesPost(store, { parts, body, headers: req.headers }, counts(store), deps, log),
+        )
+        .catch((e: unknown) => failed(req, e))
+        .then((reply) => send(req, res, reply));
+      return;
+    }
     let reply: Reply;
     try {
       reply = route(store, req.method ?? 'GET', req.url ?? '/');
     } catch (e) {
-      log(`dashboard: ${req.method} ${req.url}: ${e instanceof Error ? (e.stack ?? e.message) : String(e)}`);
-      reply = { status: 500, type: 'text/plain; charset=utf-8', body: 'Something went wrong showing this page. Try again, or check the dashboard log.' };
+      reply = failed(req, e);
     }
-    res.writeHead(reply.status, { ...SECURITY_HEADERS, 'content-type': reply.type });
-    res.end(req.method === 'HEAD' ? undefined : reply.body);
+    send(req, res, reply);
   };
 }
 
 export function startDashboard(o: DashboardOptions): Promise<Server> {
   const store = createStore(o.root);
-  const server = createServer(handler(store, o.log ?? ((l) => process.stderr.write(`${l}\n`))));
+  const server = createServer(handler(store, o.log ?? ((l) => process.stderr.write(`${l}\n`)), o.caseDeps));
   return new Promise((resolve, reject) => {
     server.once('error', reject);
     server.listen(o.port, o.host ?? '127.0.0.1', () => resolve(server));
