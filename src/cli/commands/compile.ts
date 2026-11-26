@@ -1,9 +1,33 @@
 /** kaas-qa compile: compile markdown tests into plain Playwright specs. Owned by Q1. */
-import { defineCommand, notImplemented } from '../types.ts';
+import { parseArgs } from 'node:util';
+import { defineCommand } from '../types.ts';
+
+const USAGE = 'usage: kaas-qa compile <file|dir>... [--out <dir>]';
 
 export default defineCommand({
   name: 'compile',
   summary: 'Compile markdown tests into plain Playwright specs.',
   owner: 'Q1',
-  run: notImplemented('compile', 'Q1'),
+  async run(ctx) {
+    let args;
+    try {
+      args = parseArgs({ args: ctx.argv, allowPositionals: true, options: { out: { type: 'string' } } });
+    } catch (e) {
+      ctx.err(`${(e as Error).message}\n${USAGE}`);
+      return 2;
+    }
+    if (args.positionals.length === 0) {
+      ctx.err(USAGE);
+      return 2;
+    }
+    try {
+      const { DEFAULT_SPEC_DIR, compileTests, findTests } = await import('../../runner/run.ts');
+      const files = compileTests(findTests(args.positionals, ctx.cwd), ctx.cwd, args.values.out ?? DEFAULT_SPEC_DIR);
+      for (const f of files) ctx.out(`wrote ${f}`);
+      return 0;
+    } catch (e) {
+      ctx.err((e as Error).message);
+      return 1;
+    }
+  },
 });

@@ -1,0 +1,190 @@
+/// <reference lib="dom" />
+/** Playwright driver: accessibility-style snapshots with element refs, and stable locators for specs. */
+import type { Page } from '@playwright/test';
+import type { Action, Driver, Locator, RecordedAction, Snapshot } from './types.ts';
+
+const REF_ATTR = 'data-kaas-ref';
+
+/** Runs in the page. Tags visible, meaningful elements with refs and returns what a person would see. */
+const collect = (attr: string) => {
+  const roleOf = (el: Element): string | undefined => {
+    const explicit = el.getAttribute('role');
+    if (explicit) return explicit;
+    const tag = el.tagName.toLowerCase();
+    if (tag === 'a' && el.hasAttribute('href')) return 'link';
+    if (tag === 'button') return 'button';
+    if (/^h[1-6]$/.test(tag)) return 'heading';
+    if (tag === 'select') return 'combobox';
+    if (tag === 'textarea') return 'textbox';
+    if (tag === 'li') return 'listitem';
+    if (tag === 'p') return 'paragraph';
+    if (tag === 'input') {
+      const t = (el.getAttribute('type') ?? 'text').toLowerCase();
+      if (t === 'checkbox' || t === 'radio') return t;
+      if (t === 'submit' || t === 'button') return 'button';
+      if (t === 'hidden') return undefined;
+      return 'textbox';
+    }
+    return undefined;
+  };
+  const labelOf = (el: Element): string => {
+    const aria = el.getAttribute('aria-label');
+    if (aria) return aria.trim();
+    const by = el.getAttribute('aria-labelledby');
+    if (by) return by.split(/\s+/).map((id) => document.getElementById(id)?.textContent?.trim() ?? '').join(' ').trim();
+    const id = el.getAttribute('id');
+    const label = (id && document.querySelector(`label[for="${CSS.escape(id)}"]`)) || el.closest('label');
+    if (label) return (label.textContent ?? '').replace(/\s+/g, ' ').trim();
+    return '';
+  };
+  const nameOf = (el: Element, role: string): string => {
+    const tag = el.tagName.toLowerCase();
+    if (tag === 'input' || tag === 'select' || tag === 'textarea') {
+      const t = (el.getAttribute('type') ?? '').toLowerCase();
+      if (t === 'submit' || t === 'button') return (el as HTMLInputElement).value;
+      return labelOf(el) || el.getAttribute('placeholder') || '';
+    }
+    return labelOf(el) || (el.textContent ?? '').replace(/\s+/g, ' ').trim() || (role === 'img' ? (el.getAttribute('alt') ?? '') : '');
+  };
+  document.querySelectorAll(`[${attr}]`).forEach((n) => {
+    for (const a of [attr, `${attr}-role`, `${attr}-name`]) n.removeAttribute(a);
+  });
+  const out: { ref: string; role: string; name: string; value?: string }[] = [];
+  let n = 0;
+  for (const el of Array.from(document.body.querySelectorAll('*'))) {
+    const role = roleOf(el);
+    if (!role) continue;
+    const style = getComputedStyle(el);
+    if (style.visibility === 'hidden' || style.display === 'none' || el.getClientRects().length === 0) continue;
+    if (role === 'listitem' && el.querySelector('a,button,input,select,textarea')) continue;
+    const ref = `e${++n}`;
+    const entry: { ref: string; role: string; name: string; value?: string } = { ref, role, name: nameOf(el, role).slice(0, 200) };
+    el.setAttribute(attr, ref);
+    el.setAttribute(`${attr}-role`, role);
+    el.setAttribute(`${attr}-name`, entry.name);
+    if ((role === 'textbox' || role === 'combobox') && (el as HTMLInputElement).type !== 'password') {
+      const v = (el as HTMLInputElement).value;
+      if (v) entry.value = v;
+    }
+    out.push(entry);
+  }
+  return out;
+};
+
+const CONTENT_ROLES = new Set(['button', 'link', 'heading', 'checkbox', 'radio', 'option', 'tab', 'menuitem', 'cell']);
+
+export class PlaywrightDriver implements Driver {
+  private readonly page: Page;
+  private readonly close_: () => Promise<void>;
+
+  constructor(page: Page, close: () => Promise<void>) {
+    this.page = page;
+    this.close_ = close;
+  }
+
+  async snapshot(): Promise<Snapshot> {
+    const elements = await this.page.evaluate(collect, REF_ATTR);
+    return { url: this.page.url(), title: await this.page.title(), elements };
+  }
+
+  private target(ref: string) {
+    return this.page.locator(`[${REF_ATTR}="${ref}"]`);
+  }
+
+  private toPw(l: Locator) {
+    switch (l.kind) {
+      case 'label': return this.page.getByLabel(l.text, { exact: true });
+      case 'role': return this.page.getByRole(l.role as Parameters<Page['getByRole']>[0], l.name === undefined ? {} : { name: l.name, exact: true });
+      case 'testid': return this.page.getByTestId(l.id);
+      case 'text': return this.page.getByText(l.text, { exact: true });
+      case 'placeholder': return this.page.getByPlaceholder(l.text, { exact: true });
+    }
+  }
+
+  /** The most stable locator that matches this element and only this element. */
+  private async stable(ref: string): Promise<Locator> {
+    const el = this.target(ref);
+    if ((await el.count()) !== 1) throw new Error(`There is no element ${ref} on the page.`);
+    const info = await el.evaluate((node, attr) => {
+      const tag = node.tagName.toLowerCase();
+      const id = node.getAttribute('id');
+      const label = node.getAttribute('aria-label') || ((id && document.querySelector(`label[for="${CSS.escape(id)}"]`)) || node.closest('label'))?.textContent;
+      return {
+        tag,
+        role: node.getAttribute('role'),
+        type: node.getAttribute('type'),
+        label: (label ?? '').replace(/\s+/g, ' ').trim(),
+        text: (node.textContent ?? '').replace(/\s+/g, ' ').trim(),
+        value: (node as HTMLInputElement).value ?? '',
+        testid: node.getAttribute('data-testid'),
+        placeholder: node.getAttribute('placeholder'),
+        snapRole: node.getAttribute(`${attr}-role`) ?? '',
+        snapName: node.getAttribute(`${attr}-name`) ?? '',
+      };
+    }, REF_ATTR);
+    const candidates: Locator[] = [];
+    const isField = ['input', 'select', 'textarea'].includes(info.tag) && info.type !== 'submit' && info.type !== 'button';
+    if (isField && info.label) candidates.push({ kind: 'label', text: info.label });
+    // Roles like status and paragraph take no name from their content, so a role locator would not match.
+    const named = info.label !== '' || info.type === 'submit' || info.type === 'button' || CONTENT_ROLES.has(info.snapRole);
+    if (info.snapName && named) candidates.push({ kind: 'role', role: info.snapRole, name: info.snapName });
+    if (info.testid) candidates.push({ kind: 'testid', id: info.testid });
+    if (info.placeholder) candidates.push({ kind: 'placeholder', text: info.placeholder });
+    if (!isField && info.snapName) candidates.push({ kind: 'text', text: info.snapName });
+    for (const c of candidates) if ((await this.toPw(c).count()) === 1) return c;
+    throw new Error(`Element ${ref} has no unique accessible name, label or test id.`);
+  }
+
+  async perform(a: Exclude<Action, { action: 'done' }>): Promise<RecordedAction> {
+    const timeout = 5000;
+    try {
+      if (a.action === 'goto') {
+        await this.page.goto(a.path);
+        return { action: 'goto', path: a.path };
+      }
+      if (a.action === 'expect_url') {
+        await this.page.waitForURL((u) => u.href.includes(a.contains), { timeout });
+        return { action: 'expect_url', contains: a.contains };
+      }
+      const locator = await this.stable(a.ref);
+      const el = this.toPw(locator);
+      switch (a.action) {
+        case 'click': await el.click({ timeout }); return { action: 'click', locator };
+        case 'check': await el.check({ timeout }); return { action: 'check', locator };
+        case 'uncheck': await el.uncheck({ timeout }); return { action: 'uncheck', locator };
+        case 'fill': await el.fill(a.value, { timeout }); return { action: 'fill', locator, value: a.value };
+        case 'select': await el.selectOption(a.value, { timeout }); return { action: 'select', locator, value: a.value };
+        case 'press': await el.press(a.key, { timeout }); return { action: 'press', locator, key: a.key };
+        case 'expect_visible': await el.waitFor({ state: 'visible', timeout }); return { action: 'expect_visible', locator };
+        case 'expect_text': {
+          const text = await el.innerText({ timeout });
+          if (!text.includes(a.text)) throw new Error(`The element did not contain "${a.text}".`);
+          return { action: 'expect_text', locator, text: a.text };
+        }
+      }
+    } catch (e) {
+      const msg = (e as Error).message.split('\n')[0] ?? 'The action failed.';
+      throw new Error(/Timeout|waiting for/i.test(msg) ? `The action timed out on ${a.action}.` : msg);
+    }
+  }
+
+  close(): Promise<void> {
+    return this.close_();
+  }
+}
+
+/** Launches Chromium against a base URL. Playwright is loaded here so the rest of the runner needs no browser. */
+export async function launchDriver(baseUrl: string): Promise<PlaywrightDriver> {
+  const { chromium } = await import('@playwright/test');
+  // KAAS_QA_CHROMIUM points at a Chromium build to use instead of Playwright's own download.
+  const executablePath = process.env.KAAS_QA_CHROMIUM;
+  let browser;
+  try {
+    browser = await chromium.launch({ ...(executablePath ? { executablePath } : {}) });
+  } catch {
+    throw new Error('The browser could not start. Run `npx playwright install chromium` and try again.');
+  }
+  const context = await browser.newContext({ baseURL: baseUrl });
+  const page = await context.newPage();
+  return new PlaywrightDriver(page, () => browser.close());
+}
