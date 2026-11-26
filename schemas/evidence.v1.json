@@ -1,0 +1,56 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://kaas.team/schemas/qa/evidence.v1.json",
+  "title": "EvidenceV1",
+  "description": "The evidence bundle for one case of one run.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "run_id", "test_id", "steps"],
+  "properties": {
+    "schema": { "const": "evidence.v1" },
+    "run_id": { "type": "string" },
+    "test_id": { "type": "string" },
+    "trace_path": { "type": "string" },
+    "video_path": { "type": "string" },
+    "steps": { "type": "array", "items": { "$ref": "#/$defs/StepEvidence" } }
+  },
+  "$defs": {
+    "StepEvidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["index", "text", "started_at", "duration_ms", "console", "network"],
+      "properties": {
+        "index": { "type": "integer", "minimum": 0 },
+        "text": { "type": "string" },
+        "screenshot_path": { "type": "string" },
+        "dom_snapshot_ref": { "type": "string" },
+        "started_at": { "type": "string", "description": "ISO 8601 timestamp." },
+        "duration_ms": { "type": "integer", "minimum": 0 },
+        "console": { "type": "array", "items": { "$ref": "#/$defs/ConsoleEntry" } },
+        "network": { "type": "array", "items": { "$ref": "#/$defs/NetworkEntry" } }
+      }
+    },
+    "ConsoleEntry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["level", "text"],
+      "properties": {
+        "level": { "enum": ["log", "info", "warn", "error", "debug"] },
+        "text": { "type": "string" },
+        "ts": { "type": "string" }
+      }
+    },
+    "NetworkEntry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["method", "url", "redacted"],
+      "properties": {
+        "method": { "type": "string" },
+        "url": { "type": "string" },
+        "status": { "type": "integer" },
+        "duration_ms": { "type": "integer", "minimum": 0 },
+        "redacted": { "type": "boolean", "description": "True when headers or bodies were scrubbed before storage." }
+      }
+    }
+  }
+}

@@ -1,0 +1,34 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://kaas.team/schemas/qa/test.v1.json",
+  "title": "TestV1",
+  "description": "A markdown test file after parsing: plain-English steps the compiler turns into a Playwright spec.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "id", "title", "flow", "source", "preconditions", "steps", "expectations", "tags", "data_refs"],
+  "properties": {
+    "schema": { "const": "test.v1" },
+    "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$", "description": "Stable id, also the spec file name." },
+    "title": { "type": "string", "minLength": 1 },
+    "flow": { "type": "string", "minLength": 1, "description": "The user flow this test covers, used to scope PR verdicts." },
+    "source": { "type": "string", "description": "Repo-relative path of the markdown file." },
+    "preconditions": { "type": "array", "items": { "type": "string" } },
+    "steps": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/Step" } },
+    "expectations": { "type": "array", "minItems": 1, "items": { "type": "string" } },
+    "tags": { "type": "array", "items": { "type": "string" } },
+    "persona": { "type": "string", "description": "Login persona id from knowledge.v1." },
+    "locale": { "type": "string", "pattern": "^[a-z]{2}(-[A-Z]{2})?$" },
+    "data_refs": { "type": "array", "items": { "type": "string" }, "description": "Named test data sets the steps refer to." }
+  },
+  "$defs": {
+    "Step": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["text"],
+      "properties": {
+        "text": { "type": "string", "minLength": 1, "description": "The step in plain English." },
+        "data_ref": { "type": "string" }
+      }
+    }
+  }
+}

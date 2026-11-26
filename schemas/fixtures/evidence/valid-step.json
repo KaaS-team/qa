@@ -1,0 +1,19 @@
+{
+  "schema": "evidence.v1",
+  "run_id": "run-2026-11-26-001",
+  "test_id": "checkout-guest",
+  "trace_path": "evidence/checkout-guest/trace.zip",
+  "video_path": "evidence/checkout-guest/video.webm",
+  "steps": [
+    {
+      "index": 0,
+      "text": "Open the home page",
+      "screenshot_path": "evidence/checkout-guest/0.png",
+      "dom_snapshot_ref": "evidence/checkout-guest/0.html",
+      "started_at": "2026-11-26T20:00:01Z",
+      "duration_ms": 1200,
+      "console": [{ "level": "warn", "text": "Deprecated API", "ts": "2026-11-26T20:00:01Z" }],
+      "network": [{ "method": "GET", "url": "https://preview.example.com/", "status": 200, "duration_ms": 300, "redacted": false }]
+    }
+  ]
+}

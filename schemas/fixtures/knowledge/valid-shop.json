@@ -1,0 +1,13 @@
+{
+  "schema": "knowledge.v1",
+  "app": "acme-shop",
+  "generated_at": "2026-11-26T19:00:00Z",
+  "routes": [
+    { "id": "home", "path": "/", "title": "Home" },
+    { "id": "login", "path": "/login", "title": "Sign in" },
+    { "id": "admin", "path": "/admin", "requires_login": true }
+  ],
+  "features": [{ "id": "admin-panel", "name": "Admin panel", "routes": ["admin"] }],
+  "logins": [{ "id": "admin", "persona": "admin", "route": "login", "secret_ref": "QA_ADMIN_LOGIN" }],
+  "edges": [{ "from": "home", "to": "login", "action": "Click Sign in" }]
+}

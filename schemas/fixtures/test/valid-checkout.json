@@ -1,0 +1,18 @@
+{
+  "schema": "test.v1",
+  "id": "checkout-guest",
+  "title": "A guest can buy one item",
+  "flow": "checkout",
+  "source": "qa/tests/checkout-guest.md",
+  "preconditions": ["The store has one item in stock"],
+  "steps": [
+    { "text": "Open the home page" },
+    { "text": "Add the first item to the cart" },
+    { "text": "Pay with the test card", "data_ref": "cards.visa-ok" }
+  ],
+  "expectations": ["The order confirmation page shows an order number"],
+  "tags": ["smoke"],
+  "persona": "guest",
+  "locale": "en-US",
+  "data_refs": ["cards.visa-ok"]
+}

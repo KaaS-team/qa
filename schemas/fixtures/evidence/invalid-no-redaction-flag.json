@@ -1,0 +1,15 @@
+{
+  "schema": "evidence.v1",
+  "run_id": "run-1",
+  "test_id": "checkout-guest",
+  "steps": [
+    {
+      "index": 0,
+      "text": "Open the home page",
+      "started_at": "2026-11-26T20:00:01Z",
+      "duration_ms": 1200,
+      "console": [],
+      "network": [{ "method": "GET", "url": "https://preview.example.com/" }]
+    }
+  ]
+}

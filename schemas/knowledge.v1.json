@@ -1,0 +1,62 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://kaas.team/schemas/qa/knowledge.v1.json",
+  "title": "KnowledgeV1",
+  "description": "The app knowledge graph that exploration builds and test generation reads.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "app", "generated_at", "routes", "features", "logins", "edges"],
+  "properties": {
+    "schema": { "const": "knowledge.v1" },
+    "app": { "type": "string" },
+    "generated_at": { "type": "string", "description": "ISO 8601 timestamp." },
+    "routes": { "type": "array", "items": { "$ref": "#/$defs/Route" } },
+    "features": { "type": "array", "items": { "$ref": "#/$defs/Feature" } },
+    "logins": { "type": "array", "items": { "$ref": "#/$defs/Login" } },
+    "edges": { "type": "array", "items": { "$ref": "#/$defs/Edge" } }
+  },
+  "$defs": {
+    "Route": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "path"],
+      "properties": {
+        "id": { "type": "string" },
+        "path": { "type": "string", "pattern": "^/" },
+        "title": { "type": "string" },
+        "requires_login": { "type": "boolean" }
+      }
+    },
+    "Feature": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "name", "routes"],
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "routes": { "type": "array", "items": { "type": "string" }, "description": "Route ids." }
+      }
+    },
+    "Login": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "persona", "route", "secret_ref"],
+      "properties": {
+        "id": { "type": "string" },
+        "persona": { "type": "string" },
+        "route": { "type": "string", "description": "Route id of the login page." },
+        "secret_ref": { "type": "string", "description": "Name of the secret holding the credentials, never the credentials." }
+      }
+    },
+    "Edge": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["from", "to", "action"],
+      "properties": {
+        "from": { "type": "string" },
+        "to": { "type": "string" },
+        "action": { "type": "string", "description": "What the user does to move from one route to the other." }
+      }
+    }
+  }
+}

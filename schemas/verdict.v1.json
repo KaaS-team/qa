@@ -1,0 +1,55 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://kaas.team/schemas/qa/verdict.v1.json",
+  "title": "VerdictV1",
+  "description": "The verdict for one pull request, scoped to the flows its diff reaches.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "run_id", "pr", "verdict", "affected_flows", "reasons", "evidence_refs", "for_agent"],
+  "properties": {
+    "schema": { "const": "verdict.v1" },
+    "run_id": { "type": "string" },
+    "pr": { "$ref": "#/$defs/PullRequest" },
+    "verdict": { "enum": ["pass", "fail", "unverified", "skipped"] },
+    "affected_flows": { "type": "array", "items": { "type": "string" } },
+    "reasons": { "type": "array", "items": { "$ref": "#/$defs/Reason" } },
+    "evidence_refs": { "type": "array", "items": { "type": "string" } },
+    "for_agent": { "$ref": "#/$defs/ForAgent" }
+  },
+  "$defs": {
+    "PullRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["repo", "number", "head_sha", "base_sha"],
+      "properties": {
+        "repo": { "type": "string", "pattern": "^[^/]+/[^/]+$" },
+        "number": { "type": "integer", "minimum": 1 },
+        "head_sha": { "type": "string", "pattern": "^[0-9a-f]{7,40}$" },
+        "base_sha": { "type": "string", "pattern": "^[0-9a-f]{7,40}$" }
+      }
+    },
+    "Reason": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["flow", "message"],
+      "properties": {
+        "flow": { "type": "string" },
+        "test_id": { "type": "string" },
+        "message": { "type": "string" }
+      }
+    },
+    "ForAgent": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["summary", "repro_steps", "failing_tests"],
+      "description": "What a coding agent needs to reproduce and fix the failure.",
+      "properties": {
+        "summary": { "type": "string" },
+        "repro_steps": { "type": "array", "items": { "type": "string" } },
+        "failing_tests": { "type": "array", "items": { "type": "string" } },
+        "repro_command": { "type": "string" },
+        "suspected_files": { "type": "array", "items": { "type": "string" } }
+      }
+    }
+  }
+}

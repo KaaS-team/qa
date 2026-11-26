@@ -1,0 +1,48 @@
+{
+  "$comment": "Read by the kaas-eng plugin hooks and scripts/kaas/check-affected.py.",
+  "name": "qa",
+  "gate": "npm run check",
+  "test": "npm test",
+  "ci": {
+    "runner": "github"
+  },
+  "impact": {
+    "full": [
+      "package.json",
+      "package-lock.json",
+      "tsconfig.json",
+      "tsconfig.build.json",
+      ".agents/repo.json",
+      ".github/**",
+      "scripts/kaas/**"
+    ],
+    "checks": [
+      {
+        "name": "typecheck",
+        "when": ["src/**", "test/**", "scripts/*.ts", "packs/**"],
+        "run": "npm run -s typecheck"
+      },
+      {
+        "name": "contracts",
+        "when": ["schemas/**", "src/contracts/**", "scripts/gen-contracts.ts"],
+        "run": "npm run -s contracts:check"
+      },
+      {
+        "$comment": "The parity and registry tests read every command and tool, so any src change reaches the suite.",
+        "name": "test",
+        "when": ["src/**", "test/**", "schemas/**", "scripts/*.ts", "packs/**"],
+        "run": "npm test"
+      },
+      {
+        "name": "prose",
+        "when": ["**/*.md"],
+        "run": "npm run -s prose"
+      },
+      {
+        "name": "build",
+        "when": ["src/**", "tsconfig.build.json"],
+        "run": "npm run -s build"
+      }
+    ]
+  }
+}

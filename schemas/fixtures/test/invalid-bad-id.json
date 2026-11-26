@@ -1,0 +1,12 @@
+{
+  "schema": "test.v1",
+  "id": "Checkout Guest",
+  "title": "A guest can buy one item",
+  "flow": "checkout",
+  "source": "qa/tests/checkout-guest.md",
+  "preconditions": [],
+  "steps": [{ "text": "Open the home page" }],
+  "expectations": ["The home page loads"],
+  "tags": [],
+  "data_refs": []
+}
