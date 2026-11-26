@@ -1,0 +1,74 @@
+{{- if .Values.runner.enabled }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "kaas-qa.name" . }}-runner
+  labels:
+    {{- include "kaas-qa.labels" . | nindent 4 }}
+spec:
+  replicas: {{ .Values.runner.replicas }}
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: kaas-qa
+      app.kubernetes.io/instance: {{ .Release.Name }}
+      app.kubernetes.io/component: runner
+  template:
+    metadata:
+      labels:
+        {{- include "kaas-qa.labels" . | nindent 8 }}
+        app.kubernetes.io/component: runner
+    spec:
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      securityContext:
+        {{- toYaml .Values.podSecurityContext | nindent 8 }}
+      {{- with .Values.runner.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.runner.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      containers:
+        - name: runner
+          image: {{ include "kaas-qa.image" . | quote }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          args: ["runner", "--poll-url", {{ .Values.runner.pollUrl | quote }}, "--results-url", {{ .Values.runner.resultsUrl | quote }}]
+          env:
+            - name: KAAS_RUNNER_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.runner.tokenSecret | quote }}
+                  key: {{ .Values.runner.tokenKey | quote }}
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            {{- toYaml .Values.resources | nindent 12 }}
+          volumeMounts:
+            - name: config
+              mountPath: /etc/kaas-qa/kaas-qa.config.json
+              subPath: kaas-qa.config.json
+              readOnly: true
+            {{- if .Values.credentials.existingSecret }}
+            - name: credentials
+              mountPath: /etc/kaas-qa/credentials
+              readOnly: true
+            {{- end }}
+      volumes:
+        - name: config
+          configMap:
+            name: {{ include "kaas-qa.name" . }}-config
+        {{- if .Values.credentials.existingSecret }}
+        - name: credentials
+          secret:
+            secretName: {{ .Values.credentials.existingSecret }}
+            items:
+              - key: {{ .Values.credentials.key }}
+                path: api-key
+        {{- end }}
+{{- end }}

@@ -1,0 +1,55 @@
+image:
+  repository: registry.example.com/kaas-qa
+  tag: latest
+  pullPolicy: IfNotPresent
+imagePullSecrets: []
+
+# Dashboard on one port. The container serves the project found in /workspace.
+dashboard:
+  port: 4410
+  replicas: 1
+
+service:
+  type: ClusterIP
+  port: 4410
+
+# Written to kaas-qa.config.json and mounted read-only at /etc/kaas-qa.
+config:
+  model:
+    provider: claude-api
+    model: claude-sonnet-5-5
+    apiKeyFile: /etc/kaas-qa/credentials/api-key
+
+# Customer model credentials. Name an existing Secret; the chart never creates one or holds a value.
+credentials:
+  existingSecret: ""
+  key: api-key
+
+# Persistent claim for /workspace. Leave empty for an emptyDir.
+workspace:
+  existingClaim: ""
+
+# Private runners: jobs run inside your network, only outbound HTTPS is needed.
+runner:
+  enabled: false
+  replicas: 1
+  pollUrl: ""
+  resultsUrl: ""
+  # Name of an existing Secret holding the runner token under tokenKey.
+  tokenSecret: ""
+  tokenKey: token
+  nodeSelector: {}
+  tolerations: []
+
+resources:
+  requests:
+    cpu: 250m
+    memory: 512Mi
+  limits:
+    memory: 2Gi
+
+podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 1000
+  runAsGroup: 1000
+  fsGroup: 1000
