@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Contact</title></head>
+<body>
+  <h1>Contact us</h1>
+  <form id="f">
+    <label for="name">Your name</label>
+    <input id="name" name="name" type="text">
+    <label for="msg">Message</label>
+    <textarea id="msg" name="msg"></textarea>
+    <label><input type="checkbox" id="sub"> Subscribe to news</label>
+    <button type="submit">Send</button>
+  </form>
+  <p role="status" id="result" hidden></p>
+  <script>
+    document.getElementById('f').addEventListener('submit', function (e) {
+      e.preventDefault();
+      var r = document.getElementById('result');
+      r.textContent = 'Thanks, ' + document.getElementById('msg').value;
+      r.hidden = false;
+    });
+  </script>
+</body>
+</html>
