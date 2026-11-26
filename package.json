@@ -26,7 +26,8 @@
     "prose": "python3 scripts/kaas/check-prose.py $(git ls-files -co --exclude-standard '*.md' ':!scripts/kaas/**')",
     "repo": "python3 scripts/kaas/check-repo.py",
     "build": "tsc -p tsconfig.build.json",
-    "prepack": "npm run build"
+    "prepack": "npm run build",
+    "e2e": "node --test \"tests/e2e/*.e2e.ts\""
   },
   "dependencies": {
     "@playwright/test": "1.65.0",
