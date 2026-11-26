@@ -16,8 +16,11 @@ import { coveragePage, schedulesPage } from './pages/coverage.ts';
 import { evidencePage } from './pages/evidence.ts';
 import { overviewPage, runPage, runsPage } from './pages/runs.ts';
 
-const CSS_DIR = fileURLToPath(new URL('./vendor/ui/', import.meta.url));
-const OWN_CSS = fileURLToPath(new URL('./dashboard.css', import.meta.url));
+// tsc emits only .js into dist/, so a built copy reads the CSS from the source tree beside it.
+const here = (p: string) => fileURLToPath(new URL(p, import.meta.url));
+const ASSETS = existsSync(here('./dashboard.css')) ? here('./') : here('../../src/dashboard/');
+const CSS_DIR = join(ASSETS, 'vendor', 'ui');
+const OWN_CSS = join(ASSETS, 'dashboard.css');
 const CSS_FILES = new Set(['ui.css', 'tokens.css', 'base.css', 'shell.css', 'table.css', 'controls.css', 'chip.css', 'log.css', 'timeline.css']);
 
 const TYPES: Record<string, string> = {
