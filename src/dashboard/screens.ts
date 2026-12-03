@@ -1,6 +1,6 @@
 /**
  * Screenshots and accessibility for every dashboard screen. Needs Chromium, so it runs in its own CI job
- * (docs/cloud/workflows/Q12-dashboard.yml), not in `npm run check`.
+ * (.github/workflows/dashboard.yml), not in `npm run check`.
  *
  *   node src/dashboard/screens.ts --axe <path to axe.min.js> [--out reports/cloud/Q12] [--chromium <path>]
  *
