@@ -1,8 +1,7 @@
 {
   "name": "@kaas-team/qa",
   "version": "0.0.0",
-  "private": true,
-  "description": "Plain-English tests compiled to plain Playwright specs, with a replay cache, evidence bundles and PR verdicts.",
+  "description": "Plain-English tests compiled to plain Playwright specs in your repo, with a replay cache, evidence bundles, PR verdicts and MCP tools. Built by KaaS, kaas.team.",
   "license": "Apache-2.0",
   "type": "module",
   "bin": {
@@ -14,6 +13,8 @@
   "files": [
     "dist/",
     "schemas/*.json",
+    "src/dashboard/dashboard.css",
+    "src/dashboard/vendor/ui/*.css",
     "LICENSE",
     "THIRD_PARTY_NOTICES.md"
   ],
