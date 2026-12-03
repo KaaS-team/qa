@@ -2,6 +2,13 @@
 import { parseArgs } from 'node:util';
 import { defineCommand } from '../types.ts';
 
+// Top level on purpose: tsc 5.9 does not rewrite `.ts` in an `import()` inside an object-literal
+// method, so the built bin could not find the module (test/built-bin.test.ts).
+const mcpConfigure = () => import('../../mcp/configure.ts');
+const mcpWorkspace = () => import('../../mcp/workspace.ts');
+const mcpServer = () => import('../../mcp/server.ts');
+const eeConfig = () => import('../../ee/config.ts');
+
 const USAGE = [
   'usage: kaas-qa mcp [--scope read|write]            serve over stdio',
   '       kaas-qa mcp --http <port> [--scope write]   serve over HTTP with OAuth',
@@ -32,7 +39,7 @@ export default defineCommand({
     }
     const [sub, ...extra] = args.positionals;
     if (sub === 'configure' && extra.length === 0) {
-      const { CLIENTS, configure } = await import('../../mcp/configure.ts');
+      const { CLIENTS, configure } = await mcpConfigure();
       const c = CLIENTS.find((x) => x === client);
       if (!c) {
         ctx.err(`--client must be one of ${CLIENTS.join(', ')}.\n${USAGE}`);
@@ -51,16 +58,16 @@ export default defineCommand({
       ctx.err(USAGE);
       return 2;
     }
-    const { setWorkspace } = await import('../../mcp/workspace.ts');
+    const { setWorkspace } = await mcpWorkspace();
     setWorkspace(ctx.cwd);
-    const { serveHttp, serveStdio } = await import('../../mcp/server.ts');
+    const { serveHttp, serveStdio } = await mcpServer();
     if (http !== undefined) {
       const port = Number(http);
       if (!Number.isInteger(port) || port < 0 || port > 65535) {
         ctx.err(`--http takes a port number here.\n${USAGE}`);
         return 2;
       }
-      const { loadGuard } = await import('../../ee/config.ts');
+      const { loadGuard } = await eeConfig();
       const guard = loadGuard(ctx.cwd, ctx.err);
       const s = await serveHttp({ port, guard });
       ctx.err(guard ? `kaas-qa MCP on ${s.url}/mcp. Every call needs a token for a provisioned principal.` : `kaas-qa MCP on ${s.url}/mcp. Approval code for new connections: ${s.oauth.approvalCode}`);

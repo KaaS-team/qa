@@ -2,6 +2,11 @@
 import { parseArgs } from 'node:util';
 import { defineCommand } from '../types.ts';
 
+// Top level on purpose: tsc 5.9 does not rewrite `.ts` in an `import()` inside an object-literal
+// method, so the built bin could not find the module (test/built-bin.test.ts).
+const mcpWorkspace = () => import('../../mcp/workspace.ts');
+const githubComment = () => import('../../github/index.ts');
+
 const USAGE = 'usage: kaas-qa github comment --run <id> --repo <owner/name> --pr <n> [--details <url>]';
 
 export default defineCommand({
@@ -34,8 +39,8 @@ export default defineCommand({
       return 1;
     }
     try {
-      const { getRun, setWorkspace } = await import('../../mcp/workspace.ts');
-      const { postRunComment } = await import('../../github/index.ts');
+      const { getRun, setWorkspace } = await mcpWorkspace();
+      const { postRunComment } = await githubComment();
       setWorkspace(ctx.cwd);
       const run = getRun(v.run);
       if (!run) {
