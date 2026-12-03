@@ -301,3 +301,54 @@ test('the skills name only tools that exist, and the demo transcript does too', 
     assert.match(readFileSync(join(root, 'skills/claude-code/kaas-qa-loop/SKILL.md'), 'utf8'), new RegExp(t));
   }
 });
+
+// Every tool works in the MCP workspace, not the server process folder, and a caller-fixable problem says what to fix.
+test('explore writes into the workspace, so knowledge-get sees it; an unreachable app is a fixable error', async () => {
+  const dir = workspaceWithTest();
+  const { createServer } = await import('node:http');
+  const app = createServer((_req, res) => res.writeHead(200, { 'content-type': 'text/html' }).end('<html><head><title>Home</title></head><body>hi</body></html>'));
+  await new Promise<void>((ok) => app.listen(0, '127.0.0.1', ok));
+  const port = (app.address() as { port: number }).port;
+  try {
+    const r = await call(writer, 'explore', { url: `http://127.0.0.1:${port}/`, budget: 1 });
+    assert.equal(r.isError, false, String(r.data));
+    assert.ok(readdirSync(join(dir, '.kaas-qa', 'knowledge')).includes('knowledge.json'));
+    const k = await call(reader, 'knowledge-get');
+    assert.equal(k.isError, false);
+    assert.notEqual(k.data.available, false, 'knowledge-get reads what explore just wrote');
+  } finally {
+    app.close();
+  }
+  const down = await call(writer, 'explore', { url: `http://127.0.0.1:${port}/` });
+  assert.equal(down.isError, true);
+  assert.match(String(down.data), /Could not reach/);
+  const bad = await call(writer, 'explore', { url: 'file:///etc/passwd' });
+  assert.equal(bad.isError, true);
+  assert.match(String(bad.data), /http or https/);
+});
+
+test('coverage reads the workspace config and ignores a caller-supplied folder', async () => {
+  const dir = workspaceWithTest();
+  writeFileSync(join(dir, 'kaas-qa.config.json'), JSON.stringify({ coverage: { matrix: { personas: ['guest'], locales: ['de-DE'] } } }));
+  const r = await call(writer, 'coverage', { args: ['matrix'], cwd: root });
+  assert.equal(r.isError, false, String(r.data));
+  assert.equal(r.data.code, 0);
+  assert.ok(r.data.lines.length > 0 && r.data.lines.every((l: string) => l.includes('de-DE')), r.data.lines.join(','));
+});
+
+test('pr outside a git checkout says to check the refs, like verdict', async () => {
+  workspaceWithTest();
+  const r = await call(writer, 'pr', { base: 'main', url: 'https://preview.example', repo: 'o/r', number: 1 });
+  assert.equal(r.isError, true);
+  assert.match(String(r.data), /git could not compare base and head/);
+});
+
+test('file-bug names the missing bug field instead of failing opaquely, with or without dryRun', async () => {
+  for (const dryRun of [true, false]) {
+    const r = await call(writer, 'file-bug', { tracker: 'jira', project: 'PAY', tokenFile: '/nonexistent', bug: { title: 'Checkout breaks' }, dryRun });
+    assert.equal(r.isError, true);
+    assert.match(String(r.data), /bug needs a flow and a title/);
+  }
+  const r = await call(writer, 'file-bug', { tracker: 'jira', tokenFile: '/nonexistent', bug: { title: 't', flow: 'f' }, dryRun: true });
+  assert.match(String(r.data), /jira needs a project/);
+});

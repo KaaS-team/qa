@@ -1,5 +1,5 @@
 /** MCP tool file-bug: the agent-facing twin of `kaas-qa file-bug`. Owned by Q6. */
-import { defineTool } from '../types.ts';
+import { defineTool, ToolInputError } from '../types.ts';
 import { fileBugFromInput } from '../../integrations/file-bug.ts';
 import { planIssue } from '../../tracker/index.ts';
 
@@ -23,6 +23,13 @@ export default defineTool({
   },
   handler: async (input) => {
     const { dryRun, ...rest } = input;
-    return dryRun === true ? { dryRun: true, planned: planIssue(rest) } : fileBugFromInput(rest);
+    // Validate first, with no token read: a missing flow, title or destination is the caller's to fix.
+    let planned;
+    try {
+      planned = planIssue(rest);
+    } catch (e) {
+      throw new ToolInputError((e as Error).message);
+    }
+    return dryRun === true ? { dryRun: true, planned } : fileBugFromInput(rest);
   },
 });
