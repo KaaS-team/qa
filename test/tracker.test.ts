@@ -110,3 +110,30 @@ test('tracker: a monitor alert files to the configured tracker only when not a d
   assert.deepEqual([filed.filed?.id, filed.filed?.duplicate, filed.fingerprint], ['PAY-8', false, dry.fingerprint]);
   assert.deepEqual(calls, ['POST https://acme.atlassian.net/rest/api/3/search/jql', 'POST https://acme.atlassian.net/rest/api/3/issue']);
 });
+
+// The MCP file-bug tool has the CLI's --dry-run: an agent can preview the issue with no token read or network call.
+test('tracker: MCP file-bug with dryRun returns the planned issue and never reads the token or calls out', async () => {
+  const { handleMessage } = await import('../src/mcp/protocol.ts');
+  const { scopesFor } = await import('../src/mcp/server.ts');
+  const dir = mkdtempSync(join(tmpdir(), 'kaas-qa-tracker-mcp-'));
+  const args = { tracker: 'jira', site: 'https://acme.atlassian.net', project: 'PAY', tokenFile: join(dir, 'missing'), bug };
+  const call = async (a: Record<string, unknown>) =>
+    (await handleMessage({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'file-bug', arguments: a } }, { scopes: scopesFor('write') })) as {
+      result?: { content: { text: string }[]; isError: boolean };
+    };
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = (() => assert.fail('the dry run made a network call')) as typeof fetch;
+  try {
+    const r = await call({ ...args, dryRun: true });
+    assert.equal(r.result?.isError, false, r.result?.content[0]?.text);
+    const data = JSON.parse(r.result!.content[0]!.text) as { dryRun: boolean; planned: unknown };
+    assert.equal(data.dryRun, true);
+    assert.deepEqual(data.planned, planIssue(args));
+  } finally {
+    globalThis.fetch = realFetch;
+  }
+  // Without dryRun the same input tries to file and fails on the missing token, so dryRun is what kept it offline.
+  const real = await call(args);
+  assert.equal(real.result?.isError, true);
+  assert.match(real.result!.content[0]!.text, /could not finish/);
+});

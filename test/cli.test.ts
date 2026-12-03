@@ -23,3 +23,16 @@ test('run with no arguments prints usage and exits 2', async (t) => {
   assert.equal(await main(['run']), 2);
   assert.match(lines.join('\n'), /usage: kaas-qa run/);
 });
+
+// Every command answers --help with a usage line, so a user learns its options without the README.
+test('every command prints a usage line for --help', async () => {
+  const { loadCommands } = await import('../src/cli/registry.ts');
+  const commands = await loadCommands();
+  assert.ok(commands.length > 10);
+  for (const c of commands) {
+    const lines: string[] = [];
+    const ctx = { argv: ['--help'], cwd: '.', out: (l: string) => lines.push(l), err: (l: string) => lines.push(l) };
+    await c.run(ctx);
+    assert.match(lines.join('\n'), /usage/i, `${c.name} --help printed no usage line: ${lines.join(' ')}`);
+  }
+});

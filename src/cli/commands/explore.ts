@@ -8,6 +8,7 @@ export default defineCommand({
   summary: 'Crawl the app and write its knowledge graph.',
   owner: 'Q3',
   async run(ctx) {
+    const usage = 'usage: kaas-qa explore --url <base> [--login <profile>] [--budget <pages>]';
     let values;
     try {
       ({ values } = parseArgs({
@@ -17,10 +18,11 @@ export default defineCommand({
       }));
     } catch (e) {
       ctx.err(`kaas-qa explore: ${(e as Error).message}`);
+      ctx.err(usage);
       return 1;
     }
     if (!values.url) {
-      ctx.err('usage: kaas-qa explore --url <base> [--login <profile>] [--budget <pages>]');
+      ctx.err(usage);
       return 1;
     }
     const budget = values.budget === undefined ? 25 : Number(values.budget);
