@@ -75,6 +75,15 @@ const collect = (attr: string) => {
 
 const CONTENT_ROLES = new Set(['button', 'link', 'heading', 'checkbox', 'radio', 'option', 'tab', 'menuitem', 'cell']);
 
+/** Runs in the page: a password input, or an input whose autocomplete says it takes a password or a one-time code. */
+const takesSecret = (node: Node): boolean => {
+  const el = node as HTMLInputElement;
+  if (el.tagName !== 'INPUT') return false;
+  if (el.getAttribute('type')?.toLowerCase() === 'password') return true;
+  const hints = (el.getAttribute('autocomplete') ?? '').toLowerCase().split(/\s+/);
+  return hints.some((h) => h === 'current-password' || h === 'new-password' || h === 'one-time-code');
+};
+
 export class PlaywrightDriver implements Driver {
   private readonly page: Page;
   private readonly close_: () => Promise<void>;
@@ -173,7 +182,8 @@ export class PlaywrightDriver implements Driver {
 
   /**
    * The field to type into. For a secret it is a handle to the element, taken first and then checked: a handle dies
-   * with its page, so a navigation after the check cannot move the value to another one.
+   * with its page, so a navigation after the check cannot move the value to another one. The page must be on the
+   * app's origin, and the field must be one that takes a secret, never an ordinary box such as a comment.
    */
   private async field(l: Locator, timeout: number, secretOrigin?: string) {
     const found = this.toPw(l);
@@ -181,6 +191,7 @@ export class PlaywrightDriver implements Driver {
     const element = await found.elementHandle({ timeout });
     const frame = await element?.ownerFrame();
     if (!element || !frame || new URL(frame.url()).origin !== secretOrigin) throw new Error('A secret is only typed on a page of the app under test.');
+    if (!(await element.evaluate(takesSecret))) throw new Error('A secret is only typed into a password or one-time-code field.');
     return element;
   }
 

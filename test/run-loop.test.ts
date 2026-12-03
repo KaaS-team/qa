@@ -335,8 +335,12 @@ test('test data reaches the page, never the recording, and a secret never reache
   assert.match(caseSpec(cwd, 'join')?.code ?? '', /\.fill\(data\["owner\.password"\]\)/);
 });
 
-/** A real PlaywrightDriver over a page with one password field. `at` is the address the page is on when asked. */
-function passwordPage(at: string) {
+/** The attributes of the one field, as the page would report them. */
+type Attributes = Record<string, string | undefined>;
+
+/** A real PlaywrightDriver over a page with one field. `at` is the address the page is on when asked. */
+function passwordPage(at: string, attributes: Attributes = { type: 'password' }, tagName = 'INPUT') {
+  const node = { tagName, getAttribute: (name: string) => attributes[name] ?? null };
   const typed: string[] = [];
   const visited: string[] = [];
   const put = async (v: string) => void typed.push(v);
@@ -345,7 +349,7 @@ function passwordPage(at: string) {
     waitFor: async () => {},
     count: async () => 1,
     fill: put,
-    elementHandle: async () => ({ fill: put, ownerFrame: async () => ({ url: () => at }) }),
+    elementHandle: async () => ({ fill: put, ownerFrame: async () => ({ url: () => at }), evaluate: async (fn: (n: unknown) => unknown) => fn(node) }),
     evaluate: async () => ({ tag: 'input', role: null, type: 'password', label: 'Password', text: '', value: '', testid: null, placeholder: null, snapRole: 'textbox', snapName: 'Password' }),
   };
   const page = {
@@ -414,6 +418,32 @@ test('a steered model or an edited recording cannot move a secret off the app or
   }
   const forged = await replay([{ action: 'email_link', to: password, link: 'verify' } as never]);
   assert.match(forged.result.message ?? '', /recorded email step does not match its step/);
+});
+
+test('a secret is typed only into a password or one-time-code field, on the first run and on replay', async () => {
+  const { test: join_ } = dataRepo('# Join\n\n## Steps\n\n1. Enter the password (data: owner.password)\n\n## Expectations\n\n- A welcome message shows\n');
+  const data = { values: { 'owner.password': SECRET }, secrets: new Set(['owner.password']), baseUrl: 'https://app.test' };
+  const only = { ...join_, expectations: [] };
+  const type = { action: 'fill', ref: 'e1', value: '{{data.owner.password}}' };
+  const recorded: PageAction = { action: 'fill', locator: { kind: 'label', text: 'Password' }, value: type.value };
+  const stored = { test_id: 'join', source: join_.source, title: join_.title, steps: [{ ...join_.steps[0]!, kind: 'step' as const, actions: [recorded] }] };
+  const into = async (attributes: Attributes, tagName?: string) => {
+    const first = passwordPage('https://app.test/post', attributes, tagName);
+    const model = { id: 'steered', complete: async () => ({ text: JSON.stringify(first.typed.length ? { action: 'done' } : type) }) };
+    const ran = await runTest(only, first.driver, model, { data });
+    const again = passwordPage('https://app.test/post', attributes, tagName);
+    const replayed = await replayRecording(stored, again.driver as never, { data, specPath: 'qa/specs/join.spec.ts', model: new RecordedModelClient({}) });
+    return { typed: [...first.typed, ...again.typed], messages: [ran.message, replayed.message] };
+  };
+  for (const takes of [{ type: 'password' }, { type: 'PASSWORD' }, { type: 'text', autocomplete: 'section-a current-password' }, { autocomplete: 'new-password' }, { autocomplete: 'one-time-code' }]) {
+    assert.deepEqual((await into(takes)).typed, [SECRET, SECRET], JSON.stringify(takes));
+  }
+  const refused: [Attributes, string?][] = [[{}], [{ type: 'text' }], [{ type: 'search', autocomplete: 'off' }], [{ type: 'email', autocomplete: 'username' }], [{ autocomplete: 'one-time-code' }, 'TEXTAREA'], [{ type: 'password' }, 'DIV']];
+  for (const [ordinary, tagName] of refused) {
+    const out = await into(ordinary, tagName);
+    assert.deepEqual(out.typed, [], `${tagName ?? 'INPUT'} ${JSON.stringify(ordinary)}`);
+    for (const m of out.messages) assert.match(m ?? '', /only typed into a password or one-time-code field/);
+  }
 });
 
 test('the email step reads the inbox, on the first run and again on replay, with no model call', async () => {
