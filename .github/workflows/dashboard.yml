@@ -17,4 +17,10 @@ jobs:
       - run: npx playwright install --with-deps chromium
       # axe-core is only needed here, so it is not a package dependency.
       - run: npm i --no-save --ignore-scripts --no-audit --no-fund axe-core@4.14.0
-      - run: node src/dashboard/screens.ts --axe node_modules/axe-core/axe.min.js --out reports/cloud/Q12
+      - run: node src/dashboard/screens.ts --axe node_modules/axe-core/axe.min.js --out test-results/dashboard-screens
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: dashboard-screens
+          path: test-results/dashboard-screens/
+          if-no-files-found: error

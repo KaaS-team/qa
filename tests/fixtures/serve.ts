@@ -20,3 +20,6 @@ export async function serveFixtureApp(): Promise<{ url: string; server: Server }
   await new Promise<void>((ok) => server.listen(0, '127.0.0.1', ok));
   return { url: `http://127.0.0.1:${(server.address() as AddressInfo).port}`, server };
 }
+
+/** Where the browser e2e writes screenshots, outside test-results/ because `playwright test` empties that; CI uploads this folder as the `e2e-screens` artifact. */
+export const SCREENS_DIR = 'e2e-screens';
