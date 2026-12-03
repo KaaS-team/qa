@@ -2,6 +2,11 @@
 import { parseArgs } from 'node:util';
 import { defineCommand } from '../types.ts';
 
+// Top level on purpose: tsc 5.9 does not rewrite `.ts` in an `import()` inside an object-literal
+// method, so the built bin could not find the module (test/built-bin.test.ts).
+const runnerRun = () => import('../../runner/run.ts');
+const compiler = () => import('../../compile/index.ts');
+
 const USAGE = 'usage: kaas-qa compile <file|dir>... [--out <dir>] [--env <name>]';
 
 export default defineCommand({
@@ -21,8 +26,8 @@ export default defineCommand({
       return 2;
     }
     try {
-      const { DEFAULT_SPEC_DIR, findTests } = await import('../../runner/run.ts');
-      const { compileTests } = await import('../../compile/index.ts');
+      const { DEFAULT_SPEC_DIR, findTests } = await runnerRun();
+      const { compileTests } = await compiler();
       const files = compileTests(findTests(args.positionals, ctx.cwd), {
         cwd: ctx.cwd,
         outDir: args.values.out ?? DEFAULT_SPEC_DIR,

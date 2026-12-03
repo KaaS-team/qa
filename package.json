@@ -16,6 +16,7 @@
     "packs/*/tests/*.qa.md",
     "packs/*/data.json",
     "src/dashboard/dashboard.css",
+    "src/dashboard/demo-video.webm",
     "src/dashboard/vendor/ui/*.css",
     "LICENSE",
     "THIRD_PARTY_NOTICES.md"
