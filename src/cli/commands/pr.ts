@@ -8,6 +8,7 @@ export default defineCommand({
   summary: 'Verdict for the flows a pull request reaches, posted as a check.',
   owner: 'Q5',
   async run(ctx) {
+    const usage = 'usage: kaas-qa pr --base <ref> --head <ref> --url <preview> --repo <owner/name> --number <n> [--post github|gitlab]';
     let args;
     try {
       args = parseArgs({
@@ -29,12 +30,13 @@ export default defineCommand({
       }).values;
     } catch (e) {
       ctx.err(`kaas-qa pr: ${(e as Error).message}`);
+      ctx.err(usage);
       return 1;
     }
     const repo = args.repo ?? process.env['GITHUB_REPOSITORY'];
     const number = Number(args.number);
     if (!args.base || !args.url || !repo || !Number.isInteger(number) || number < 1) {
-      ctx.err('usage: kaas-qa pr --base <ref> --head <ref> --url <preview> --repo <owner/name> --number <n> [--post github|gitlab]');
+      ctx.err(usage);
       return 1;
     }
     if (!['none', 'github', 'gitlab'].includes(args.post)) {

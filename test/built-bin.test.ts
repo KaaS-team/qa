@@ -48,14 +48,13 @@ test('no relative import in the installed dist still names a .ts file', () => {
   assert.deepEqual(bad, []);
 });
 
-// explore and pr reject --help with their own message instead of a usage line; either proves the
-// installed command module loaded.
+// A usage line proves the installed command module loaded.
 test('every installed command answers --help', () => {
   assert.ok(commands.length > 10);
   for (const c of commands) {
     const { text } = kaas([c, '--help']);
     assert.doesNotMatch(text, MISSING, c);
-    assert.match(text, new RegExp(`usage|kaas-qa ${c}:`, 'i'), `${c} --help: ${text}`);
+    assert.match(text, /usage/i, `${c} --help: ${text}`);
   }
 });
 
