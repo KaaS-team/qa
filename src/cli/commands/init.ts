@@ -9,6 +9,7 @@ export default defineCommand({
   name: 'init',
   summary: 'Add kaas-qa config, a first plain-English test and industry packs to this repo.',
   owner: 'Q1',
+  usage: USAGE,
   mcpExempt: 'scaffolds files in the local repo; an agent runs it once through the shell',
   async run(ctx) {
     let args;

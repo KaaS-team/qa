@@ -13,6 +13,7 @@ export default defineCommand({
   name: 'tunnel',
   summary: 'Expose a local app to a runner through an outbound relay connection.',
   owner: 'Q8',
+  usage: USAGE,
   mcpExempt: 'holds a long running connection open; an agent starts it through the shell',
   async run(ctx) {
     let v;

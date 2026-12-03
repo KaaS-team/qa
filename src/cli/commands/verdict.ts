@@ -10,6 +10,7 @@ export default defineCommand({
   name: 'verdict',
   summary: 'Compute the PR verdict for the flows a diff reaches.',
   owner: 'Q5',
+  usage: USAGE,
   async run(ctx) {
     let args;
     try {

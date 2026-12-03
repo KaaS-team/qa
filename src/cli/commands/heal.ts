@@ -9,6 +9,7 @@ export default defineCommand({
   name: 'heal',
   summary: 'Repair specs whose selectors or steps drifted: list proposed heals, apply the ones you accept.',
   owner: 'Q4',
+  usage: USAGE,
   async run(ctx) {
     let args;
     try {

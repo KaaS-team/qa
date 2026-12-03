@@ -3,12 +3,14 @@ import { parseArgs } from 'node:util';
 import { runPr } from '../../pr/index.ts';
 import { defineCommand } from '../types.ts';
 
+const USAGE = 'usage: kaas-qa pr --base <ref> --head <ref> --url <preview> --repo <owner/name> --number <n> [--post github|gitlab]';
+
 export default defineCommand({
   name: 'pr',
   summary: 'Verdict for the flows a pull request reaches, posted as a check.',
   owner: 'Q5',
+  usage: USAGE,
   async run(ctx) {
-    const usage = 'usage: kaas-qa pr --base <ref> --head <ref> --url <preview> --repo <owner/name> --number <n> [--post github|gitlab]';
     let args;
     try {
       args = parseArgs({
@@ -30,13 +32,13 @@ export default defineCommand({
       }).values;
     } catch (e) {
       ctx.err(`kaas-qa pr: ${(e as Error).message}`);
-      ctx.err(usage);
+      ctx.err(USAGE);
       return 1;
     }
     const repo = args.repo ?? process.env['GITHUB_REPOSITORY'];
     const number = Number(args.number);
     if (!args.base || !args.url || !repo || !Number.isInteger(number) || number < 1) {
-      ctx.err(usage);
+      ctx.err(USAGE);
       return 1;
     }
     if (!['none', 'github', 'gitlab'].includes(args.post)) {

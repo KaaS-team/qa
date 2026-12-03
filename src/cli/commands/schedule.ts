@@ -14,6 +14,7 @@ export default defineCommand({
   name: 'schedule',
   summary: 'Run stored schedules: tick once from cron, or watch and tick every minute. Monitors alert on their first failure.',
   owner: 'WQ4',
+  usage: USAGE,
   mcpExempt: 'runs on a timer from cron or a long lived process; agents read the runs it makes through the runs tools',
   async run(ctx) {
     const file = ctx.argv.includes('--file-issues');

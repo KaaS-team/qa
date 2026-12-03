@@ -16,6 +16,7 @@ export default defineCommand({
   name: 'github',
   summary: 'Post a run to GitHub: one PR comment edited in place, or a check run on a commit.',
   owner: 'WQ4',
+  usage: USAGE,
   mcpExempt: 'posts with the GITHUB_TOKEN of a CI job; agents read the same run through the runs tools',
   async run(ctx) {
     let args;

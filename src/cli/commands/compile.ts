@@ -13,6 +13,7 @@ export default defineCommand({
   name: 'compile',
   summary: 'Compile markdown tests into plain Playwright specs.',
   owner: 'Q1',
+  usage: USAGE,
   async run(ctx) {
     let args;
     try {

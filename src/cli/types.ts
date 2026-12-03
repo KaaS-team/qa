@@ -10,6 +10,8 @@ export interface Command {
   /** Equals the file name in src/cli/commands/ and, unless exempt, a tool in src/mcp/tools/. */
   name: string;
   summary: string;
+  /** Printed to stdout, with exit 0, for `kaas-qa <name> --help` or `-h`. Starts with `usage: kaas-qa <name>`. */
+  usage: string;
   /** Ticket id that owns the implementation, for example Q1. */
   owner: string;
   /** Why this command has no MCP tool. Absent means a tool of the same name must exist. */
