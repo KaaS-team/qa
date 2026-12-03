@@ -167,8 +167,9 @@ test('inbox: mailpit or an HTTP endpoint with {to}, and it can be turned off', (
   const s = createStore(tmp('inbox'));
   assert.equal(post(s, '/setup/inbox', { provider: 'http', url: 'https://mail.example.com/latest' }).status, 400);
   assert.equal(post(s, '/setup/inbox', { provider: 'http', url: 'https://mail.example.com/latest?to={to}', header_ref: 'not a ref' }).status, 400);
-  assert.equal(post(s, '/setup/inbox', { provider: 'http', url: 'https://mail.example.com/latest?to={to}', header_ref: 'QA_INBOX_TOKEN', address: 'qa+{persona}@example.com' }).status, 303);
-  assert.deepEqual(config(s).inbox, { provider: 'http', url: 'https://mail.example.com/latest?to={to}', header_ref: 'QA_INBOX_TOKEN', address: 'qa+{persona}@example.com' });
+  assert.equal(post(s, '/setup/inbox', { provider: 'http', url: 'https://mail.example.com/latest?to={to}', header_ref: 'KAAS_QA_INBOX_TOKEN', address: 'qa+{persona}@example.com' }).status, 303);
+  assert.deepEqual(config(s).inbox, { provider: 'http', url: 'https://mail.example.com/latest?to={to}', header_ref: 'KAAS_QA_INBOX_TOKEN', address: 'qa+{persona}@example.com' });
+  assert.equal(post(s, '/setup/inbox', { provider: 'http', url: 'https://mail.example.com/latest?to={to}', header_ref: 'GITHUB_TOKEN' }).status, 400);
   assert.equal(post(s, '/setup/inbox', { provider: 'mailpit', url: 'http://localhost:8025', header_ref: 'QA_INBOX_TOKEN' }).status, 303);
   assert.deepEqual(config(s).inbox, { provider: 'mailpit', url: 'http://localhost:8025' });
   assert.match(get(s, '/setup/inbox').body, /Open the latest email to/);

@@ -53,6 +53,43 @@ export function fillData(text: string, values: Record<string, string>): string {
     .join('');
 }
 
+/** The references whose key the redaction rules name, such as `owner.password`. Their values are secrets. */
+export function secretRefs(refs: string[], keys: string[]): Set<string> {
+  const secret = new Set(keys.map((k) => k.toLowerCase()));
+  return new Set(refs.filter((ref) => secret.has((ref.split('.')[1] ?? '').toLowerCase())));
+}
+
+/** The references one step or expectation names: `{{data.set.key}}` in its text, and its `(data: set.key)`. */
+export function namedRefs(step: { text: string; data_ref?: string }): Set<string> {
+  return new Set([...listDataRefs(step.text), ...(step.data_ref ? [step.data_ref] : [])]);
+}
+
+/** The fields of a browser action that may hold a data reference. */
+export const REFERENCE_FIELDS = ['path', 'value', 'text', 'contains'] as const;
+
+/**
+ * What an action may read. It may only use references its step names, and a secret only as the value of a fill or
+ * select. A page can steer the model, so this is checked on what the model or a recording says. True when the action
+ * types a secret, so the caller must also hold it to the app under test.
+ */
+export function typesSecret(action: object, named: ReadonlySet<string>, secrets: ReadonlySet<string>): boolean {
+  const a = action as Record<string, unknown>;
+  let typed = false;
+  for (const field of REFERENCE_FIELDS) {
+    const written = a[field];
+    if (typeof written !== 'string') continue;
+    for (const ref of listDataRefs(written)) {
+      if (!named.has(ref)) throw new Error(`This step does not name the data reference ${ref}, so it cannot use it.`);
+      if (!secrets.has(ref)) continue;
+      if (field !== 'value' || (a.action !== 'fill' && a.action !== 'select')) {
+        throw new Error(`The data reference ${ref} is a secret. It can only be filled or selected in a field.`);
+      }
+      typed = true;
+    }
+  }
+  return typed;
+}
+
 /** The data references a .qa.md file uses, as `set.key`. */
 export function listDataRefs(text: string): string[] {
   return [...new Set([...text.matchAll(REF)].map((m) => `${m[1]}.${m[2]}`))];

@@ -1,9 +1,10 @@
 /** Replays a stored recording by its stable locators, with no model calls. A locator that no longer matches is healed, then retried. */
+import { parseEmailLinkStep } from '../auth-data/index.ts';
 import { healLocator, type HealPatch } from '../heal/index.ts';
-import { fillAction, type CaseResult } from './agent.ts';
+import { fillAction, type CaseResult, type TestData } from './agent.ts';
 import type { ModelClient } from './model.ts';
 import { actionCode, compileSpec, locatorExpr, parseLocatorCode } from './spec.ts';
-import { LocatorError, type Driver, type EmailLinkAction, type PageAction, type RecordedAction, type Recording, type Snapshot, type StepObserver } from './types.ts';
+import { LocatorError, type Driver, type EmailLinkAction, type PageAction, type RecordedAction, type RecordedStep, type Recording, type Snapshot, type StepObserver } from './types.ts';
 
 export interface ReplayOptions {
   /** Answers heal prompts. */
@@ -13,8 +14,8 @@ export interface ReplayOptions {
   /** Scrubs anything sent to the model. */
   mask?: (text: string) => string;
   observer?: StepObserver;
-  /** The test's data values, keyed `set.key`, for the references a recording holds. */
-  data?: Record<string, string>;
+  /** For the data references a recording holds. */
+  data?: TestData;
   /** Performs a recorded email step against the inbox. */
   email?: (action: EmailLinkAction) => Promise<void>;
   /** Renders the spec the heal patch applies to. Defaults to the plain compiler. */
@@ -30,7 +31,13 @@ export function snapshotText(s: Snapshot): string {
   return [`Page: ${s.url} (${s.title})`, els || '(empty page)'].join('\n');
 }
 
-type Replayable = Driver & { replay(action: PageAction): Promise<void> };
+type Replayable = Driver & Required<Pick<Driver, 'replay'>>;
+
+/** Replays one action under the same data rules as the first run: a recording is a file anyone can edit. */
+async function replayAction(driver: Replayable, action: PageAction, step: RecordedStep, data?: TestData): Promise<void> {
+  const filled = fillAction(action, step, data);
+  await driver.replay(filled.action, filled.secretOrigin);
+}
 
 export function canReplay(driver: Driver): driver is Replayable {
   return typeof driver.replay === 'function';
@@ -47,18 +54,20 @@ export async function replayRecording(stored: Recording, driver: Replayable, o: 
       for (let i = 0; i < step.actions.length; i++) {
         const action = step.actions[i] as RecordedAction;
         if (action.action === 'email_link') {
+          const named = parseEmailLinkStep(step.text);
+          if (named?.to !== action.to || named.link !== action.link) throw new Error('The recorded email step does not match its step.');
           if (!o.email) throw new Error('No email inbox is available to this run.');
           await o.email(action);
           continue;
         }
         try {
-          await driver.replay(fillAction(action, o.data));
+          await replayAction(driver, action, step, o.data);
         } catch (e) {
           if (!(e instanceof LocatorError) || !('locator' in action)) throw e;
           const healed = await heal(recording, step.text, action, driver, o, mask);
           heals.push(healed.patch);
           step.actions[i] = healed.action;
-          await driver.replay(fillAction(healed.action, o.data));
+          await replayAction(driver, healed.action, step, o.data);
         }
       }
     } catch (e) {

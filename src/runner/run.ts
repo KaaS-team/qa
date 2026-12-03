@@ -7,7 +7,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import {
-  INBOX_ENV, inboxFromConfig, linkPattern, openLatestEmailLink, parseEmailLinkStep, resolveRecipient,
+  INBOX_ENV, inboxFromConfig, linkPattern, openLatestEmailLink, parseEmailLinkStep, resolveRecipient, secretRefs,
   type InboxConfig, type InboxProvider, type TestDataConfig, type WaitOptions,
 } from '../auth-data/index.ts';
 import { findDataFile, loadDataConfig, resolveTestData, testDataRefs } from '../compile/data.ts';
@@ -266,7 +266,7 @@ async function runOne(
   try {
     const data = dataConfig(o.cwd, test);
     const values = resolveTestData(test, data, o.env);
-    const secrets = new Set(Object.keys(values).filter((ref) => rules.keys.includes((ref.split('.')[1] as string).toLowerCase())));
+    const secrets = secretRefs(Object.keys(values), rules.keys);
     masker.add([...secrets].map((ref) => values[ref] as string));
     const email = async (a: EmailLinkAction, page: Driver) => {
       const inbox = o.inbox ?? inboxFromConfig(loadConfig(o.cwd).inbox);
@@ -282,7 +282,8 @@ async function runOne(
       line: (a: Parameters<typeof dataActionCode>[0]) => dataActionCode(a, values),
     };
     // A function: the observer must be the evidence of the attempt in progress.
-    const hooks = (page: Driver) => ({ mask, observer: evidence, data: values, email: (a: EmailLinkAction) => email(a, page) });
+    const testData = { values, secrets, baseUrl: o.baseUrl };
+    const hooks = (page: Driver) => ({ mask, observer: evidence, data: testData, email: (a: EmailLinkAction) => email(a, page) });
     driver = await launch();
     let replayed = false;
     if (stored && canReplay(driver)) {
@@ -299,7 +300,7 @@ async function runOne(
       }
     }
     if (!replayed) {
-      const r = await runTest(test, driver, model, { ...hooks(driver), secrets });
+      const r = await runTest(test, driver, model, hooks(driver));
       out = { status: r.status, recording: r.recording, heals: [], ...(r.message ? { message: r.message } : {}) };
     }
   } catch (e) {

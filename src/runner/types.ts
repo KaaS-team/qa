@@ -74,10 +74,13 @@ export interface Capture {
 /** What the runner needs from a browser. The Playwright driver implements it; tests use a fake. */
 export interface Driver {
   snapshot(): Promise<Snapshot>;
-  /** Performs one action and returns its recorded form. Throws a short message on failure. */
-  perform(action: Exclude<Action, { action: 'done' }>): Promise<PageAction>;
+  /**
+   * Performs one action and returns its recorded form. Throws a short message on failure. With `secretOrigin`, the
+   * action types a secret: it must fail unless the field is on a page of that origin.
+   */
+  perform(action: Exclude<Action, { action: 'done' }>, secretOrigin?: string): Promise<PageAction>;
   /** Replays a recorded action by its stable locator. Throws LocatorError when the locator no longer matches. */
-  replay?(action: PageAction): Promise<void>;
+  replay?(action: PageAction, secretOrigin?: string): Promise<void>;
   /** Screenshot and DOM of the page with the masked elements hidden. */
   capture?(rules: RedactRules): Promise<Capture>;
   /** Sends console messages and requests of the page to the sink as they happen. */

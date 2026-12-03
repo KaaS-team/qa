@@ -156,11 +156,31 @@ export class HttpInbox implements InboxProvider {
 /** The env var that names a Mailpit inbox, for runs and for compiled specs. */
 export const INBOX_ENV = 'KAAS_QA_MAILPIT_URL';
 
+/** `header_ref` must start with this, so repo config cannot name any other variable of the machine. */
+export const INBOX_KEY_PREFIX = 'KAAS_QA_INBOX_';
+/** Set by whoever runs the tests, never read from the repo: the one origin an inbox access key may be sent to. */
+export const INBOX_ORIGIN_ENV = 'KAAS_QA_INBOX_ORIGIN';
+
+/** Why a `header_ref` is refused, or undefined when it is allowed. */
+export function inboxKeyRefProblem(ref: string): string | undefined {
+  if (ref.startsWith(INBOX_KEY_PREFIX) && ref !== INBOX_ORIGIN_ENV) return undefined;
+  return `The inbox access key variable must start with ${INBOX_KEY_PREFIX} and not be ${INBOX_ORIGIN_ENV}.`;
+}
+
+/** Throws unless the operator allowed this inbox URL to receive the key. `{to}` must not be able to move the origin. */
+function allowKeyFor(url: string, allowed: string | undefined): void {
+  const origin = (u: string) => (URL.canParse(u) ? new URL(u).origin : undefined);
+  const want = allowed ? origin(allowed) : undefined;
+  if (!want || want === 'null' || ['a', 'b'].some((to) => origin(url.replace('{to}', to)) !== want)) {
+    throw new Error(`Set ${INBOX_ORIGIN_ENV} to the origin of your inbox. The access key is sent nowhere else.`);
+  }
+}
+
 /** The `inbox` block of kaas-qa.config.json. */
 export interface InboxConfig {
   provider: 'mailpit' | 'http';
   url: string;
-  /** HTTP only: the env var that holds the access key, sent as a bearer token. */
+  /** HTTP only: a `KAAS_QA_INBOX_` env var that holds the access key, sent as a bearer token to `KAAS_QA_INBOX_ORIGIN`. */
   header_ref?: string;
 }
 
@@ -175,6 +195,9 @@ export function inboxFromConfig(
   if (!cfg?.url || cfg.provider === 'mailpit') return new MailpitInbox({ baseUrl: url, fetch });
   if (cfg.provider !== 'http') throw new Error('The inbox provider must be mailpit or http.');
   if (!cfg.header_ref) return new HttpInbox({ url, fetch });
+  const refused = inboxKeyRefProblem(cfg.header_ref);
+  if (refused) throw new Error(refused);
+  allowKeyFor(url, env[INBOX_ORIGIN_ENV]);
   const key = env[cfg.header_ref];
   if (!key) throw new Error(`Set ${cfg.header_ref} to the access key of your inbox.`);
   return new HttpInbox({ url, headers: { authorization: `Bearer ${key}` }, fetch });

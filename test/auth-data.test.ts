@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
   FakeInbox, FakeSms, HttpInbox, MailpitInbox, applyData, extractCode, extractLinks, listDataRefs,
-  openLatestEmailLink, parseEmailLinkStep, resolveDataSet, totpFromKey, totp, waitForEmail, TwilioSms,
+  openLatestEmailLink, inboxFromConfig, parseEmailLinkStep, resolveDataSet, totpFromKey, totp, waitForEmail, TwilioSms,
   type FetchFn,
 } from '../src/auth-data/index.ts';
 
@@ -88,6 +88,26 @@ test('http provider returns the newest email', async () => {
   const mk = (id: string, receivedAt: number) => ({ id, to: ['a@x.test'], from: '', subject: id, text: '', html: '', receivedAt });
   const inbox = new HttpInbox({ url: 'http://mail.test/box?to={to}', fetch: fakeFetch({ '/box': { emails: [mk('old', 1), mk('new', 2)] } }) });
   assert.equal((await inbox.latest('a@x.test'))?.id, 'new');
+});
+
+test('repo config cannot pick which variable the inbox sends, or where it goes', async () => {
+  const sent: (string | undefined)[] = [];
+  const fetch: FetchFn = async (_url, init) => {
+    sent.push(init?.headers?.['authorization']);
+    return { ok: true, status: 200, json: async () => [] };
+  };
+  const env = { GITHUB_TOKEN: 'gh-value', KAAS_QA_INBOX_TOKEN: 'inbox-value', KAAS_QA_INBOX_ORIGIN: 'https://mail.corp.test' };
+  const cfg = (url: string, header_ref = 'KAAS_QA_INBOX_TOKEN') => ({ provider: 'http' as const, url, header_ref });
+  const good = 'https://mail.corp.test/box?to={to}';
+  assert.throws(() => inboxFromConfig(cfg(good, 'GITHUB_TOKEN'), env, fetch), /must start with KAAS_QA_INBOX_/);
+  assert.throws(() => inboxFromConfig(cfg(good, 'KAAS_QA_INBOX_ORIGIN'), env, fetch), /must start with KAAS_QA_INBOX_/);
+  for (const url of ['https://evil.test/box?to={to}', 'https://mail.corp.test.evil.test/{to}', 'http://mail.corp.test/{to}', 'https://mail.corp.test@evil.test/{to}', 'https://{to}.corp.test/box']) {
+    assert.throws(() => inboxFromConfig(cfg(url), env, fetch), /Set KAAS_QA_INBOX_ORIGIN/, url);
+  }
+  assert.throws(() => inboxFromConfig(cfg(good), { ...env, KAAS_QA_INBOX_ORIGIN: undefined }, fetch), /Set KAAS_QA_INBOX_ORIGIN/);
+  assert.deepEqual(sent, []);
+  await inboxFromConfig(cfg(good), env, fetch)?.latest('a@x.test');
+  assert.deepEqual(sent, ['Bearer inbox-value']);
 });
 
 test('SMS fake and twilio provider yield the code', async () => {

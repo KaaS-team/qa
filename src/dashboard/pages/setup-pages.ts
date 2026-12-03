@@ -8,6 +8,7 @@ import { attention, chip, empty, html, pageHeader, table, type Html, type Row } 
 import type { Store } from '../data.ts';
 import { card, type Page } from '../layout.ts';
 import { readMap } from './map-data.ts';
+import { INBOX_ORIGIN_ENV, inboxKeyRefProblem } from '../../auth-data/index.ts';
 import {
   checkRef,
   checkUrl,
@@ -421,7 +422,7 @@ ${segmented({
   help: 'Mailpit catches mail locally or in Docker. An HTTP endpoint is any service that returns the latest emails for an address as JSON.',
 })}
 ${field({ name: 'url', label: 'Inbox URL', type: 'url', value: val('url', setup.inbox?.url ?? ''), placeholder: 'http://localhost:8025', required: true, mono: true, help: html`For Mailpit, its base URL. For an HTTP endpoint, put <span class="ui-mono">{to}</span> where the address goes.`, error: e.url })}
-${field({ name: 'header_ref', label: 'Auth header variable', value: e.header_ref ? '' : val('header_ref', setup.inbox?.header_ref ?? ''), placeholder: 'QA_INBOX_TOKEN', mono: true, help: 'HTTP endpoint only. The variable that holds the access key sent with each request.', error: e.header_ref })}
+${field({ name: 'header_ref', label: 'Auth header variable', value: e.header_ref ? '' : val('header_ref', setup.inbox?.header_ref ?? ''), placeholder: 'KAAS_QA_INBOX_TOKEN', mono: true, help: `HTTP endpoint only. The variable that holds the access key. The key is sent only to the origin in ${INBOX_ORIGIN_ENV}, set where tests run.`, error: e.header_ref })}
 ${field({ name: 'address', label: 'Address pattern', value: val('address', setup.inbox?.address ?? ''), placeholder: 'qa+{persona}@inbox.example.com', mono: true, help: html`Test users sign up with this address. <span class="ui-mono">{persona}</span> becomes the login id.`, error: e.address })}
 ${submit(setup.inbox ? 'Save' : 'Turn on inbox', { label: 'Back to setup', href: '/setup' })}`,
     'Test inbox',
@@ -448,7 +449,7 @@ export function postSetupInbox(store: Store, f: Posted): PostResult {
   const address = f.get('address');
   const errors: Errors = {
     url: checkUrl(url, { template: provider === 'http' }) ?? (provider === 'http' && !url.includes('{to}') ? 'Put {to} in the URL where the address goes.' : undefined),
-    header_ref: checkRef(headerRef, false),
+    header_ref: checkRef(headerRef, false) ?? (provider === 'http' && headerRef ? inboxKeyRefProblem(headerRef) : undefined),
     address: address && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address.replace('{persona}', 'x')) ? 'Enter an address, like qa+{persona}@inbox.example.com.' : undefined,
   };
   if (hasErrors(errors)) return { page: setupInboxPage(store, () => '', { form: f, errors }) };
