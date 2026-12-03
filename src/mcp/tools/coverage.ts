@@ -1,6 +1,7 @@
 /** MCP tool coverage: the agent-facing twin of `kaas-qa coverage`. Owned by Q9 with Q10. */
 import { runCoverage } from '../../coverage/cli.ts';
 import { defineTool } from '../types.ts';
+import { workspace } from '../workspace.ts';
 
 export default defineTool({
   name: 'coverage',
@@ -9,14 +10,13 @@ export default defineTool({
     type: 'object',
     properties: {
       args: { type: 'array', items: { type: 'string' }, description: 'For example ["visual", "compare"].' },
-      cwd: { type: 'string' },
     },
     required: ['args'],
     additionalProperties: false,
   },
   async handler(input) {
     const args = Array.isArray(input['args']) ? input['args'].map(String) : [];
-    const cwd = typeof input['cwd'] === 'string' ? input['cwd'] : process.cwd();
-    return runCoverage(args, cwd);
+    // Tools never take a path from the caller: coverage runs in the workspace like every other tool.
+    return runCoverage(args, workspace());
   },
 });

@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { contextOptions, encodePng, expandMatrix, initScript, parseCoverageConfig, runCoverage, runMatrix } from '../../src/coverage/index.ts';
+import { setWorkspace } from '../../src/mcp/workspace.ts';
 import coverageTool from '../../src/mcp/tools/coverage.ts';
 
 const cfg = parseCoverageConfig({ matrix: { personas: ['guest', 'admin'], locales: ['en-US', 'ar-EG'], directions: ['ltr', 'rtl'], textScales: [1, 2], viewports: [{ name: 'phone', width: 390, height: 844 }] } });
@@ -50,6 +51,8 @@ test('coverage CLI: matrix, visual compare and approve, and usage', async () => 
   assert.equal(r.code, 1);
   assert.match(r.lines[0] ?? '', /changed\s+home/);
   assert.equal((await runCoverage([], cwd)).code, 1);
-  const viaTool = (await coverageTool.handler({ args: ['visual', 'compare'], cwd })) as { code: number };
+  // The MCP tool runs in the workspace, never in a folder the caller names.
+  setWorkspace(cwd);
+  const viaTool = (await coverageTool.handler({ args: ['visual', 'compare'] })) as { code: number };
   assert.equal(viaTool.code, 1);
 });
