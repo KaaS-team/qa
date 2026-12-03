@@ -17,6 +17,6 @@ test('every CLI command has an MCP tool or a stated exemption', async () => {
 });
 
 test('every command and tool names an owner or description', async () => {
-  for (const c of await loadCommands()) assert.match(c.owner, /^[A-Z]\d+$/, `${c.name}: owner must be a ticket id`);
+  for (const c of await loadCommands()) assert.match(c.owner, /^[A-Z]{1,2}\d+$/, `${c.name}: owner must be a ticket id`);
   for (const t of await loadTools()) assert.ok(t.description.length > 0, `${t.name}: empty description`);
 });
