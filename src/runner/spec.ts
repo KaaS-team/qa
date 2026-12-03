@@ -13,6 +13,41 @@ export function locatorCode(l: Locator): string {
   }
 }
 
+/** The locator as a heal expression: the same call without the `page.` receiver. */
+export function locatorExpr(l: Locator): string {
+  return locatorCode(l).replace(/^page\./, '');
+}
+
+const STR = String.raw`("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*')`;
+
+function unquote(lit: string): string {
+  if (lit.startsWith('"')) {
+    try {
+      return JSON.parse(lit) as string;
+    } catch {
+      return lit.slice(1, -1);
+    }
+  }
+  return lit.slice(1, -1).replace(/\\(.)/g, '$1');
+}
+
+/** Reads a locator expression back, in the forms `locatorCode` writes, with or without `page.` and either quote style. */
+export function parseLocatorCode(expr: string): Locator | undefined {
+  const m = new RegExp(String.raw`^\s*(?:page\.)?getBy(Label|Role|TestId|Placeholder|Text)\(\s*${STR}\s*(?:,\s*\{(.*)\})?\s*\)\s*;?\s*$`, 's').exec(expr);
+  if (!m) return undefined;
+  const first = unquote(m[2] as string);
+  switch (m[1]) {
+    case 'Label': return { kind: 'label', text: first };
+    case 'TestId': return { kind: 'testid', id: first };
+    case 'Placeholder': return { kind: 'placeholder', text: first };
+    case 'Text': return { kind: 'text', text: first };
+    default: {
+      const name = m[3] === undefined ? undefined : new RegExp(String.raw`name\s*:\s*${STR}`).exec(m[3]);
+      return name ? { kind: 'role', role: first, name: unquote(name[1] as string) } : { kind: 'role', role: first };
+    }
+  }
+}
+
 export function actionCode(a: RecordedAction): string {
   switch (a.action) {
     case 'goto': return `await page.goto(${q(a.path)});`;

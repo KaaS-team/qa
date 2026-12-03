@@ -1,7 +1,8 @@
 /// <reference lib="dom" />
 /** Playwright driver: accessibility-style snapshots with element refs, and stable locators for specs. */
 import type { Page } from '@playwright/test';
-import type { Action, Driver, Locator, RecordedAction, Snapshot } from './types.ts';
+import { maskScreenshotOptions, type PageLike, type RedactRules } from '../redact/index.ts';
+import { LocatorError, type Action, type Capture, type Driver, type Locator, type RecordedAction, type Snapshot } from './types.ts';
 
 const REF_ATTR = 'data-kaas-ref';
 
@@ -136,41 +137,112 @@ export class PlaywrightDriver implements Driver {
   }
 
   async perform(a: Exclude<Action, { action: 'done' }>): Promise<RecordedAction> {
-    const timeout = 5000;
     try {
-      if (a.action === 'goto') {
-        await this.page.goto(a.path);
-        return { action: 'goto', path: a.path };
-      }
-      if (a.action === 'expect_url') {
-        await this.page.waitForURL((u) => u.href.includes(a.contains), { timeout });
-        return { action: 'expect_url', contains: a.contains };
+      if (a.action === 'goto' || a.action === 'expect_url') {
+        await this.act(a);
+        return a;
       }
       const locator = await this.stable(a.ref);
-      const el = this.toPw(locator);
-      switch (a.action) {
-        case 'click': await el.click({ timeout }); return { action: 'click', locator };
-        case 'check': await el.check({ timeout }); return { action: 'check', locator };
-        case 'uncheck': await el.uncheck({ timeout }); return { action: 'uncheck', locator };
-        case 'fill': await el.fill(a.value, { timeout }); return { action: 'fill', locator, value: a.value };
-        case 'select': await el.selectOption(a.value, { timeout }); return { action: 'select', locator, value: a.value };
-        case 'press': await el.press(a.key, { timeout }); return { action: 'press', locator, key: a.key };
-        case 'expect_visible': await el.waitFor({ state: 'visible', timeout }); return { action: 'expect_visible', locator };
-        case 'expect_text': {
-          const text = await el.innerText({ timeout });
-          if (!text.includes(a.text)) throw new Error(`The element did not contain "${a.text}".`);
-          return { action: 'expect_text', locator, text: a.text };
+      const { ref: _ref, ...rest } = a;
+      const recorded = { ...rest, locator } as RecordedAction;
+      await this.act(recorded);
+      return recorded;
+    } catch (e) {
+      throw shortError(e, a.action);
+    }
+  }
+
+  async replay(a: RecordedAction): Promise<void> {
+    if ('locator' in a) {
+      const el = this.toPw(a.locator);
+      await el.first().waitFor({ state: 'attached', timeout: 5000 }).catch(() => undefined);
+      const n = await el.count();
+      if (n !== 1) throw new LocatorError(n === 0 ? 'The recorded locator matches nothing on the page.' : `The recorded locator matches ${n} elements.`);
+    }
+    try {
+      await this.act(a);
+    } catch (e) {
+      throw shortError(e, a.action);
+    }
+  }
+
+  private async act(a: RecordedAction): Promise<void> {
+    const timeout = 5000;
+    if (a.action === 'goto') {
+      await this.page.goto(a.path);
+      return;
+    }
+    if (a.action === 'expect_url') {
+      await this.page.waitForURL((u) => u.href.includes(a.contains), { timeout });
+      return;
+    }
+    const el = this.toPw(a.locator);
+    switch (a.action) {
+      case 'click': await el.click({ timeout }); return;
+      case 'check': await el.check({ timeout }); return;
+      case 'uncheck': await el.uncheck({ timeout }); return;
+      case 'fill': await el.fill(a.value, { timeout }); return;
+      case 'select': await el.selectOption(a.value, { timeout }); return;
+      case 'press': await el.press(a.key, { timeout }); return;
+      case 'expect_visible': await el.waitFor({ state: 'visible', timeout }); return;
+      case 'expect_text': {
+        const text = await el.innerText({ timeout });
+        if (!text.includes(a.text)) throw new Error(`The element did not contain "${a.text}".`);
+        return;
+      }
+    }
+  }
+
+  async capture(rules: RedactRules): Promise<Capture> {
+    const masked = await this.page.evaluate((selectors) => {
+      const out: string[] = [];
+      for (const s of selectors) {
+        try {
+          document.querySelectorAll(s).forEach((el) => {
+            const v = (el as HTMLInputElement).value;
+            if (typeof v === 'string' && v) out.push(v);
+            const t = (el.textContent ?? '').trim();
+            if (t) out.push(t);
+          });
+        } catch {
+          // An invalid selector masks nothing.
         }
       }
-    } catch (e) {
-      const msg = (e as Error).message.split('\n')[0] ?? 'The action failed.';
-      throw new Error(/Timeout|waiting for/i.test(msg) ? `The action timed out on ${a.action}.` : msg);
+      return out;
+    }, rules.selectors);
+    const dom = await this.page.evaluate((selectors) => {
+      const root = document.documentElement.cloneNode(true) as HTMLElement;
+      for (const s of selectors) {
+        try {
+          root.querySelectorAll(s).forEach((el) => {
+            el.removeAttribute('value');
+            el.textContent = '[REDACTED]';
+          });
+        } catch {
+          // An invalid selector masks nothing.
+        }
+      }
+      return `<!doctype html>\n${root.outerHTML}`;
+    }, rules.selectors);
+    const m = await maskScreenshotOptions(this.page as unknown as PageLike, rules);
+    let screenshot: Uint8Array;
+    try {
+      screenshot = await this.page.screenshot({ fullPage: true, ...(m.options as Parameters<Page['screenshot']>[0]) });
+    } finally {
+      await m.cleanup();
     }
+    return { screenshot, dom, masked };
   }
 
   close(): Promise<void> {
     return this.close_();
   }
+}
+
+function shortError(e: unknown, action: string): Error {
+  if (e instanceof LocatorError) return e;
+  const msg = (e as Error).message.split('\n')[0] ?? 'The action failed.';
+  return new Error(/Timeout|waiting for/i.test(msg) ? `The action timed out on ${action}.` : msg);
 }
 
 /** Launches Chromium against a base URL. Playwright is loaded here so the rest of the runner needs no browser. */

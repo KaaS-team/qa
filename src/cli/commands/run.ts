@@ -39,7 +39,7 @@ export default defineCommand({
       for (const c of result.run.cases) ctx.out(`${c.status.padEnd(7)} ${c.test_id}`);
       for (const m of result.messages) ctx.err(m);
       for (const s of result.specs) ctx.out(`wrote ${s}`);
-      return result.run.cases.every((c) => c.status === 'passed') ? 0 : 1;
+      return result.blocking.length === 0 ? 0 : 1;
     } catch (e) {
       ctx.err((e as Error).message);
       return 1;
