@@ -131,7 +131,10 @@ async function main(): Promise<number> {
               if ((await el.getAttribute('type')) === 'radio') await page.locator(`[name="${name}"][value="${value}"]`).check({ force: true });
               else await el.fill(value);
             }
-            await Promise.all([page.waitForLoadState('load'), page.locator('main form button[type="submit"][data-variant="primary"]').first().click()]);
+            // Wait for the form's own navigation: waitForLoadState alone returns at once, because the page
+            // before the submit is already loaded, and the checks below then measured the half-parsed next page.
+            await Promise.all([page.waitForEvent('framenavigated'), page.locator('main form button[type="submit"][data-variant="primary"]').first().click()]);
+            await page.waitForLoadState('load');
           }
           const where = `${s.name} ${vp.label} ${scheme}`;
           const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
