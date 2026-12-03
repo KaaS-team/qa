@@ -18,7 +18,7 @@ Built by KaaS, [kaas.team](https://kaas.team).
 
 Requires Node 22.18 or later.
 
-The npm package is not released yet. Run it from source today:
+Install it with `npm install --save-dev @kaas-team/qa`, or run it from source:
 
 ```
 git clone https://github.com/KaaS-team/qa.git
@@ -29,8 +29,6 @@ kaas-qa --help
 ```
 
 Node runs the TypeScript sources directly, so no build step is needed.
-
-Planned: `npm install --save-dev @kaas-team/qa` once the first release is published.
 
 ## Quick start
 
@@ -108,7 +106,7 @@ Add KaaS QA to an MCP client:
 kaas-qa mcp configure --client claude-code
 ```
 
-This writes `.mcp.json` in the current folder. `--client` also takes `codex` and `cursor`. The written config starts the server with `npx kaas-qa mcp`, which needs the released package (planned). Until then, point your client at `node <path to qa>/src/cli/bin.ts mcp` instead.
+This writes `.mcp.json` in the current folder. `--client` also takes `codex` and `cursor`. The written config starts the server with `npx kaas-qa mcp`, which needs the released package. To run from source instead, point your client at `node <path to qa>/src/cli/bin.ts mcp` instead.
 
 To serve directly, use `kaas-qa mcp` for stdio, or `kaas-qa mcp --http <port>` for HTTP with OAuth. `--scope read` exposes only the read tools.
 

@@ -1,5 +1,7 @@
 # Changelog
 
+## 0.1.0
+
 - Security: a run only fills data references the current step names, types secrets only on the app's origin and only into password or one-time-code inputs, and sends an inbox access key only from a `KAAS_QA_INBOX_` variable to `KAAS_QA_INBOX_ORIGIN`. A compiled spec types a secret only into a password or one-time-code input on the app's origin.
 - Wiring: `run` fills `{{data.set.key}}` and performs the email step; evidence records console messages and requests; MCP runs keep their evidence; `pr` and `verdict` read the same files; failure messages are masked; the unreachable comment-mention parser is removed.
 - Q6: a monitor plans one tracker issue on its first failed run, a dry run under `.kaas-qa/alerts/` until `kaas-qa schedule tick --file-issues`; `kaas-qa github check` posts a run as a GitHub check run; `kaas-qa run --cache live|replay|strict` and `cache_mode` on the MCP run tool.
