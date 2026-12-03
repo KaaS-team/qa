@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import type { RunV1 } from '../src/contracts/index.ts';
-import { MARKER, postRunComment, renderRunComment } from '../src/github/index.ts';
+import { MARKER, postRunCheck, postRunComment, renderRunComment, runCheck, RUN_CHECK_NAME } from '../src/github/index.ts';
 import type { Fetcher } from '../src/integrations/http.ts';
 import { saveRun, setWorkspace } from '../src/mcp/workspace.ts';
 import github from '../src/cli/commands/github.ts';
@@ -108,5 +108,71 @@ test('github: the command checks its arguments, the token and the run before pos
   } finally {
     if (saved === undefined) delete process.env['GITHUB_TOKEN'];
     else process.env['GITHUB_TOKEN'] = saved;
+  }
+});
+
+// Q6: a run as a GitHub check run on a commit.
+const SHA = '1234567890abcdef1234567890abcdef12345678';
+
+test('github: a finished run posts one completed check run with its conclusion', async () => {
+  const { fetcher, calls } = recorded({ 'POST https://api.github.com/repos/acme/web/check-runs': fx('check-run-created') });
+  const posted = await postRunCheck(run, { repo: 'acme/web', sha: SHA, token: 'ghs_test', fetcher }, { detailsUrl: 'https://qa.acme.dev/runs/1' });
+  assert.deepEqual(posted, { id: 4242, url: 'https://github.com/acme/web/runs/4242', conclusion: 'failure' });
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0]?.headers.authorization, 'Bearer ghs_test');
+  const body = JSON.parse(calls[0]?.body ?? '{}');
+  assert.equal(body.name, RUN_CHECK_NAME);
+  assert.equal(body.head_sha, SHA);
+  assert.equal(body.external_id, run.id);
+  assert.equal(body.status, 'completed');
+  assert.equal(body.conclusion, 'failure');
+  assert.equal(body.completed_at, run.ended_at);
+  assert.equal(body.details_url, 'https://qa.acme.dev/runs/1');
+  assert.equal(body.output.title, '1 of 2 failed');
+  assert.match(body.output.summary, /\| `login` \| FAILED \|/);
+  assert.doesNotMatch(calls[0]?.body ?? '', /hunter2|token=abc|kaas-qa:run/);
+});
+
+test('github: check conclusions for passing, empty and unfinished runs, and bad targets', async () => {
+  const passed = { ...run, cases: [{ test_id: 'checkout', status: 'passed' as const }] };
+  assert.deepEqual(runCheck(passed), { status: 'completed', conclusion: 'success', title: 'No failures in 1 tests' });
+  assert.deepEqual(runCheck({ ...run, cases: [] }), { status: 'completed', conclusion: 'neutral', title: 'No tests ran' });
+  const { ended_at: _, ...going } = run;
+  assert.deepEqual(runCheck(going), { status: 'in_progress', title: 'Running 2 tests' });
+  const { fetcher, calls } = recorded({});
+  await assert.rejects(postRunCheck(run, { repo: 'acme/../x', sha: SHA, token: 't', fetcher }), /owner\/name/);
+  await assert.rejects(postRunCheck(run, { repo: 'acme/web', sha: 'main; rm', token: 't', fetcher }), /commit hash/);
+  assert.equal(calls.length, 0);
+});
+
+test('github: the check command needs a sha and posts the stored run', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'kaas-qa-gh-'));
+  setWorkspace(dir);
+  saveRun(run);
+  const out: string[] = [];
+  const err: string[] = [];
+  const ctx = (argv: string[]) => ({ argv, cwd: dir, out: (l: string) => out.push(l), err: (l: string) => err.push(l) });
+  const saved = { token: process.env['GITHUB_TOKEN'], sha: process.env['GITHUB_SHA'], api: process.env['GITHUB_API_URL'] };
+  const realFetch = globalThis.fetch;
+  delete process.env['GITHUB_SHA'];
+  try {
+    assert.equal(await github.run(ctx(['check', '--run', run.id, '--repo', 'acme/web'])), 2);
+    assert.match(err.at(-1) ?? '', /kaas-qa github check --run <id> --repo <owner\/name> --sha <commit>/);
+    process.env['GITHUB_TOKEN'] = 'ghs_test';
+    process.env['GITHUB_API_URL'] = 'https://ghe.acme.dev/api/v3';
+    const seen: string[] = [];
+    globalThis.fetch = (async (url: string, init?: { method?: string }) => {
+      seen.push(`${init?.method} ${url}`);
+      return new Response(JSON.stringify(fx('check-run-created')), { status: 201 });
+    }) as typeof fetch;
+    assert.equal(await github.run(ctx(['check', '--run', run.id, '--repo', 'acme/web', '--sha', SHA])), 0, err.join('\n'));
+    assert.deepEqual(seen, ['POST https://ghe.acme.dev/api/v3/repos/acme/web/check-runs']);
+    assert.equal(out.at(-1), 'Posted check run failure https://github.com/acme/web/runs/4242');
+  } finally {
+    globalThis.fetch = realFetch;
+    for (const [k, v] of [['GITHUB_TOKEN', saved.token], ['GITHUB_SHA', saved.sha], ['GITHUB_API_URL', saved.api]] as const) {
+      if (v === undefined) delete process.env[k];
+      else process.env[k] = v;
+    }
   }
 });

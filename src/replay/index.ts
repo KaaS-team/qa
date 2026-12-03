@@ -6,6 +6,9 @@ import type { ModelClient, ModelRequest } from '../runner/model.ts';
 import type { RunV1 } from '../contracts/index.ts';
 
 export type CacheMode = RunV1['cache_mode'];
+/** The run.v1 `cache_mode` enum; a test pins it to the schema. */
+export const CACHE_MODES: readonly CacheMode[] = ['live', 'replay', 'strict'];
+export const isCacheMode = (v: unknown): v is CacheMode => CACHE_MODES.includes(v as CacheMode);
 export const DEFAULT_CACHE_DIR = '.kaas-qa/cache';
 
 /** Identifies one decision: which test, which step, and what the page looked like. */
