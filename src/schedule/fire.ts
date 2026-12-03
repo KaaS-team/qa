@@ -1,9 +1,10 @@
 /** The real FireFn: run a schedule's tests from `qa/` against its URL, stored as a `schedule` run. */
-import { join } from 'node:path';
+import { join, relative } from 'node:path';
 import type { RunV1, TestV1 } from '../contracts/index.ts';
 import { writeJson } from '../mcp/workspace.ts';
 import { findTests, modelFromConfig, runTests, STATE_DIR, type RunOptions } from '../runner/run.ts';
-import type { FireFn, Schedule } from './tick.ts';
+import { alertMonitor } from '../tracker/index.ts';
+import type { AlertFn, FireFn, Schedule } from './tick.ts';
 
 /** The tests a schedule names, in its order. An empty list means every test. */
 export function pickTests(all: TestV1[], s: Pick<Schedule, 'id' | 'tests'>): TestV1[] {
@@ -23,5 +24,14 @@ export function runnerFire(root: string, deps: Partial<Pick<RunOptions, 'launch'
     const scheduled: RunV1 = { ...run, trigger: 'schedule' };
     writeJson(join(root, STATE_DIR, 'runs', `${run.id}.json`), scheduled);
     return scheduled;
+  };
+}
+
+/** The real AlertFn: a dry run that writes the planned issue, unless `file` is set. */
+export function trackerAlert(root: string, o: { file?: boolean } = {}): AlertFn {
+  return async (s, run) => {
+    const a = await alertMonitor(root, s, run, { dryRun: !o.file });
+    if (a.filed) return `${a.filed.duplicate ? 'already filed' : 'filed'} ${a.filed.id} ${a.filed.url}`;
+    return `dry run: would file "${a.title}", planned issue in ${relative(root, a.path ?? '')}`;
   };
 }

@@ -21,6 +21,8 @@ export interface TickState {
   last_tick?: string;
   /** Schedule id to the ISO time it last fired. */
   fired: Record<string, string>;
+  /** Monitor id to the run that opened its current failure. Cleared when the monitor passes again. */
+  failing: Record<string, string>;
 }
 
 export interface Fired {
@@ -29,7 +31,12 @@ export interface Fired {
   ok: boolean;
   /** Short reason when the run could not start. */
   error?: string;
+  /** One line about the alert a monitor raised on its first failure. */
+  alert?: string;
 }
+
+/** Raises a monitor's alert for a failed run and returns one line about it, or throws. */
+export type AlertFn = (s: Schedule, run: RunV1) => Promise<string>;
 
 export const schedulesPath = (root: string) => join(root, STATE_DIR, 'schedules.json');
 export const statePath = (root: string) => join(root, STATE_DIR, 'schedule-state.json');
@@ -54,7 +61,8 @@ export function loadSchedules(root: string): Schedule[] {
 export function loadState(root: string): TickState {
   const v = readJson(statePath(root));
   const r = v && typeof v === 'object' ? (v as Partial<TickState>) : {};
-  return { last_tick: typeof r.last_tick === 'string' ? r.last_tick : undefined, fired: r.fired && typeof r.fired === 'object' ? { ...r.fired } : {} };
+  const rec = (v: unknown) => (v && typeof v === 'object' ? { ...(v as Record<string, string>) } : {});
+  return { last_tick: typeof r.last_tick === 'string' ? r.last_tick : undefined, fired: rec(r.fired), failing: rec(r.failing) };
 }
 
 /** Enabled schedules with a cron minute in (since, now]. */
@@ -70,6 +78,26 @@ export interface TickOptions {
   root: string;
   now: Date;
   fire: FireFn;
+  /** Called once per failure streak of a monitor, on its first failed run. */
+  alert?: AlertFn;
+}
+
+/** A monitor alerts on the first failed run after a pass; later failures in the same streak stay quiet. */
+async function monitorAlert(s: Schedule, run: RunV1, ok: boolean, state: TickState, alert: AlertFn | undefined): Promise<string | undefined> {
+  if (s.kind !== 'monitor') return undefined;
+  if (ok) {
+    delete state.failing[s.id];
+    return undefined;
+  }
+  if (state.failing[s.id] || !alert) return undefined;
+  try {
+    const line = await alert(s, run);
+    state.failing[s.id] = run.id;
+    return line;
+  } catch (e) {
+    // Not marked failing, so the next failed run tries again.
+    return `alert not raised: ${e instanceof Error ? e.message : 'failed'}`;
+  }
 }
 
 /**
@@ -84,7 +112,9 @@ export async function tick(o: TickOptions): Promise<Fired[]> {
   for (const s of dueSchedules(loadSchedules(o.root), since, o.now)) {
     try {
       const run = await o.fire(s);
-      out.push({ schedule: s.id, run: run.id, ok: run.cases.every((c) => c.status === 'passed' || c.status === 'skipped') });
+      const ok = run.cases.every((c) => c.status === 'passed' || c.status === 'skipped');
+      const alert = await monitorAlert(s, run, ok, state, o.alert);
+      out.push({ schedule: s.id, run: run.id, ok, ...(alert ? { alert } : {}) });
     } catch (e) {
       out.push({ schedule: s.id, ok: false, error: e instanceof Error ? e.message : 'the run did not start' });
     }
@@ -120,7 +150,7 @@ export async function watch(o: WatchOptions): Promise<void> {
   for (let n = 0; o.ticks === undefined || n < o.ticks; n++) {
     if (o.signal?.aborted) return;
     const at = clock.now();
-    const fired = await tick({ root: o.root, now: at, fire: o.fire });
+    const fired = await tick({ root: o.root, now: at, fire: o.fire, alert: o.alert });
     o.onTick?.(fired, at);
     const now = clock.now();
     await clock.sleep(60_000 - (now.getTime() % 60_000));

@@ -1,11 +1,13 @@
 // WQ4 tracker dry run: print the issue file-bug would file, with no network call and no token read.
 import assert from 'node:assert/strict';
-import { mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { bugBody, fingerprint } from '../src/integrations/bugs.ts';
-import { planIssue, renderPlan } from '../src/tracker/index.ts';
+import type { RunV1 } from '../src/contracts/index.ts';
+import type { Fetcher } from '../src/integrations/http.ts';
+import { alertMonitor, monitorBug, planIssue, renderPlan } from '../src/tracker/index.ts';
 import fileBug from '../src/cli/commands/file-bug.ts';
 
 const bug = {
@@ -63,4 +65,75 @@ test('tracker: file-bug --dry-run prints the issue and never reads the token or 
   assert.match(err.at(-1) ?? '', /ENOENT|no such file/);
   assert.equal(await fileBug.run({ argv: ['--dry-run'], cwd: dir, out: () => {}, err: (l) => err.push(l) }), 1);
   assert.match(err.at(-1) ?? '', /usage: kaas-qa file-bug <input.json> \[--dry-run\]/);
+});
+
+// Q6 monitor alerts: the issue a failed monitor run files, planned by default and filed when asked.
+const monitor = { id: 'checkout', name: 'Checkout', target_url: 'https://user:pw@shop.acme.dev/cart?token=abc' };
+const failedRun: RunV1 = {
+  schema: 'run.v1',
+  id: 'run-20261203100000',
+  trigger: 'schedule',
+  target_url: monitor.target_url,
+  commit: '0000000',
+  cache_mode: 'live',
+  started_at: '2026-12-03T10:00:00.000Z',
+  cases: [
+    { test_id: 'add-to-cart', status: 'passed' },
+    { test_id: 'pay', status: 'failed' },
+  ],
+};
+const ix = (name: string): unknown => JSON.parse(readFileSync(new URL(`./fixtures/integrations/${name}.json`, import.meta.url), 'utf8'));
+
+test('tracker: a monitor bug names the failing tests and drops credentials from the target', () => {
+  const b = monitorBug(monitor, failedRun);
+  assert.equal(b.title, 'Monitor Checkout failed: pay');
+  assert.deepEqual(b.repro_steps, ['Run test pay against https://shop.acme.dev/cart: it ends failed']);
+  assert.equal(b.actual, '1 of 2 tests did not pass: pay.');
+  assert.doesNotMatch(JSON.stringify(b), /user:pw|token=abc/);
+});
+
+test('tracker: a monitor alert files to the configured tracker only when not a dry run', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'kaas-qa-alert-'));
+  writeFileSync(join(dir, 'jira.token'), 't\n');
+  writeFileSync(join(dir, 'kaas-qa.config.json'), JSON.stringify({ tracker: { tracker: 'jira', site: 'https://acme.atlassian.net', project: 'PAY', tokenFile: join(dir, 'jira.token'), email: 'a@b.c' } }));
+  const calls: string[] = [];
+  const fetcher: Fetcher = async (url, init) => {
+    calls.push(`${init?.method} ${url}`);
+    return { status: 200, json: async () => (url.endsWith('/search/jql') ? ix('jira-search-empty') : ix('jira-create')) };
+  };
+  const dry = await alertMonitor(dir, monitor, failedRun, { dryRun: true, fetcher });
+  assert.equal(calls.length, 0, 'the dry run made a network call');
+  const planned = JSON.parse(readFileSync(dry.path!, 'utf8'));
+  assert.equal(planned.issue.destination, 'PAY');
+  assert.equal(planned.issue.fingerprint, dry.fingerprint);
+  const filed = await alertMonitor(dir, monitor, failedRun, { dryRun: false, fetcher });
+  assert.deepEqual([filed.filed?.id, filed.filed?.duplicate, filed.fingerprint], ['PAY-8', false, dry.fingerprint]);
+  assert.deepEqual(calls, ['POST https://acme.atlassian.net/rest/api/3/search/jql', 'POST https://acme.atlassian.net/rest/api/3/issue']);
+});
+
+// The MCP file-bug tool has the CLI's --dry-run: an agent can preview the issue with no token read or network call.
+test('tracker: MCP file-bug with dryRun returns the planned issue and never reads the token or calls out', async () => {
+  const { handleMessage } = await import('../src/mcp/protocol.ts');
+  const { scopesFor } = await import('../src/mcp/server.ts');
+  const dir = mkdtempSync(join(tmpdir(), 'kaas-qa-tracker-mcp-'));
+  const args = { tracker: 'jira', site: 'https://acme.atlassian.net', project: 'PAY', tokenFile: join(dir, 'missing'), bug };
+  const call = async (a: Record<string, unknown>) =>
+    (await handleMessage({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'file-bug', arguments: a } }, { scopes: scopesFor('write') })) as {
+      result?: { content: { text: string }[]; isError: boolean };
+    };
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = (() => assert.fail('the dry run made a network call')) as typeof fetch;
+  try {
+    const r = await call({ ...args, dryRun: true });
+    assert.equal(r.result?.isError, false, r.result?.content[0]?.text);
+    const data = JSON.parse(r.result!.content[0]!.text) as { dryRun: boolean; planned: unknown };
+    assert.equal(data.dryRun, true);
+    assert.deepEqual(data.planned, planIssue(args));
+  } finally {
+    globalThis.fetch = realFetch;
+  }
+  // Without dryRun the same input tries to file and fails on the missing token, so dryRun is what kept it offline.
+  const real = await call(args);
+  assert.equal(real.result?.isError, true);
+  assert.match(real.result!.content[0]!.text, /could not finish/);
 });

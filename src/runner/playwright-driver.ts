@@ -1,6 +1,7 @@
 /// <reference lib="dom" />
 /** Playwright driver: accessibility-style snapshots with element refs, and stable locators for specs. */
 import type { Page } from '@playwright/test';
+import { SECRET_AUTOCOMPLETE } from '../auth-data/index.ts';
 import { attachPage, type PageLike as EvidencePage, type PageSink } from '../evidence/index.ts';
 import { maskScreenshotOptions, type PageLike, type RedactRules } from '../redact/index.ts';
 import { LocatorError, type Action, type Capture, type Driver, type Locator, type PageAction, type Snapshot } from './types.ts';
@@ -76,12 +77,12 @@ const collect = (attr: string) => {
 const CONTENT_ROLES = new Set(['button', 'link', 'heading', 'checkbox', 'radio', 'option', 'tab', 'menuitem', 'cell']);
 
 /** Runs in the page: a password input, or an input whose autocomplete says it takes a password or a one-time code. */
-const takesSecret = (node: Node): boolean => {
+const takesSecret = (node: Node, autocomplete: readonly string[]): boolean => {
   const el = node as HTMLInputElement;
   if (el.tagName !== 'INPUT') return false;
   if (el.getAttribute('type')?.toLowerCase() === 'password') return true;
   const hints = (el.getAttribute('autocomplete') ?? '').toLowerCase().split(/\s+/);
-  return hints.some((h) => h === 'current-password' || h === 'new-password' || h === 'one-time-code');
+  return hints.some((h) => autocomplete.includes(h));
 };
 
 export class PlaywrightDriver implements Driver {
@@ -191,7 +192,7 @@ export class PlaywrightDriver implements Driver {
     const element = await found.elementHandle({ timeout });
     const frame = await element?.ownerFrame();
     if (!element || !frame || new URL(frame.url()).origin !== secretOrigin) throw new Error('A secret is only typed on a page of the app under test.');
-    if (!(await element.evaluate(takesSecret))) throw new Error('A secret is only typed into a password or one-time-code field.');
+    if (!(await element.evaluate(takesSecret, SECRET_AUTOCOMPLETE))) throw new Error('A secret is only typed into a password or one-time-code field.');
     return element;
   }
 

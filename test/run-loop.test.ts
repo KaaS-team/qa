@@ -349,7 +349,7 @@ function passwordPage(at: string, attributes: Attributes = { type: 'password' },
     waitFor: async () => {},
     count: async () => 1,
     fill: put,
-    elementHandle: async () => ({ fill: put, ownerFrame: async () => ({ url: () => at }), evaluate: async (fn: (n: unknown) => unknown) => fn(node) }),
+    elementHandle: async () => ({ fill: put, ownerFrame: async () => ({ url: () => at }), evaluate: async (fn: (n: unknown, arg: unknown) => unknown, arg: unknown) => fn(node, arg) }),
     evaluate: async () => ({ tag: 'input', role: null, type: 'password', label: 'Password', text: '', value: '', testid: null, placeholder: null, snapRole: 'textbox', snapName: 'Password' }),
   };
   const page = {

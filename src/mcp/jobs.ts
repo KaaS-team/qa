@@ -2,7 +2,8 @@
 import { existsSync } from 'node:fs';
 import type { RunV1, TestV1 } from '../contracts/index.ts';
 import type { ModelClient } from '../runner/model.ts';
-import { findTests, modelFromConfig, runTests } from '../runner/run.ts';
+import type { CacheMode } from '../replay/index.ts';
+import { findTests, loadConfig, modelFromConfig, runTests } from '../runner/run.ts';
 import type { Driver } from '../runner/types.ts';
 import { ToolInputError } from './types.ts';
 import { getRun, nextId, readCollection, readRunMessages, runMessagesPath, saveRun, workspace, writeCollection, writeJson } from './workspace.ts';
@@ -53,7 +54,8 @@ export function selectTests(ids: string[] | undefined, dir = 'qa'): TestV1[] {
   return all.filter((t) => ids.includes(t.id));
 }
 
-export async function startRun(opts: { url: string; tests?: string[]; dir?: string; rerunOf?: string }): Promise<RunV1> {
+/** `cacheMode` absent means `cache_mode` in the config file, else live, as for `kaas-qa run`. */
+export async function startRun(opts: { url: string; tests?: string[]; dir?: string; rerunOf?: string; cacheMode?: CacheMode }): Promise<RunV1> {
   if (!/^https?:\/\//.test(opts.url)) throw new ToolInputError('url must start with http:// or https://.');
   let tests: TestV1[];
   try {
@@ -70,7 +72,7 @@ export async function startRun(opts: { url: string; tests?: string[]; dir?: stri
     trigger: 'mcp',
     target_url: opts.url,
     commit: '0000000',
-    cache_mode: 'live',
+    cache_mode: opts.cacheMode ?? loadConfig(workspace()).cache_mode ?? 'live',
     started_at: started.toISOString(),
     cases: tests.map((t) => ({ test_id: t.id, status: 'queued' as const })),
   };
@@ -94,7 +96,8 @@ async function execute(run: RunV1, tests: TestV1[]): Promise<void> {
       saveRun(run);
       let result: RunV1['cases'][number] = { test_id: test.id, status: 'error', duration_ms: 0, cache_hit: false };
       try {
-        const out = await runTests([test], { cwd, baseUrl: run.target_url, model: d.model(), launch: d.launch, runId: run.id });
+        // With `runId` set, runTests keeps evidence under our id and writes no run record of its own.
+        const out = await runTests([test], { cwd, baseUrl: run.target_url, model: d.model(), launch: d.launch, cacheMode: run.cache_mode, runId: run.id });
         result = out.run.cases[0] ?? result;
         run.commit = out.run.commit;
         run.cache_mode = out.run.cache_mode;

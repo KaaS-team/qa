@@ -83,7 +83,7 @@ function dataConfig(cwd: string, test: TestV1): TestDataConfig | undefined {
 
 /** The Playwright spec of a recording, with the test's data and email steps applied. */
 export function renderSpec(cwd: string, test: TestV1, rec: Recording, env?: string): string {
-  return compileTestSpec(test, rec, { data: dataConfig(cwd, test), env });
+  return compileTestSpec(test, rec, { data: dataConfig(cwd, test), env, secretKeys: loadRules(loadConfig(cwd).redact).keys });
 }
 
 export function writeSpec(cwd: string, outDir: string, test: TestV1, rec: Recording, env?: string): string {
@@ -278,8 +278,8 @@ async function runOne(
       });
     };
     const render = {
-      spec: (rec: Recording) => compileTestSpec(test, rec, { data, env: o.env }),
-      line: (a: Parameters<typeof dataActionCode>[0]) => dataActionCode(a, values),
+      spec: (rec: Recording) => compileTestSpec(test, rec, { data, env: o.env, secretKeys: rules.keys }),
+      line: (a: Parameters<typeof dataActionCode>[0]) => dataActionCode(a, values, secrets),
     };
     // A function: the observer must be the evidence of the attempt in progress.
     const testData = { values, secrets, baseUrl: o.baseUrl };

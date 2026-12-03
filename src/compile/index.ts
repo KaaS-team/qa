@@ -5,7 +5,7 @@ import { recordingPath, writeSpec } from '../runner/run.ts';
 import type { Recording } from '../runner/types.ts';
 
 export { findDataFile, loadDataConfig, resolveTestData, testDataRefs } from './data.ts';
-export { compileTestSpec, EMAIL_HELPER, INBOX_ENV, parseEmailStep } from './spec.ts';
+export { compileTestSpec, EMAIL_HELPER, INBOX_ENV, parseEmailStep, SECRET_FIELD_HELPER } from './spec.ts';
 
 export interface CompileTestsOptions {
   cwd: string;

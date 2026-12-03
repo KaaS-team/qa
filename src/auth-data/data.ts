@@ -53,6 +53,9 @@ export function fillData(text: string, values: Record<string, string>): string {
     .join('');
 }
 
+/** The autocomplete hints that say an input takes a password or a one-time code. */
+export const SECRET_AUTOCOMPLETE = ['current-password', 'new-password', 'one-time-code'];
+
 /** The references whose key the redaction rules name, such as `owner.password`. Their values are secrets. */
 export function secretRefs(refs: string[], keys: string[]): Set<string> {
   const secret = new Set(keys.map((k) => k.toLowerCase()));
