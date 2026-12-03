@@ -6,7 +6,7 @@ A coding agent says it is done. kaas-qa verifies, says what broke, the agent fix
 
 - Real: the MCP protocol handler, every tool call and reply below, Chromium driving the app, the run and issue records on disk.
 - Scripted: the model. The loop uses the rule-based `ScriptedModelClient` from `tests/fixtures`, so the run makes no model calls. The failure text below comes from that client. A live model gives its own wording.
-- Not shown: evidence. The runner does not write evidence bundles yet, so `evidence-get` says `available: false` and returns the failure text instead.
+- Not shown: evidence. When this transcript was recorded the runner did not write evidence bundles, so `evidence-get` said `available: false` and returned only the failure text. The runner writes them now: a fresh run reports `has_evidence: true`, and `evidence-get` returns `available: true` with each step's text, console errors, failed requests and screenshot.
 - The port is replaced with `localhost:4173` so the transcript is stable.
 
 ## The seeded bug

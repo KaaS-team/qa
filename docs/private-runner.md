@@ -22,10 +22,10 @@ It prints `tunnel up: <url>`. A runner sends requests to that URL with the heade
 
 `kaas-qa runner` runs a job inside your CI or network. It opens no listener. It posts only the redacted result to `--results-url`.
 
-A job is a small JSON file:
+A job is a small JSON file. `args` are the command's own arguments, as you would type them after `kaas-qa <command>`:
 
 ```
-{ "id": "pr-482", "command": "run", "args": ["--target", "http://localhost:3000"] }
+{ "id": "pr-482", "command": "run", "args": ["qa", "--url", "http://localhost:3000"] }
 ```
 
 Allowed commands: run, compile, explore, heal, verdict, coverage.
@@ -73,7 +73,7 @@ Only outbound HTTPS is needed. The control and results URLs must use https. Plai
 
 ## PII redaction
 
-Everything written as evidence goes through `writeEvidenceFile` in `src/redact`. It scrubs by file type:
+The runner scrubs everything it writes as evidence with the redact rules. Step text, console messages, request URLs and DOM snapshots are scrubbed as text before they are stored. The trace goes through `writeEvidenceFile` in `src/redact`, which scrubs by file type:
 
 - JSON, HAR: values under sensitive keys are replaced, and every string is scanned.
 - Trace event files (`.trace`, `.network`, `.ndjson`): scrubbed line by line.
