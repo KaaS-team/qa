@@ -19,6 +19,7 @@ export default defineCommand({
   name: 'mcp',
   summary: 'Serve the kaas-qa tools over MCP, or write an MCP client config.',
   owner: 'Q9',
+  usage: USAGE,
   mcpExempt: 'starts the MCP server itself',
   async run(ctx) {
     let args;

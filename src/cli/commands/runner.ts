@@ -14,6 +14,7 @@ export default defineCommand({
   name: 'runner',
   summary: 'Run jobs inside your own CI or network and send only results out.',
   owner: 'Q8',
+  usage: USAGE,
   mcpExempt: 'a long lived worker process that polls for jobs; an agent starts it through the shell',
   async run(ctx) {
     let v;

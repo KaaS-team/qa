@@ -25,12 +25,22 @@ export function classifyDiff(files: string[]): DiffKind {
   return 'code';
 }
 
+/** Runs git with its output captured, so a git failure becomes one short message instead of git's own usage text. */
+function git(args: string[], cwd: string, failure: string): string {
+  try {
+    return execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+  } catch (e) {
+    const stderr = String((e as { stderr?: unknown }).stderr ?? '');
+    throw new Error(/not a git repository/i.test(stderr) ? 'This folder is not a git repository. Run it from your repo.' : failure);
+  }
+}
+
 /** Changed paths between two refs, using the merge base as `git diff base...head` does. */
 export function changedFiles(base: string, head: string, cwd: string): string[] {
-  const out = execFileSync('git', ['diff', '--name-only', `${base}...${head}`], { cwd, encoding: 'utf8' });
+  const out = git(['diff', '--name-only', `${base}...${head}`], cwd, `git could not compare ${base} and ${head}. Check that both refs exist here.`);
   return out.split('\n').map((l) => l.trim()).filter(Boolean);
 }
 
 export function resolveSha(ref: string, cwd: string): string {
-  return execFileSync('git', ['rev-parse', ref], { cwd, encoding: 'utf8' }).trim();
+  return git(['rev-parse', ref], cwd, `git could not find ${ref}. Check that it exists here.`).trim();
 }

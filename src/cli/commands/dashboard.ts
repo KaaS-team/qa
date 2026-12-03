@@ -15,6 +15,7 @@ export default defineCommand({
   name: 'dashboard',
   summary: 'Serve the local dashboard for runs and evidence.',
   owner: 'Q12',
+  usage: HELP,
   mcpExempt: 'serves a web UI for people; agents read the same data through the run and verdict tools',
   async run(ctx) {
     let values;

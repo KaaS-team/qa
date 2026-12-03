@@ -7,7 +7,9 @@ import { defaultFetcher, asRecord, asString, asArray, type Fetcher } from './htt
 export async function fileBugFromInput(input: unknown, fetcher: Fetcher = defaultFetcher): Promise<FiledBug> {
   const i = asRecord(input);
   const tracker = asString(i.tracker);
-  const token = readFileSync(asString(i.tokenFile), 'utf8').trim();
+  const tokenFile = asString(i.tokenFile);
+  if (!tokenFile) throw new Error('tokenFile is required: the path to a file holding the tracker token');
+  const token = readFileSync(tokenFile, 'utf8').trim();
   const auth = { token, email: asString(i.email) || undefined };
   const b = asRecord(i.bug);
   const strings = (v: unknown) => asArray(v).filter((x): x is string => typeof x === 'string');

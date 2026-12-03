@@ -3,12 +3,14 @@ import { parseArgs } from 'node:util';
 import { explore } from '../../explore/index.ts';
 import { defineCommand } from '../types.ts';
 
+const USAGE = 'usage: kaas-qa explore --url <base> [--login <profile>] [--budget <pages>]';
+
 export default defineCommand({
   name: 'explore',
   summary: 'Crawl the app and write its knowledge graph.',
   owner: 'Q3',
+  usage: USAGE,
   async run(ctx) {
-    const usage = 'usage: kaas-qa explore --url <base> [--login <profile>] [--budget <pages>]';
     let values;
     try {
       ({ values } = parseArgs({
@@ -18,11 +20,11 @@ export default defineCommand({
       }));
     } catch (e) {
       ctx.err(`kaas-qa explore: ${(e as Error).message}`);
-      ctx.err(usage);
+      ctx.err(USAGE);
       return 1;
     }
     if (!values.url) {
-      ctx.err(usage);
+      ctx.err(USAGE);
       return 1;
     }
     const budget = values.budget === undefined ? 25 : Number(values.budget);

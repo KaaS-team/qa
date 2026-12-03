@@ -43,6 +43,7 @@ export default defineCommand({
   name: 'run',
   summary: 'Run tests against a target URL, live or from the replay cache.',
   owner: 'Q1',
+  usage: USAGE,
   async run(ctx) {
     const a = parseRunArgs(ctx.argv);
     if ('error' in a) {
