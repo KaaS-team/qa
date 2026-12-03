@@ -4,6 +4,10 @@
  */
 import { defineCommand } from '../types.ts';
 
+// Top level on purpose: tsc 5.9 does not rewrite `.ts` in an `import()` inside an object-literal
+// method, so the built bin could not find the module (test/built-bin.test.ts).
+const scheduler = () => import('../../schedule/index.ts');
+
 const USAGE = 'usage: kaas-qa schedule tick | watch [--file-issues] | list';
 
 export default defineCommand({
@@ -19,7 +23,7 @@ export default defineCommand({
       ctx.err(USAGE);
       return 2;
     }
-    const { loadSchedules, runnerFire, tick, trackerAlert, watch } = await import('../../schedule/index.ts');
+    const { loadSchedules, runnerFire, tick, trackerAlert, watch } = await scheduler();
     if (sub === 'list') {
       const all = loadSchedules(ctx.cwd);
       if (!all.length) ctx.out('No schedules.');
