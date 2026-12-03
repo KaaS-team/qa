@@ -1,0 +1,14 @@
+[
+  {
+    "id": 1001,
+    "html_url": "https://github.com/acme/web/pull/42#issuecomment-1001",
+    "user": { "login": "vercel[bot]", "type": "Bot" },
+    "body": "Preview: https://acme-web-git-feat-login-acme.vercel.app"
+  },
+  {
+    "id": 1003,
+    "html_url": "https://github.com/acme/web/pull/42#issuecomment-1003",
+    "user": { "login": "github-actions[bot]", "type": "Bot" },
+    "body": "<!-- kaas-qa:run -->\n**kaas-qa: 1 of 2 failed**"
+  }
+]
