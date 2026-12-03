@@ -1,8 +1,8 @@
-/** kaas-qa compile: compile markdown tests into plain Playwright specs. Owned by Q1. */
+/** kaas-qa compile: compile markdown tests into plain Playwright specs, with test data and email steps. Owned by Q1. */
 import { parseArgs } from 'node:util';
 import { defineCommand } from '../types.ts';
 
-const USAGE = 'usage: kaas-qa compile <file|dir>... [--out <dir>]';
+const USAGE = 'usage: kaas-qa compile <file|dir>... [--out <dir>] [--env <name>]';
 
 export default defineCommand({
   name: 'compile',
@@ -11,7 +11,7 @@ export default defineCommand({
   async run(ctx) {
     let args;
     try {
-      args = parseArgs({ args: ctx.argv, allowPositionals: true, options: { out: { type: 'string' } } });
+      args = parseArgs({ args: ctx.argv, allowPositionals: true, options: { out: { type: 'string' }, env: { type: 'string' } } });
     } catch (e) {
       ctx.err(`${(e as Error).message}\n${USAGE}`);
       return 2;
@@ -21,8 +21,13 @@ export default defineCommand({
       return 2;
     }
     try {
-      const { DEFAULT_SPEC_DIR, compileTests, findTests } = await import('../../runner/run.ts');
-      const files = compileTests(findTests(args.positionals, ctx.cwd), ctx.cwd, args.values.out ?? DEFAULT_SPEC_DIR);
+      const { DEFAULT_SPEC_DIR, findTests } = await import('../../runner/run.ts');
+      const { compileTests } = await import('../../compile/index.ts');
+      const files = compileTests(findTests(args.positionals, ctx.cwd), {
+        cwd: ctx.cwd,
+        outDir: args.values.out ?? DEFAULT_SPEC_DIR,
+        env: args.values.env,
+      });
       for (const f of files) ctx.out(`wrote ${f}`);
       return 0;
     } catch (e) {
