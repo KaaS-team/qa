@@ -25,7 +25,7 @@ export default defineTool({
       index: s.index,
       text: s.text,
       console_errors: s.console.filter((c) => c.level === 'error').map((c) => c.text),
-      failed_requests: s.network.filter((n) => (n.status ?? 0) >= 400).map((n) => `${n.method} ${n.url} ${n.status}`),
+      failed_requests: s.network.filter((n) => n.status === undefined || n.status >= 400).map((n) => `${n.method} ${n.url} ${n.status ?? 'no response'}`),
       screenshot: s.screenshot_path ?? null,
     }));
     return { ...base, available: true, steps };

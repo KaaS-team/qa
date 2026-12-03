@@ -28,6 +28,31 @@ export function applyData(text: string, cfg: TestDataConfig, env?: string): stri
   });
 }
 
+/** Text split at its data references: literal strings and `set.key` references, in order. */
+export function splitData(text: string): (string | { ref: string })[] {
+  const out: (string | { ref: string })[] = [];
+  let at = 0;
+  for (const m of text.matchAll(REF)) {
+    if (m.index > at) out.push(text.slice(at, m.index));
+    out.push({ ref: [m[1], m[2]].join('.') });
+    at = m.index + m[0].length;
+  }
+  if (at < text.length) out.push(text.slice(at));
+  return out;
+}
+
+/** Replace every reference with its already resolved value, keyed `set.key`. */
+export function fillData(text: string, values: Record<string, string>): string {
+  return splitData(text)
+    .map((part) => {
+      if (typeof part === 'string') return part;
+      const value = values[part.ref];
+      if (value === undefined) throw new Error(`The test has no data value for ${part.ref}.`);
+      return value;
+    })
+    .join('');
+}
+
 /** The data references a .qa.md file uses, as `set.key`. */
 export function listDataRefs(text: string): string[] {
   return [...new Set([...text.matchAll(REF)].map((m) => `${m[1]}.${m[2]}`))];

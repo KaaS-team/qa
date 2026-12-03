@@ -1,8 +1,9 @@
 /** The loop: for each step and expectation, show the model a snapshot and perform what it picks. */
+import { fillData, listDataRefs, parseEmailLinkStep, type ParsedEmailStep } from '../auth-data/index.ts';
 import type { TestV1 } from '../contracts/index.ts';
 import type { ModelClient } from './model.ts';
 import { SYSTEM, buildPrompt, parseAction } from './prompt.ts';
-import type { Action, Driver, RecordedStep, Recording, StepObserver } from './types.ts';
+import type { Action, Driver, EmailLinkAction, RecordedStep, Recording, StepObserver } from './types.ts';
 
 export const MAX_ACTIONS_PER_ITEM = 8;
 export const MAX_FAILURES_PER_ITEM = 2;
@@ -19,6 +20,35 @@ export interface RunHooks {
   mask?: (text: string) => string;
   /** Told when each step starts and ends, for per-step evidence. */
   observer?: StepObserver;
+  /** The test's data values, keyed `set.key`. */
+  data?: Record<string, string>;
+  /** Keys of `data` whose values are never shown to the model. */
+  secrets?: ReadonlySet<string>;
+  /** Performs an email step against the inbox. Without it, an email step fails. */
+  email?: (action: EmailLinkAction) => Promise<void>;
+}
+
+const REFERENCE_FIELDS = ['path', 'value', 'text', 'contains'] as const;
+
+/** The action with every data reference replaced by its value. */
+export function fillAction<T extends object>(action: T, data: Record<string, string> = {}): T {
+  const out = { ...action } as Record<string, unknown>;
+  for (const k of REFERENCE_FIELDS) if (typeof out[k] === 'string') out[k] = fillData(out[k] as string, data);
+  return out as T;
+}
+
+/** The recorded form keeps the references the model wrote, never the values they stood for. */
+function keepReferences<T extends object>(recorded: T, written: object): T {
+  const out = { ...recorded } as Record<string, unknown>;
+  const from = written as Record<string, unknown>;
+  for (const k of REFERENCE_FIELDS) if (typeof from[k] === 'string' && typeof out[k] === 'string') out[k] = from[k];
+  return out as T;
+}
+
+interface Item {
+  text: string;
+  kind: 'step' | 'expectation';
+  data_ref?: string;
 }
 
 const describe = (a: Action): string => {
@@ -29,17 +59,18 @@ const describe = (a: Action): string => {
 export async function runTest(test: TestV1, driver: Driver, model: ModelClient, hooks: RunHooks = {}): Promise<CaseResult> {
   const recording: Recording = { test_id: test.id, source: test.source, title: test.title, steps: [] };
   const mask = hooks.mask ?? ((t: string) => t);
-  const items = [
-    ...test.steps.map((s) => ({ text: s.text, kind: 'step' as const })),
+  const items: Item[] = [
+    ...test.steps.map((s) => ({ text: s.text, kind: 'step' as const, ...(s.data_ref ? { data_ref: s.data_ref } : {}) })),
     ...test.expectations.map((text) => ({ text, kind: 'expectation' as const })),
   ];
   for (const item of items) {
-    const step: RecordedStep = { text: item.text, kind: item.kind, actions: [] };
+    const step: RecordedStep = { text: item.text, kind: item.kind, ...(item.data_ref ? { data_ref: item.data_ref } : {}), actions: [] };
     recording.steps.push(step);
     hooks.observer?.start(item.text);
     let why: string | undefined;
     try {
-      why = await runItem(test, item, step, driver, model, mask);
+      const email = item.kind === 'step' ? parseEmailLinkStep(item.text) : undefined;
+      why = email ? await runEmail(email, step, hooks) : await runItem(test, item, step, driver, model, mask, hooks);
     } finally {
       await hooks.observer?.end(driver, why === undefined);
     }
@@ -48,22 +79,40 @@ export async function runTest(test: TestV1, driver: Driver, model: ModelClient, 
   return { status: 'passed', recording };
 }
 
+/** The email step takes no model call: the inbox is read and the link opened. */
+async function runEmail(parsed: ParsedEmailStep, step: RecordedStep, hooks: RunHooks): Promise<string | undefined> {
+  const action: EmailLinkAction = { action: 'email_link', to: parsed.to, link: parsed.link };
+  if (!hooks.email) return 'No email inbox is available to this run.';
+  try {
+    await hooks.email(action);
+  } catch (e) {
+    return (e as Error).message;
+  }
+  step.actions.push(action);
+  return undefined;
+}
+
 /** Runs one step or expectation. Returns undefined when it finished, else why it did not. */
 async function runItem(
   test: TestV1,
-  item: { text: string; kind: 'step' | 'expectation' },
+  item: Item,
   step: RecordedStep,
   driver: Driver,
   model: ModelClient,
   mask: (text: string) => string,
+  hooks: RunHooks,
 ): Promise<string | undefined> {
+  const refs = new Set([...listDataRefs(item.text), ...(item.data_ref ? [item.data_ref] : [])]);
+  const data = [...refs]
+    .filter((r) => hooks.data?.[r] !== undefined)
+    .map((r) => ({ token: `{{data.${r}}}`, ...(hooks.secrets?.has(r) ? {} : { value: hooks.data?.[r] }) }));
   const done: string[] = [];
   let error: string | undefined;
   let failures = 0;
   for (let n = 0; n < MAX_ACTIONS_PER_ITEM; n++) {
     let action: Action;
     try {
-      const prompt = mask(buildPrompt({ test, kind: item.kind, item: item.text, done, error, snapshot: await driver.snapshot() }));
+      const prompt = mask(buildPrompt({ test, kind: item.kind, item: item.text, done, error, data, snapshot: await driver.snapshot() }));
       action = parseAction((await model.complete({ system: SYSTEM, prompt })).text);
     } catch (e) {
       return (e as Error).message;
@@ -77,7 +126,7 @@ async function runItem(
       return undefined;
     }
     try {
-      step.actions.push(await driver.perform(action));
+      step.actions.push(keepReferences(await driver.perform(fillAction(action, hooks.data)), action));
       done.push(describe(action));
       error = undefined;
     } catch (e) {

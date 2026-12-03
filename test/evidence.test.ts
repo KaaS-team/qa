@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { validate } from '../src/contracts/index.ts';
-import { EvidenceRecorder } from '../src/evidence/index.ts';
+import { attachPage, EvidenceRecorder, type PageLike, type RequestLike } from '../src/evidence/index.ts';
 
 const tmp = () => mkdtempSync(join(tmpdir(), 'kaas-ev-'));
 
@@ -61,4 +61,17 @@ test('the sample bundle under reports/cloud/Q2 is valid and has its viewer', () 
   const dir = new URL('../reports/cloud/Q2/sample-bundle/', import.meta.url).pathname;
   assert.deepEqual(validate('evidence.v1', JSON.parse(readFileSync(join(dir, 'index.json'), 'utf8'))), []);
   assert.ok(existsSync(join(dir, 'viewer.html')));
+});
+
+test('a failed request keeps the status when the browser still has its response', async () => {
+  const on: Record<string, (req: RequestLike) => void> = {};
+  const seen: [string, number | undefined][] = [];
+  attachPage({ on: (event: string, fn: (req: RequestLike) => void) => (on[event] = fn) } as unknown as PageLike, {
+    console: () => {},
+    network: (_method, url, status) => seen.push([url, status]),
+  });
+  on['requestfailed']?.({ method: () => 'GET', url: () => '/missing', response: async () => ({ status: () => 404 }) });
+  on['requestfailed']?.({ method: () => 'GET', url: () => '/dead', response: async () => null });
+  await new Promise((r) => setImmediate(r));
+  assert.deepEqual(seen, [['/missing', 404], ['/dead', undefined]]);
 });

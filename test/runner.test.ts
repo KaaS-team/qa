@@ -9,7 +9,8 @@ import { runTest } from '../src/runner/agent.ts';
 import { parseQaMarkdown } from '../src/runner/markdown.ts';
 import { ClaudeApiModelClient, configuredModelClient } from '../src/runner/model-configured.ts';
 import { parseAction } from '../src/runner/prompt.ts';
-import { compileTests, runTests, STATE_DIR } from '../src/runner/run.ts';
+import { compileTests } from '../src/compile/index.ts';
+import { runTests, STATE_DIR } from '../src/runner/run.ts';
 import { compileSpec } from '../src/runner/spec.ts';
 import type { SnapshotElement } from '../src/runner/types.ts';
 import contact from '../src/cli/commands/compile.ts';
@@ -129,7 +130,7 @@ test('a failing run leaves no recording and compile says so', async () => {
     launch: async () => new FakeDriver(elements),
   });
   assert.equal(out.run.cases[0]?.status, 'failed');
-  assert.throws(() => compileTests([t], cwd, 'qa/specs'), /No passing run recorded for contact-form/);
+  assert.throws(() => compileTests([t], { cwd, outDir: 'qa/specs' }), /No passing run recorded for contact-form/);
 });
 
 test('a launch failure is an error case, not a crash', async () => {

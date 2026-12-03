@@ -3,17 +3,7 @@ import { join } from 'node:path';
 import { computeVerdict } from '../../cli/ops/verdict.ts';
 import { STATE_DIR } from '../../runner/run.ts';
 import { defineTool, str, ToolInputError } from '../types.ts';
-import { safeId, workspace } from '../workspace.ts';
-
-/** A git ref a caller may name: no leading dash, so it can never read as an option. */
-const REF = /^[A-Za-z0-9_.][A-Za-z0-9_./~^@{}-]{0,199}$/;
-
-function ref(input: Record<string, unknown>, key: string, required: boolean): string | undefined {
-  const v = str(input, key, required);
-  if (!v) return undefined;
-  if (!REF.test(v) || v.includes('..')) throw new ToolInputError(`${key} is not a valid git ref.`);
-  return v;
-}
+import { gitRef, safeId, workspace } from '../workspace.ts';
 
 export default defineTool({
   name: 'verdict',
@@ -33,8 +23,8 @@ export default defineTool({
     additionalProperties: false,
   },
   async handler(input) {
-    const base = ref(input, 'base', true) as string;
-    const head = ref(input, 'head', false);
+    const base = gitRef(input, 'base', true) as string;
+    const head = gitRef(input, 'head', false);
     const run = typeof input['run'] === 'string' && input['run'] ? safeId(input['run'], 'run id') : undefined;
     try {
       return computeVerdict({

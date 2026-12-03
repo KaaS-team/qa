@@ -1,5 +1,6 @@
 # Changelog
 
+- Wiring: `run` fills `{{data.set.key}}` and performs the email step; evidence records console messages and requests; MCP runs keep their evidence; `pr` and `verdict` read the same files; failure messages are masked; the unreachable comment-mention parser is removed.
 - C3: dashboard setup flow (app, environments with data overrides, test logins with two-factor, inbox) that writes `kaas-qa.config.json`; an App map page over the knowledge graph with tested features and gaps; schedules you can create, pause, resume and remove, with the next run.
 - E4: enterprise controls in `src/ee` on the shared ee contract: OIDC login with PKCE and JWKS, SAML ACS verification, SCIM 2.0 Users and Groups, an RBAC authorizer, a hash-chained audit log with OTLP/HTTP export, budget caps that refuse a run once spent, and a guard that authenticates every dashboard and MCP HTTP route. Off until `.kaas-qa/ee/config.json` exists.
 - Q12: `kaas-qa dashboard`: runs, cases, issues, an evidence viewer, changes tested, coverage-gap todos, schedules and monitors, and admin pages for users, roles and the audit log.

@@ -56,3 +56,9 @@ test('the allowlist names only real libraries that are still unwired', () => {
     assert.ok(!seen.some((f) => f.startsWith(`${lib}/`)), `${lib} is wired now; remove it from ALLOW`);
   }
 });
+
+test('nothing offers an @kaas-qa comment command, because nothing reads pull request comments', () => {
+  const walk = (p: string): string[] => (statSync(p).isDirectory() ? readdirSync(p).flatMap((f) => walk(join(p, f))) : [p]);
+  const offered = ['src', 'skills', 'docs', 'README.md'].flatMap((p) => walk(join(root, p))).filter((f) => /@kaas-qa(?![-/\w])|\bmentions? (?:commands?|handling)\b|@kaas-qa mentions/i.test(readFileSync(f, 'utf8')));
+  assert.deepEqual(offered.map((f) => relative(root, f)), [], 'Add the command that reads the comment and does what the reply says, then change this test.');
+});

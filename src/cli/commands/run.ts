@@ -2,7 +2,7 @@
 import { parseArgs } from 'node:util';
 import { defineCommand } from '../types.ts';
 
-const USAGE = 'usage: kaas-qa run <file|dir>... --url <base> [--compile] [--out <dir>]';
+const USAGE = 'usage: kaas-qa run <file|dir>... --url <base> [--compile] [--out <dir>] [--env <name>]';
 
 export default defineCommand({
   name: 'run',
@@ -14,13 +14,13 @@ export default defineCommand({
       args = parseArgs({
         args: ctx.argv,
         allowPositionals: true,
-        options: { url: { type: 'string' }, compile: { type: 'boolean' }, out: { type: 'string' } },
+        options: { url: { type: 'string' }, compile: { type: 'boolean' }, out: { type: 'string' }, env: { type: 'string' } },
       });
     } catch (e) {
       ctx.err(`${(e as Error).message}\n${USAGE}`);
       return 2;
     }
-    const { url, compile, out } = args.values;
+    const { url, compile, out, env } = args.values;
     if (!url || !/^https?:\/\//.test(url) || args.positionals.length === 0) {
       ctx.err(USAGE);
       return 2;
@@ -35,6 +35,7 @@ export default defineCommand({
         model: modelFromConfig(ctx.cwd),
         launch: launchDriver,
         ...(compile || out ? { compileTo: out ?? DEFAULT_SPEC_DIR } : {}),
+        ...(env ? { env } : {}),
       });
       for (const c of result.run.cases) ctx.out(`${c.status.padEnd(7)} ${c.test_id}`);
       for (const m of result.messages) ctx.err(m);

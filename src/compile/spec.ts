@@ -3,8 +3,7 @@
  * a value that came from a `{{data.set.key}}` or `(data: set.key)` reference reads from a `data` table at the top
  * of the spec, and "open the latest email to X and click the Y link" reads the inbox when the spec runs.
  */
-import type { TestDataConfig } from '../auth-data/index.ts';
-import { applyData, resolveDataSet } from '../auth-data/index.ts';
+import { INBOX_ENV, parseEmailLinkStep, resolveRecipient, splitData, type TestDataConfig } from '../auth-data/index.ts';
 import type { TestV1 } from '../contracts/index.ts';
 import { actionCode, locatorCode } from '../runner/spec.ts';
 import type { RecordedAction, Recording } from '../runner/types.ts';
@@ -14,10 +13,7 @@ const q = (s: string) => JSON.stringify(s);
 const oneLine = (s: string) => s.replace(/\s+/g, ' ').trim();
 const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&');
 
-/** The env var the compiled spec reads the inbox address from. */
-export const INBOX_ENV = 'KAAS_QA_MAILPIT_URL';
-
-const EMAIL_STEP = /^open the latest email to (.+?) and click the (\w[\w -]*?) link$/i;
+export { INBOX_ENV };
 
 export interface EmailStep {
   /** A JS expression for the recipient: a string literal or a `data[...]` read. */
@@ -26,31 +22,14 @@ export interface EmailStep {
   link: string;
 }
 
-/**
- * Reads the email step form. The recipient is an address, a `{{data.set.key}}` reference, or a persona whose data set
- * has an `email` key ("the owner" reads `owner.email`). Adds any data it uses to `data`.
- */
+/** The email step as spec expressions. Adds any data its recipient reads to `data`. */
 export function parseEmailStep(text: string, cfg: TestDataConfig | undefined, data: Record<string, string>, env?: string): EmailStep | undefined {
-  const m = EMAIL_STEP.exec(oneLine(text));
-  if (!m) return undefined;
-  const who = (m[1] as string).trim();
-  const link = (m[2] as string).trim().toLowerCase();
-  const ref = /^\{\{\s*data\.([\w-]+)\.([\w-]+)\s*\}\}$/.exec(who);
-  if (ref) {
-    const key = `${ref[1]}.${ref[2]}`;
-    if (data[key] === undefined && cfg) data[key] = applyData(who, cfg, env);
-    if (data[key] === undefined) throw new Error(`The email step "${text}" uses ${key}, but there is no data.json.`);
-    return { to: `data[${q(key)}]`, link };
-  }
-  if (who.includes('@')) return { to: q(who), link };
-  const persona = who.replace(/^the\s+/i, '');
-  const set = cfg?.sets[persona];
-  if (cfg && set && typeof set['email'] === 'string') {
-    const key = `${persona}.email`;
-    data[key] = resolveDataSet(cfg, persona, env)['email'] as string;
-    return { to: `data[${q(key)}]`, link };
-  }
-  throw new Error(`The email step "${text}" names "${who}", which is not an address and has no ${persona}.email in data.json.`);
+  const step = parseEmailLinkStep(text);
+  if (!step) return undefined;
+  const { address, key } = resolveRecipient(step.to, cfg, env, data);
+  if (key === undefined) return { to: q(address), link: step.link };
+  data[key] = address;
+  return { to: `data[${q(key)}]`, link: step.link };
 }
 
 /** The inbox helper a spec with an email step carries. Mailpit's REST API, polled for up to 30 seconds. */
@@ -79,16 +58,28 @@ export const EMAIL_HELPER = [
   '}',
 ].join('\n');
 
-/** The action, with a value that came from test data read from the `data` table instead of written inline. */
-function dataActionCode(a: RecordedAction, byValue: Map<string, string>): string {
+/** Escapes a string for use inside a RegExp, written into the spec. */
+const ESCAPE_IN_SPEC = '.replace(/[.*+?^${}()|[\\]\\\\]/g, \'\\\\$&\')';
+
+/**
+ * One spec line, with a value that came from test data read from the `data` table instead of written inline. The
+ * recording holds a data reference where the model wrote one; a literal that equals a data value reads it too.
+ */
+export function dataActionCode(a: RecordedAction, data: Record<string, string>): string {
+  const referenced = (v: string) => splitData(v).some((p) => typeof p !== 'string');
+  const joined = (v: string) => splitData(v).map((p) => (typeof p === 'string' ? q(p) : `data[${q(p.ref)}]`)).join(' + ');
   const read = (v: string) => {
-    const key = byValue.get(v);
+    if (referenced(v)) return joined(v);
+    const key = v === '' ? undefined : Object.keys(data).find((k) => data[k] === v);
     return key === undefined ? q(v) : `data[${q(key)}]`;
   };
   switch (a.action) {
     case 'fill': return `await ${locatorCode(a.locator)}.fill(${read(a.value)});`;
     case 'select': return `await ${locatorCode(a.locator)}.selectOption(${read(a.value)});`;
     case 'expect_text': return `await expect(${locatorCode(a.locator)}).toContainText(${read(a.text)});`;
+    case 'goto': return referenced(a.path) ? `await page.goto(${joined(a.path)});` : actionCode(a);
+    case 'expect_url':
+      return referenced(a.contains) ? `await expect(page).toHaveURL(new RegExp((${joined(a.contains)})${ESCAPE_IN_SPEC}));` : actionCode(a);
     default: return actionCode(a);
   }
 }
@@ -111,9 +102,7 @@ export function compileTestSpec(test: TestV1, rec: Recording, o: CompileOptions 
       body.push(`  await page.goto(await latestEmailLink(${email.to}, /${escapeRe(email.link)}/i));`);
       continue;
     }
-    const byValue = new Map<string, string>();
-    for (const [k, v] of Object.entries(data)) if (v !== '' && !byValue.has(v)) byValue.set(v, k);
-    body.push(...s.actions.map((a) => `  ${dataActionCode(a, byValue)}`));
+    body.push(...s.actions.map((a) => `  ${dataActionCode(a, data)}`));
   }
   const keys = Object.keys(data).sort();
   const table = keys.length === 0 ? [] : ['const data: Record<string, string> = {', ...keys.map((k) => `  ${q(k)}: ${q(data[k] as string)},`), '};', ''];

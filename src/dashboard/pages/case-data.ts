@@ -8,7 +8,7 @@ import { join } from 'node:path';
 import type { RunV1, TestV1 } from '../../contracts/index.ts';
 import { readKnowledge, setWorkspace } from '../../mcp/workspace.ts';
 import { parseQaMarkdown } from '../../runner/markdown.ts';
-import { DEFAULT_SPEC_DIR, STATE_DIR } from '../../runner/run.ts';
+import { DEFAULT_SPEC_DIR, renderSpec, STATE_DIR } from '../../runner/run.ts';
 import { compileSpec, specFileName } from '../../runner/spec.ts';
 import type { Recording } from '../../runner/types.ts';
 import type { Store } from '../data.ts';
@@ -150,7 +150,11 @@ export function caseSpec(root: string, id: string): { code: string; path: string
   const rec = join(root, STATE_DIR, 'recordings', `${id}.json`);
   if (!existsSync(rec)) return undefined;
   try {
-    return { code: compileSpec(JSON.parse(readFileSync(rec, 'utf8')) as Recording), path, written: false };
+    const recording = JSON.parse(readFileSync(rec, 'utf8')) as Recording;
+    // With the test file present the preview is what `kaas-qa compile` would write, data and email steps included.
+    const source = join(root, recording.source);
+    const code = existsSync(source) ? renderSpec(root, parseQaMarkdown(readFileSync(source, 'utf8'), recording.source), recording) : compileSpec(recording);
+    return { code, path, written: false };
   } catch {
     return undefined;
   }

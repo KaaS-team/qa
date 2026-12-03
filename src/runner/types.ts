@@ -1,4 +1,5 @@
 /** Shared shapes for the runner: snapshots, actions and recordings. */
+import type { PageSink } from '../evidence/index.ts';
 import type { RedactRules } from '../redact/index.ts';
 
 /** How a spec finds an element. Ordered by stability when a driver picks one. */
@@ -36,14 +37,23 @@ export type Action =
   | { action: 'expect_url'; contains: string }
   | { action: 'done' };
 
-/** An action as recorded: refs are replaced by the stable locator the driver chose. */
-export type RecordedAction =
+/** A browser action as recorded: refs are replaced by the stable locator the driver chose. */
+export type PageAction =
   | { action: 'goto'; path: string }
   | { action: 'click' | 'check' | 'uncheck' | 'expect_visible'; locator: Locator }
   | { action: 'fill' | 'select'; locator: Locator; value: string }
   | { action: 'press'; locator: Locator; key: string }
   | { action: 'expect_text'; locator: Locator; text: string }
   | { action: 'expect_url'; contains: string };
+
+/** The email step as recorded: the recipient as written and the link word. The inbox is read again on every replay. */
+export interface EmailLinkAction {
+  action: 'email_link';
+  to: string;
+  link: string;
+}
+
+export type RecordedAction = PageAction | EmailLinkAction;
 
 /** Thrown by `Driver.replay` when a recorded locator matches nothing, or more than one element. Healing starts here. */
 export class LocatorError extends Error {
@@ -65,11 +75,13 @@ export interface Capture {
 export interface Driver {
   snapshot(): Promise<Snapshot>;
   /** Performs one action and returns its recorded form. Throws a short message on failure. */
-  perform(action: Exclude<Action, { action: 'done' }>): Promise<RecordedAction>;
+  perform(action: Exclude<Action, { action: 'done' }>): Promise<PageAction>;
   /** Replays a recorded action by its stable locator. Throws LocatorError when the locator no longer matches. */
-  replay?(action: RecordedAction): Promise<void>;
+  replay?(action: PageAction): Promise<void>;
   /** Screenshot and DOM of the page with the masked elements hidden. */
   capture?(rules: RedactRules): Promise<Capture>;
+  /** Sends console messages and requests of the page to the sink as they happen. */
+  observe?(sink: PageSink): void;
   close(): Promise<void>;
 }
 
@@ -82,6 +94,8 @@ export interface StepObserver {
 export interface RecordedStep {
   text: string;
   kind: 'step' | 'expectation';
+  /** The `(data: set.key)` reference of the step, when it has one. */
+  data_ref?: string;
   actions: RecordedAction[];
 }
 

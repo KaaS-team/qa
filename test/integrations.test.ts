@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import {
   adfToText, bugBody, cleanText, criteriaToChecks, detectPreviewUrl, fetchIssueText, fileBug, findIssueRef, fingerprint,
-  loadChecks, parseCriteria, parseMention, replyFor, type BugReport, type Fetcher,
+  loadChecks, parseCriteria, type BugReport, type Fetcher,
 } from '../src/integrations/index.ts';
 
 const fx = (name: string): unknown => JSON.parse(readFileSync(new URL(`./fixtures/integrations/${name}.json`, import.meta.url), 'utf8'));
@@ -69,18 +69,6 @@ test('criteria: GitHub, Linear and Jira issues become checks', async () => {
 test('criteria: a failed fetch throws without leaking the URL', async () => {
   const { fetcher } = recorded([]);
   await assert.rejects(fetchIssueText(fetcher, { tracker: 'github', id: 'a/b#1' }, { token: 'secret' }), (e: Error) => e.message === 'request failed with status 404');
-});
-
-test('mention: commands, help, unknown, bots', () => {
-  assert.deepEqual(parseMention('@kaas-qa deep checkout, login'), { kind: 'deep-run', flows: ['checkout', 'login'] });
-  assert.deepEqual(parseMention('thanks!\n@kaas-qa rerun'), { kind: 'rerun' });
-  assert.deepEqual(parseMention('@kaas-qa'), { kind: 'help' });
-  assert.deepEqual(parseMention('@kaas-qa dance'), { kind: 'unknown', text: 'dance' });
-  assert.equal(parseMention('no mention'), undefined);
-  assert.equal(parseMention('email me@kaas-qa.dev'), undefined);
-  assert.equal(parseMention('@kaas-qa deep', 'kaas-qa[bot]'), undefined);
-  assert.match(replyFor({ kind: 'deep-run', flows: ['a'] }), /a\./);
-  assert.match(replyFor({ kind: 'unknown', text: 'x' }), /help/);
 });
 
 const bug: BugReport = {

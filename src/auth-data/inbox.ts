@@ -152,3 +152,30 @@ export class HttpInbox implements InboxProvider {
     return [...list].sort((a, b) => (b.receivedAt ?? 0) - (a.receivedAt ?? 0))[0];
   }
 }
+
+/** The env var that names a Mailpit inbox, for runs and for compiled specs. */
+export const INBOX_ENV = 'KAAS_QA_MAILPIT_URL';
+
+/** The `inbox` block of kaas-qa.config.json. */
+export interface InboxConfig {
+  provider: 'mailpit' | 'http';
+  url: string;
+  /** HTTP only: the env var that holds the access key, sent as a bearer token. */
+  header_ref?: string;
+}
+
+/** The inbox from the config block, else a Mailpit inbox at `KAAS_QA_MAILPIT_URL`, else none. */
+export function inboxFromConfig(
+  cfg: InboxConfig | undefined,
+  env: Record<string, string | undefined> = process.env,
+  fetch?: FetchFn,
+): InboxProvider | undefined {
+  const url = cfg?.url || env[INBOX_ENV];
+  if (!url) return undefined;
+  if (!cfg?.url || cfg.provider === 'mailpit') return new MailpitInbox({ baseUrl: url, fetch });
+  if (cfg.provider !== 'http') throw new Error('The inbox provider must be mailpit or http.');
+  if (!cfg.header_ref) return new HttpInbox({ url, fetch });
+  const key = env[cfg.header_ref];
+  if (!key) throw new Error(`Set ${cfg.header_ref} to the access key of your inbox.`);
+  return new HttpInbox({ url, headers: { authorization: `Bearer ${key}` }, fetch });
+}

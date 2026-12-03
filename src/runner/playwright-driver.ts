@@ -1,8 +1,9 @@
 /// <reference lib="dom" />
 /** Playwright driver: accessibility-style snapshots with element refs, and stable locators for specs. */
 import type { Page } from '@playwright/test';
+import { attachPage, type PageLike as EvidencePage, type PageSink } from '../evidence/index.ts';
 import { maskScreenshotOptions, type PageLike, type RedactRules } from '../redact/index.ts';
-import { LocatorError, type Action, type Capture, type Driver, type Locator, type RecordedAction, type Snapshot } from './types.ts';
+import { LocatorError, type Action, type Capture, type Driver, type Locator, type PageAction, type Snapshot } from './types.ts';
 
 const REF_ATTR = 'data-kaas-ref';
 
@@ -136,7 +137,11 @@ export class PlaywrightDriver implements Driver {
     throw new Error(`Element ${ref} has no unique accessible name, label or test id.`);
   }
 
-  async perform(a: Exclude<Action, { action: 'done' }>): Promise<RecordedAction> {
+  observe(sink: PageSink): void {
+    attachPage(this.page as unknown as EvidencePage, sink);
+  }
+
+  async perform(a: Exclude<Action, { action: 'done' }>): Promise<PageAction> {
     try {
       if (a.action === 'goto' || a.action === 'expect_url') {
         await this.act(a);
@@ -144,7 +149,7 @@ export class PlaywrightDriver implements Driver {
       }
       const locator = await this.stable(a.ref);
       const { ref: _ref, ...rest } = a;
-      const recorded = { ...rest, locator } as RecordedAction;
+      const recorded = { ...rest, locator } as PageAction;
       await this.act(recorded);
       return recorded;
     } catch (e) {
@@ -152,7 +157,7 @@ export class PlaywrightDriver implements Driver {
     }
   }
 
-  async replay(a: RecordedAction): Promise<void> {
+  async replay(a: PageAction): Promise<void> {
     if ('locator' in a) {
       const el = this.toPw(a.locator);
       await el.first().waitFor({ state: 'attached', timeout: 5000 }).catch(() => undefined);
@@ -166,7 +171,7 @@ export class PlaywrightDriver implements Driver {
     }
   }
 
-  private async act(a: RecordedAction): Promise<void> {
+  private async act(a: PageAction): Promise<void> {
     const timeout = 5000;
     if (a.action === 'goto') {
       await this.page.goto(a.path);

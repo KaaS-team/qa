@@ -50,6 +50,8 @@ export function parseLocatorCode(expr: string): Locator | undefined {
 
 export function actionCode(a: RecordedAction): string {
   switch (a.action) {
+    // Only compileTestSpec writes a runnable email step: it needs the test's data and the inbox helper.
+    case 'email_link': return `// Email step: open the ${a.link} link in the latest email to ${oneLine(a.to)}. kaas-qa compile writes the runnable form.`;
     case 'goto': return `await page.goto(${q(a.path)});`;
     case 'click': return `await ${locatorCode(a.locator)}.click();`;
     case 'check': return `await ${locatorCode(a.locator)}.check();`;

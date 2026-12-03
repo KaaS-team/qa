@@ -6,7 +6,7 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, writeFile
 import { dirname, join } from 'node:path';
 import { validate, type EvidenceV1, type KnowledgeV1, type RunV1 } from '../contracts/index.ts';
 import { STATE_DIR } from '../runner/run.ts';
-import { ToolInputError } from './types.ts';
+import { str, ToolInputError } from './types.ts';
 
 let root = process.cwd();
 export const setWorkspace = (dir: string): void => {
@@ -20,6 +20,16 @@ const SAFE_ID = /^[A-Za-z0-9._-]{1,120}$/;
 export function safeId(id: string, what: string): string {
   if (!SAFE_ID.test(id) || id.includes('..')) throw new ToolInputError(`${what} is not a valid id.`);
   return id;
+}
+
+/** A git ref a caller may name: no leading dash, so it can never read as an option. */
+const REF = /^[A-Za-z0-9_.][A-Za-z0-9_./~^@{}-]{0,199}$/;
+
+export function gitRef(input: Record<string, unknown>, key: string, required: boolean): string | undefined {
+  const v = str(input, key, required);
+  if (!v) return undefined;
+  if (!REF.test(v) || v.includes('..')) throw new ToolInputError(`${key} is not a valid git ref.`);
+  return v;
 }
 
 function readJson<T>(path: string, fallback: T): T {

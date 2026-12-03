@@ -1,24 +1,19 @@
 /** The `pr` job: read the diff and the saved results, build the verdict, optionally post it. */
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { dirname, join, relative, resolve } from 'node:path';
+import { dirname, join, relative, resolve, sep } from 'node:path';
 import { validate, type EvidenceV1, type KnowledgeV1, type RunV1, type SchemaName, type TestV1 } from '../contracts/index.ts';
+import { findTests, STATE_DIR } from '../runner/run.ts';
 import { postGithubCheck, postGitlabStatus } from './checks.ts';
 import { changedFiles, resolveSha } from './diff.ts';
 import { buildVerdict, type VerdictResult } from './verdict.ts';
 
-export interface PrOptions {
-  cwd: string;
+export interface PrOptions extends InputOptions {
   base: string;
   head: string;
   /** Preview URL the flows run against. */
   url: string;
   repo: string;
   number: number;
-  testsDir?: string;
-  knowledgePath?: string;
-  /** A run.v1 file with results for the affected tests. */
-  runPath?: string;
-  evidenceDir?: string;
   outPath?: string;
   post?: 'github' | 'gitlab' | 'none';
   token?: string;
@@ -27,38 +22,97 @@ export interface PrOptions {
   fetch?: typeof fetch;
 }
 
-function readJson(path: string, schema: SchemaName): unknown {
+function readJson<T>(path: string, schema: SchemaName): T {
   const value: unknown = JSON.parse(readFileSync(path, 'utf8'));
   const errors = validate(schema, value);
   if (errors.length) throw new Error(`${path} is not a valid ${schema}: ${errors.join('; ')}`);
-  return value;
+  return value as T;
 }
 
-function jsonFiles(dir: string): string[] {
+function readValid<T>(path: string, schema: SchemaName): T | undefined {
+  try {
+    return readJson<T>(path, schema);
+  } catch {
+    return undefined;
+  }
+}
+
+function jsonFiles(dir: string, recursive = true): string[] {
   if (!existsSync(dir)) return [];
-  return readdirSync(dir, { recursive: true, encoding: 'utf8' })
+  return readdirSync(dir, { recursive, encoding: 'utf8' })
     .filter((f) => f.endsWith('.json'))
     .sort()
     .map((f) => join(dir, f));
 }
 
-export async function runPr(o: PrOptions): Promise<VerdictResult & { posted: boolean }> {
-  if (!/^https?:\/\//.test(o.url)) throw new Error('--url must be an http or https preview URL.');
-  const files = changedFiles(o.base, o.head, o.cwd);
-  const root = (p: string) => resolve(o.cwd, p);
-  const tests = jsonFiles(root(o.testsDir ?? 'qa/tests')).map((f) => readJson(f, 'test.v1') as TestV1);
-  const knowledge = o.knowledgePath && existsSync(root(o.knowledgePath))
-    ? (readJson(root(o.knowledgePath), 'knowledge.v1') as KnowledgeV1)
-    : undefined;
-  const run = o.runPath && existsSync(root(o.runPath)) ? (readJson(root(o.runPath), 'run.v1') as RunV1) : undefined;
+/** A file the caller named: it must exist and be valid. */
+function named<T>(cwd: string, path: string, schema: SchemaName): T {
+  if (!existsSync(resolve(cwd, path))) throw new Error(`${path} does not exist.`);
+  return readJson<T>(resolve(cwd, path), schema);
+}
+
+/** The `*.qa.md` tests under dir, as `init` writes them, plus any test.v1 JSON files there. */
+function loadTests(cwd: string, dir: string): TestV1[] {
+  if (!existsSync(resolve(cwd, dir))) return [];
+  let plain: TestV1[] = [];
+  try {
+    plain = findTests([dir], cwd);
+  } catch (e) {
+    if ((e as Error).message !== 'No *.qa.md tests found.') throw e;
+  }
+  const json = jsonFiles(resolve(cwd, dir)).filter((f) => (JSON.parse(readFileSync(f, 'utf8')) as { schema?: unknown }).schema === 'test.v1');
+  return [...plain, ...json.map((f) => readJson<TestV1>(f, 'test.v1'))];
+}
+
+function newestRun(cwd: string): RunV1 | undefined {
+  return jsonFiles(join(cwd, STATE_DIR, 'runs'), false)
+    .flatMap((f) => readValid<RunV1>(f, 'run.v1') ?? [])
+    .sort((a, b) => b.started_at.localeCompare(a.started_at) || b.id.localeCompare(a.id))[0];
+}
+
+export interface InputOptions {
+  cwd: string;
+  /** Folder of tests. Defaults to qa. */
+  testsDir?: string;
+  /** A run.v1 file. Defaults to the newest run under .kaas-qa/runs/. */
+  runPath?: string;
+  /** A knowledge.v1 file. Defaults to the first valid one under .kaas-qa/knowledge/. */
+  knowledgePath?: string;
+  /** A folder of evidence.v1 files. Defaults to the files the run's cases point at. */
+  evidenceDir?: string;
+}
+
+/** What a verdict is built from. `pr` and `verdict` both read it here, so they cannot disagree on where files are. */
+export function loadInputs(o: InputOptions) {
+  const root = resolve(o.cwd);
+  const run = o.runPath ? named<RunV1>(root, o.runPath, 'run.v1') : newestRun(root);
+  const knowledge = o.knowledgePath
+    ? named<KnowledgeV1>(root, o.knowledgePath, 'knowledge.v1')
+    : jsonFiles(join(root, STATE_DIR, 'knowledge'), false).flatMap((f) => readValid<KnowledgeV1>(f, 'knowledge.v1') ?? [])[0];
 
   const evidence: Record<string, EvidenceV1> = {};
   const evidenceRefs: Record<string, string> = {};
-  for (const f of jsonFiles(root(o.evidenceDir ?? 'evidence'))) {
-    const ev = readJson(f, 'evidence.v1') as EvidenceV1;
-    evidence[ev.test_id] = ev;
-    evidenceRefs[ev.test_id] = relative(o.cwd, f);
+  if (o.evidenceDir) {
+    for (const f of jsonFiles(resolve(root, o.evidenceDir))) {
+      const ev = readJson<EvidenceV1>(f, 'evidence.v1');
+      evidence[ev.test_id] = ev;
+      evidenceRefs[ev.test_id] = relative(root, f);
+    }
+  } else {
+    for (const c of run?.cases ?? []) {
+      const file = c.evidence_ref ? resolve(root, c.evidence_ref) : undefined;
+      if (!file?.startsWith(root + sep)) continue;
+      const ev = readValid<EvidenceV1>(file, 'evidence.v1');
+      if (ev) evidence[c.test_id] = ev;
+    }
   }
+  return { tests: loadTests(root, o.testsDir ?? 'qa'), run, knowledge, evidence, evidenceRefs };
+}
+
+export async function runPr(o: PrOptions): Promise<VerdictResult & { posted: boolean }> {
+  if (!/^https?:\/\//.test(o.url)) throw new Error('--url must be an http or https preview URL.');
+  const files = changedFiles(o.base, o.head, o.cwd);
+  const { tests, run, knowledge, evidence, evidenceRefs } = loadInputs(o);
 
   const result = buildVerdict({
     pr: { repo: o.repo, number: o.number, head_sha: resolveSha(o.head, o.cwd), base_sha: resolveSha(o.base, o.cwd) },
@@ -71,7 +125,7 @@ export async function runPr(o: PrOptions): Promise<VerdictResult & { posted: boo
     evidenceRefs,
   });
 
-  const out = root(o.outPath ?? '.kaas/verdict.json');
+  const out = resolve(o.cwd, o.outPath ?? '.kaas/verdict.json');
   mkdirSync(dirname(out), { recursive: true });
   writeFileSync(out, `${JSON.stringify(result.verdict, null, 2)}\n`);
 

@@ -6,6 +6,12 @@
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
+import {
+  INBOX_ENV, inboxFromConfig, linkPattern, openLatestEmailLink, parseEmailLinkStep, resolveRecipient,
+  type InboxConfig, type InboxProvider, type TestDataConfig, type WaitOptions,
+} from '../auth-data/index.ts';
+import { findDataFile, loadDataConfig, resolveTestData, testDataRefs } from '../compile/data.ts';
+import { compileTestSpec, dataActionCode } from '../compile/spec.ts';
 import { validate, type RunV1, type TestV1 } from '../contracts/index.ts';
 import { blocksRun, isQuarantined, loadLedger, recordOutcome, saveLedger, writeHealArtifacts, type HealPatch, type Outcome } from '../heal/index.ts';
 import { loadRules, type RedactRules } from '../redact/index.ts';
@@ -17,8 +23,8 @@ import type { ModelClient } from './model.ts';
 import { ClaudeCliModelClient } from './model-claude-cli.ts';
 import { configuredModelClient, type ModelConfig } from './model-configured.ts';
 import { canReplay, replayRecording } from './replay.ts';
-import { compileSpec, specFileName } from './spec.ts';
-import type { Driver, Recording } from './types.ts';
+import { specFileName } from './spec.ts';
+import type { Driver, EmailLinkAction, Recording } from './types.ts';
 
 export const STATE_DIR = '.kaas-qa';
 export const CONFIG_FILE = 'kaas-qa.config.json';
@@ -30,6 +36,8 @@ export interface Config {
   redact?: unknown;
   /** live (default), replay or strict. */
   cache_mode?: CacheMode;
+  /** Where email steps read mail. Without it, KAAS_QA_MAILPIT_URL names a Mailpit inbox. */
+  inbox?: InboxConfig;
 }
 
 export function loadConfig(cwd: string): Config {
@@ -66,10 +74,22 @@ export function findTests(paths: string[], cwd: string): TestV1[] {
 
 export const recordingPath = (cwd: string, testId: string) => join(cwd, STATE_DIR, 'recordings', `${testId}.json`);
 
-export function writeSpec(cwd: string, outDir: string, rec: Recording): string {
-  const file = join(resolve(cwd, outDir), specFileName(rec.test_id));
+/** The data.json of a test that reads data or email. Other tests never open one. */
+function dataConfig(cwd: string, test: TestV1): TestDataConfig | undefined {
+  if (testDataRefs(test).length === 0 && !test.steps.some((s) => parseEmailLinkStep(s.text))) return undefined;
+  const path = findDataFile(cwd, test.source);
+  return path ? loadDataConfig(path, cwd) : undefined;
+}
+
+/** The Playwright spec of a recording, with the test's data and email steps applied. */
+export function renderSpec(cwd: string, test: TestV1, rec: Recording, env?: string): string {
+  return compileTestSpec(test, rec, { data: dataConfig(cwd, test), env });
+}
+
+export function writeSpec(cwd: string, outDir: string, test: TestV1, rec: Recording, env?: string): string {
+  const file = join(resolve(cwd, outDir), specFileName(test.id));
   mkdirSync(dirname(file), { recursive: true });
-  writeFileSync(file, compileSpec(rec));
+  writeFileSync(file, renderSpec(cwd, test, rec, env));
   return relative(cwd, file);
 }
 
@@ -85,6 +105,13 @@ export interface RunOptions {
   /** Defaults to the `redact` rules in the config file over the built-in ones. */
   redact?: RedactRules;
   now?: () => Date;
+  /** Environment whose data.json overrides apply, for example `staging`. */
+  env?: string;
+  /** Defaults to the `inbox` block of the config file, else Mailpit at KAAS_QA_MAILPIT_URL. */
+  inbox?: InboxProvider;
+  inboxWait?: WaitOptions;
+  /** The id of a run record the caller owns. Evidence is stored under it and no record is written here. */
+  runId?: string;
 }
 
 export interface RunOutput {
@@ -117,7 +144,7 @@ export async function runTests(tests: TestV1[], o: RunOptions): Promise<RunOutpu
   const started = now();
   const run: RunV1 = {
     schema: 'run.v1',
-    id: `run-${started.toISOString().replace(/\D/g, '').slice(0, 14)}`,
+    id: o.runId ?? `run-${started.toISOString().replace(/\D/g, '').slice(0, 14)}`,
     trigger: 'manual',
     target_url: o.baseUrl,
     commit: headCommit(o.cwd),
@@ -156,7 +183,7 @@ export async function runTests(tests: TestV1[], o: RunOptions): Promise<RunOutpu
       const p = recordingPath(o.cwd, test.id);
       mkdirSync(dirname(p), { recursive: true });
       writeFileSync(p, JSON.stringify(result.recording, null, 2) + '\n');
-      if (o.compileTo) specs.push(writeSpec(o.cwd, o.compileTo, result.recording));
+      if (o.compileTo) specs.push(writeSpec(o.cwd, o.compileTo, test, result.recording, o.env));
       if (result.heals.length > 0) {
         const dir = join(o.cwd, STATE_DIR, 'heal', test.id);
         const patch = mergeHeals(result.heals);
@@ -177,9 +204,11 @@ export async function runTests(tests: TestV1[], o: RunOptions): Promise<RunOutpu
   run.ended_at = now().toISOString();
   const errors = validate('run.v1', run);
   if (errors.length > 0) throw new Error(`Internal error: run record invalid: ${errors.join('; ')}`);
-  const p = join(o.cwd, STATE_DIR, 'runs', `${run.id}.json`);
-  mkdirSync(dirname(p), { recursive: true });
-  writeFileSync(p, JSON.stringify(run, null, 2) + '\n');
+  if (o.runId === undefined) {
+    const p = join(o.cwd, STATE_DIR, 'runs', `${run.id}.json`);
+    mkdirSync(dirname(p), { recursive: true });
+    writeFileSync(p, JSON.stringify(run, null, 2) + '\n');
+  }
   return { run, messages, specs, blocking };
 }
 
@@ -227,13 +256,37 @@ async function runOne(
   const specPath = join(o.compileTo ?? DEFAULT_SPEC_DIR, specFileName(test.id));
   const stored = storedRecording(o.cwd, test);
   let evidence = new StepEvidence(masker, now);
+  const launch = async () => {
+    const d = await o.launch(o.baseUrl);
+    d.observe?.(evidence);
+    return d;
+  };
   let driver: Driver | undefined;
   let out: Omit<Attempt, 'evidence' | 'noModel'> = { status: 'error', heals: [] };
   try {
-    driver = await o.launch(o.baseUrl);
+    const data = dataConfig(o.cwd, test);
+    const values = resolveTestData(test, data, o.env);
+    const secrets = new Set(Object.keys(values).filter((ref) => rules.keys.includes((ref.split('.')[1] as string).toLowerCase())));
+    masker.add([...secrets].map((ref) => values[ref] as string));
+    const email = async (a: EmailLinkAction, page: Driver) => {
+      const inbox = o.inbox ?? inboxFromConfig(loadConfig(o.cwd).inbox);
+      if (!inbox) throw new Error(`This step reads email. Add "inbox" to ${CONFIG_FILE} or set ${INBOX_ENV}.`);
+      const to = resolveRecipient(a.to, data, o.env, values).address;
+      await openLatestEmailLink(inbox, { to, linkMatch: linkPattern(a.link), wait: o.inboxWait }, async (link) => {
+        masker.add(linkSecrets(link));
+        await page.perform({ action: 'goto', path: link });
+      });
+    };
+    const render = {
+      spec: (rec: Recording) => compileTestSpec(test, rec, { data, env: o.env }),
+      line: (a: Parameters<typeof dataActionCode>[0]) => dataActionCode(a, values),
+    };
+    // A function: the observer must be the evidence of the attempt in progress.
+    const hooks = (page: Driver) => ({ mask, observer: evidence, data: values, email: (a: EmailLinkAction) => email(a, page) });
+    driver = await launch();
     let replayed = false;
     if (stored && canReplay(driver)) {
-      const r = await replayRecording(stored, driver, { model: healModel, specPath, mask, observer: evidence });
+      const r = await replayRecording(stored, driver, { ...hooks(driver), model: healModel, specPath, render });
       if (r.status === 'passed') {
         out = { status: 'passed', recording: r.recording, heals: r.heals };
         replayed = true;
@@ -241,12 +294,12 @@ async function runOne(
         // The recording no longer fits the app and could not be healed. Drive it with the model from a fresh page.
         await driver.close();
         driver = undefined;
-        driver = await o.launch(o.baseUrl);
         evidence = new StepEvidence(masker, now);
+        driver = await launch();
       }
     }
     if (!replayed) {
-      const r = await runTest(test, driver, model, { mask, observer: evidence });
+      const r = await runTest(test, driver, model, { ...hooks(driver), secrets });
       out = { status: r.status, recording: r.recording, heals: [], ...(r.message ? { message: r.message } : {}) };
     }
   } catch (e) {
@@ -254,11 +307,25 @@ async function runOne(
   } finally {
     await driver?.close();
   }
-  if (out.message) evidence.fail(out.message);
+  // A failure reason can quote the page, so it is masked like everything else the run writes or prints.
+  if (out.message) {
+    out.message = mask(out.message);
+    evidence.fail(out.message);
+  }
   const dir = evidenceDir(o.cwd, runId, test.id);
   const recording = out.recording ?? { test_id: test.id, source: test.source, title: test.title, steps: [] };
   const index = evidence.write(dir, runId, recording);
   return { ...out, noModel: model.misses === 0 && healModel.misses === 0, evidence: index };
+}
+
+/** The values inside an emailed link that act as credentials, so they are scrubbed from what the run writes. */
+function linkSecrets(link: string): string[] {
+  try {
+    const url = new URL(link);
+    return [link, ...[...url.searchParams.values()].filter((v) => v.length >= 8), ...url.pathname.split('/').filter((p) => p.length >= 16)];
+  } catch {
+    return [link];
+  }
 }
 
 /** The stored recording, when it was made from this version of the test. */
@@ -271,9 +338,14 @@ function storedRecording(cwd: string, test: TestV1): Recording | undefined {
   } catch {
     return undefined;
   }
-  const want = [...test.steps.map((s) => s.text), ...test.expectations];
-  const have = rec.steps.map((s) => s.text);
-  return want.length === have.length && want.every((t, i) => t === have[i]) ? rec : undefined;
+  const want = [...test.steps, ...test.expectations.map((text) => ({ text, data_ref: undefined }))];
+  const same = want.every((w, i) => {
+    const have = rec.steps[i];
+    if (!have || have.text !== w.text || have.data_ref !== w.data_ref) return false;
+    // A recording made before email steps were run as such has clicks where the inbox read belongs.
+    return !(have.kind === 'step' && parseEmailLinkStep(have.text)) || have.actions.some((a) => a.action === 'email_link');
+  });
+  return same && want.length === rec.steps.length ? rec : undefined;
 }
 
 function headCommit(cwd: string): string {
@@ -282,13 +354,4 @@ function headCommit(cwd: string): string {
   } catch {
     return '0000000';
   }
-}
-
-/** Compiles stored recordings for these tests. Throws when a test has no passing recording. */
-export function compileTests(tests: TestV1[], cwd: string, outDir: string): string[] {
-  return tests.map((t) => {
-    const p = recordingPath(cwd, t.id);
-    if (!existsSync(p)) throw new Error(`No passing run recorded for ${t.id}. Run it first: kaas-qa run ${t.source} --url <base>`);
-    return writeSpec(cwd, outDir, JSON.parse(readFileSync(p, 'utf8')) as Recording);
-  });
 }
