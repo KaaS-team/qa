@@ -1,6 +1,6 @@
 // WQ4 schedules runner: stored schedules fire on their cron, driven by a fake clock.
 import assert from 'node:assert/strict';
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
@@ -9,7 +9,8 @@ import { runTest } from '../src/runner/agent.ts';
 import { parseQaMarkdown } from '../src/runner/markdown.ts';
 import { STATE_DIR } from '../src/runner/run.ts';
 import type { SnapshotElement } from '../src/runner/types.ts';
-import { dueSchedules, loadState, pickTests, runnerFire, schedulesPath, statePath, tick, watch, type Clock, type Schedule } from '../src/schedule/index.ts';
+import { dueSchedules, loadState, pickTests, runnerFire, schedulesPath, statePath, tick, trackerAlert, watch, type Clock, type Schedule } from '../src/schedule/index.ts';
+import { alertsDir } from '../src/tracker/index.ts';
 import schedule from '../src/cli/commands/schedule.ts';
 import { RecordedModelClient } from './fakes/recorded-model.ts';
 import { FakeDriver } from '../tests/fixtures/fake-driver.ts';
@@ -156,4 +157,65 @@ test('schedule: the command lists schedules and rejects unknown subcommands', as
   assert.equal(await schedule.run(ctx([])), 2);
   assert.match(err.at(-1) ?? '', /usage: kaas-qa schedule tick/);
   assert.equal(existsSync(statePath(dir)), false);
+});
+
+test('schedule: a monitor plans one tracker issue on its first failure, a dry run by default', async () => {
+  const mon = sched('checkout', '* * * * *', { kind: 'monitor', name: 'Checkout', target_url: 'https://user:pw@shop.acme.dev/?k=secret' });
+  const dir = project([mon, sched('nightly', '* * * * *')]);
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = (() => assert.fail('the dry run made a network call')) as typeof fetch;
+  const results = ['failed', 'failed', 'passed', 'failed'] as const;
+  const lines: (string | undefined)[] = [];
+  try {
+    for (const [i, status] of results.entries()) {
+      const at = new Date(Date.parse('2026-12-03T10:00:00Z') + i * 60_000);
+      const out = await tick({ root: dir, now: at, fire: async (s) => fakeRun(s, at, status), alert: trackerAlert(dir) });
+      lines.push(out.find((f) => f.schedule === 'checkout')?.alert);
+      // A plain schedule never alerts, failed or not.
+      assert.equal(out.find((f) => f.schedule === 'nightly')?.alert, undefined);
+    }
+  } finally {
+    globalThis.fetch = realFetch;
+  }
+  // First failure alerts, the second in the streak does not, a pass resets, the next failure alerts again.
+  assert.match(lines[0] ?? '', /^dry run: would file "Monitor Checkout failed: t", planned issue in \.kaas-qa\/alerts\/checkout-run-checkout-/);
+  assert.equal(lines[1], undefined);
+  assert.equal(lines[2], undefined);
+  assert.match(lines[3] ?? '', /^dry run: would file/);
+  const files = readdirSync(alertsDir(dir));
+  assert.equal(files.length, 2);
+  const planned = JSON.parse(readFileSync(join(alertsDir(dir), files[0]!), 'utf8'));
+  assert.equal(planned.dry_run, true);
+  assert.match(planned.issue.body, /kaas-fingerprint: [0-9a-f]{16}/);
+  assert.doesNotMatch(JSON.stringify(planned), /secret|user:pw/);
+  assert.deepEqual(loadState(dir).failing, { checkout: 'run-checkout-2026-12-03T10:03:00.000Z' });
+});
+
+test('schedule: a monitor whose alert fails tries again on the next failed run', async () => {
+  const dir = project([sched('checkout', '* * * * *', { kind: 'monitor' })]);
+  const fire = async (s: Schedule) => fakeRun(s, new Date(), 'failed');
+  let calls = 0;
+  const alert = async () => {
+    calls++;
+    if (calls === 1) throw new Error('request failed with status 503');
+    return 'filed PAY-1';
+  };
+  let out = await tick({ root: dir, now: new Date('2026-12-03T10:00:00Z'), fire, alert });
+  assert.equal(out[0]?.alert, 'alert not raised: request failed with status 503');
+  out = await tick({ root: dir, now: new Date('2026-12-03T10:01:00Z'), fire, alert });
+  assert.equal(out[0]?.alert, 'filed PAY-1');
+  out = await tick({ root: dir, now: new Date('2026-12-03T10:02:00Z'), fire, alert });
+  assert.equal(out[0]?.alert, undefined);
+  assert.equal(calls, 2);
+});
+
+test('schedule: --file-issues files through the tracker in the config, and is refused on list', async () => {
+  const dir = project([]);
+  const err: string[] = [];
+  const ctx = (argv: string[]) => ({ argv, cwd: dir, out: () => {}, err: (l: string) => err.push(l) });
+  assert.equal(await schedule.run(ctx(['list', '--file-issues'])), 2);
+  assert.equal(await schedule.run(ctx(['tick', '--file-issues'])), 0, err.join('\n'));
+  const mon = sched('checkout', '* * * * *', { kind: 'monitor' });
+  const run = fakeRun(mon, new Date('2026-12-03T10:00:00Z'), 'failed');
+  await assert.rejects(trackerAlert(dir, { file: true })(mon, run), /set tracker in kaas-qa.config.json/);
 });
