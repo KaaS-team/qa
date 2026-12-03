@@ -11,9 +11,9 @@ docker build -t registry.example.com/kaas-qa:latest .
 docker run --rm -p 4410:4410 -v "$PWD:/workspace" registry.example.com/kaas-qa:latest
 ```
 
-The default command serves the dashboard for `/workspace` on port 4410, bound to `0.0.0.0` inside the container. The healthcheck requests `http://127.0.0.1:4410/` every 30 seconds. Run another command by naming it, for example `docker run ... kaas-qa runner --job job.json --results-url https://results.example.com/jobs`.
+The default command serves the dashboard for `/workspace` on port 4410, bound to `0.0.0.0` inside the container. The healthcheck requests `http://127.0.0.1:4410/` every 30 seconds. The entrypoint is `kaas-qa`, so run another command by naming it after the image, for example `docker run ... registry.example.com/kaas-qa:latest runner --job job.json --results-url https://results.example.com/jobs`.
 
-The image sets no model credential. Mount your credential as a file and name it in `kaas-qa.config.json` with `apiKeyFile`, as described in the model config.
+The image sets no model credential. Mount your credential as a file and name it with `apiKeyFile` in `kaas-qa.config.json`. kaas-qa reads that file from its working folder, `/workspace` in the image, and resolves a relative `apiKeyFile` against it.
 
 ## The Helm chart
 
@@ -39,7 +39,9 @@ The chart never creates a Secret and never holds a credential value. Create the 
 kubectl create secret generic kaas-model-credentials --from-file=api-key=./key.txt
 ```
 
-`credentials.existingSecret` is the Secret's name and `credentials.key` is the key inside it. The chart mounts it read-only at `/etc/kaas-qa/credentials/api-key`, which is the `apiKeyFile` path in the default config. To use another provider, change `config.model`.
+`credentials.existingSecret` is the Secret's name and `credentials.key` is the key inside it. The chart mounts it read-only at `/etc/kaas-qa/credentials/api-key`, which is the `apiKeyFile` path in the default config.
+
+The chart mounts the ConfigMap at `/etc/kaas-qa/kaas-qa.config.json`, but kaas-qa reads `kaas-qa.config.json` only from its working folder, `/workspace`. The mounted file is not read yet, so changing `config` in the values has no effect on its own. Until that changes, put `kaas-qa.config.json` in the workspace volume, with `model` set to the provider you want and `apiKeyFile` set to `/etc/kaas-qa/credentials/api-key`. Without it, the runner uses the default `claude -p` client, which the image does not include.
 
 ### Private runners
 
@@ -59,7 +61,7 @@ helm upgrade --install qa deploy/helm/kaas-qa \
 
 `workspace.existingClaim` names a PersistentVolumeClaim for `/workspace`. Without it the chart uses an `emptyDir`, so run history is lost when the pod restarts. Pods run as user 1000 with `runAsNonRoot`, no privilege escalation and all capabilities dropped.
 
-The dashboard has no login. Keep the Service as `ClusterIP` and put your own authenticating ingress in front of it.
+Without enterprise controls the dashboard has no login. Keep the Service as `ClusterIP` and put your own authenticating ingress in front of it, or turn on sign-in with `.kaas-qa/ee/config.json` in the workspace (see `docs/ee/README.md`).
 
 ## Checks
 

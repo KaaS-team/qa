@@ -60,13 +60,13 @@ Run it against your app and compile the passing run to a Playwright spec:
 kaas-qa run qa --url http://localhost:3000 --compile
 ```
 
-`run` finds every `*.qa.md` under the paths you give, prints one line per case and exits non-zero when any case fails. With `--compile` (or `--out <dir>`) it writes specs, by default to `qa/specs`. To compile later from recorded runs:
+`run` finds every `*.qa.md` under the paths you give, prints one line per case and exits non-zero when any case fails. A failed case is retried once. A case that fails and then passes on retry counts as a flip, and after three flips it is quarantined as flaky: it still runs, but its failure no longer fails the run until it passes on the first try ten runs in a row. With `--compile` (or `--out <dir>`) it writes specs, by default to `qa/specs`. To compile later from recorded runs:
 
 ```
 kaas-qa compile qa
 ```
 
-A step can use test data as `{{data.set.key}}`, read from the nearest `data.json` above the test (else `qa/data.json`). `--env <name>` applies that environment's overrides. A step written as `Open the latest email to <who> and click the <word> link` makes no model call: it reads the `inbox` in `kaas-qa.config.json`, or the Mailpit at `KAAS_QA_MAILPIT_URL`. Compiled specs read Mailpit only. An HTTP inbox may name an access key in `header_ref`: the variable must start with `KAAS_QA_INBOX_`, and the key is sent only when the inbox URL is on the origin in `KAAS_QA_INBOX_ORIGIN`, which whoever runs the tests sets outside the repo. A run types a secret data value (a key the redact rules name, such as `password`) only with a fill, in a step that names it, on a page of the `--url` origin, and only into a password input or an input whose `autocomplete` is `current-password`, `new-password` or `one-time-code`. A secret meant for any other field, such as a token in a plain text box, fails the step. Compiled specs do not check this yet.
+A step can use test data as `{{data.set.key}}`, read from the nearest `data.json` above the test (else `qa/data.json`). `--env <name>` applies that environment's overrides. A step written as `Open the latest email to <who> and click the <word> link` makes no model call: it reads the `inbox` in `kaas-qa.config.json`, or the Mailpit at `KAAS_QA_MAILPIT_URL`. Compiled specs read Mailpit only. An HTTP inbox may name an access key in `header_ref`: the variable must start with `KAAS_QA_INBOX_`, and the key is sent only when the inbox URL is on the origin in `KAAS_QA_INBOX_ORIGIN`, which whoever runs the tests sets outside the repo. A run types a secret data value (a key the redact rules name, such as `password`) only with a fill, in a step that names it, on a page of the `--url` origin, and only into a password input or an input whose `autocomplete` is `current-password`, `new-password` or `one-time-code`. A secret meant for any other field, such as a token in a plain text box, fails the step. Compiled specs hold a secret to the same limits: they type it only on a page of the Playwright `baseURL` origin, and only into a password or one-time-code input.
 
 By default the runner drives the model through `claude -p` under your local Claude Code login. To use your own credentials instead, name them in `kaas-qa.config.json` under `model`, with the key in a file referenced by `apiKeyFile`. See `docs/self-host.md`.
 
@@ -108,7 +108,7 @@ kaas-qa mcp configure --client claude-code
 
 This writes `.mcp.json` in the current folder. `--client` also takes `codex` and `cursor`. The written config starts the server with `npx kaas-qa mcp`, which needs the released package. To run from source instead, point your client at `node <path to qa>/src/cli/bin.ts mcp` instead.
 
-To serve directly, use `kaas-qa mcp` for stdio, or `kaas-qa mcp --http <port>` for HTTP with OAuth. `--scope read` exposes only the read tools.
+To serve directly, use `kaas-qa mcp` for stdio, or `kaas-qa mcp --http <port>` for HTTP with OAuth. Over stdio, `--scope read` exposes only the read tools. Over HTTP, `--scope` is ignored: each connection gets the scopes its OAuth token grants, or, with enterprise controls on, the tools its role allows.
 
 | Area | Tools |
 | --- | --- |
