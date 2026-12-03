@@ -1,8 +1,10 @@
 /// <reference lib="dom" />
 /** Playwright driver: accessibility-style snapshots with element refs, and stable locators for specs. */
 import type { Page } from '@playwright/test';
+import { SECRET_AUTOCOMPLETE } from '../auth-data/index.ts';
+import { attachPage, type PageLike as EvidencePage, type PageSink } from '../evidence/index.ts';
 import { maskScreenshotOptions, type PageLike, type RedactRules } from '../redact/index.ts';
-import { LocatorError, type Action, type Capture, type Driver, type Locator, type RecordedAction, type Snapshot } from './types.ts';
+import { LocatorError, type Action, type Capture, type Driver, type Locator, type PageAction, type Snapshot } from './types.ts';
 
 const REF_ATTR = 'data-kaas-ref';
 
@@ -74,6 +76,15 @@ const collect = (attr: string) => {
 
 const CONTENT_ROLES = new Set(['button', 'link', 'heading', 'checkbox', 'radio', 'option', 'tab', 'menuitem', 'cell']);
 
+/** Runs in the page: a password input, or an input whose autocomplete says it takes a password or a one-time code. */
+const takesSecret = (node: Node, autocomplete: readonly string[]): boolean => {
+  const el = node as HTMLInputElement;
+  if (el.tagName !== 'INPUT') return false;
+  if (el.getAttribute('type')?.toLowerCase() === 'password') return true;
+  const hints = (el.getAttribute('autocomplete') ?? '').toLowerCase().split(/\s+/);
+  return hints.some((h) => autocomplete.includes(h));
+};
+
 export class PlaywrightDriver implements Driver {
   private readonly page: Page;
   private readonly close_: () => Promise<void>;
@@ -136,7 +147,11 @@ export class PlaywrightDriver implements Driver {
     throw new Error(`Element ${ref} has no unique accessible name, label or test id.`);
   }
 
-  async perform(a: Exclude<Action, { action: 'done' }>): Promise<RecordedAction> {
+  observe(sink: PageSink): void {
+    attachPage(this.page as unknown as EvidencePage, sink);
+  }
+
+  async perform(a: Exclude<Action, { action: 'done' }>, secretOrigin?: string): Promise<PageAction> {
     try {
       if (a.action === 'goto' || a.action === 'expect_url') {
         await this.act(a);
@@ -144,15 +159,15 @@ export class PlaywrightDriver implements Driver {
       }
       const locator = await this.stable(a.ref);
       const { ref: _ref, ...rest } = a;
-      const recorded = { ...rest, locator } as RecordedAction;
-      await this.act(recorded);
+      const recorded = { ...rest, locator } as PageAction;
+      await this.act(recorded, secretOrigin);
       return recorded;
     } catch (e) {
       throw shortError(e, a.action);
     }
   }
 
-  async replay(a: RecordedAction): Promise<void> {
+  async replay(a: PageAction, secretOrigin?: string): Promise<void> {
     if ('locator' in a) {
       const el = this.toPw(a.locator);
       await el.first().waitFor({ state: 'attached', timeout: 5000 }).catch(() => undefined);
@@ -160,13 +175,28 @@ export class PlaywrightDriver implements Driver {
       if (n !== 1) throw new LocatorError(n === 0 ? 'The recorded locator matches nothing on the page.' : `The recorded locator matches ${n} elements.`);
     }
     try {
-      await this.act(a);
+      await this.act(a, secretOrigin);
     } catch (e) {
       throw shortError(e, a.action);
     }
   }
 
-  private async act(a: RecordedAction): Promise<void> {
+  /**
+   * The field to type into. For a secret it is a handle to the element, taken first and then checked: a handle dies
+   * with its page, so a navigation after the check cannot move the value to another one. The page must be on the
+   * app's origin, and the field must be one that takes a secret, never an ordinary box such as a comment.
+   */
+  private async field(l: Locator, timeout: number, secretOrigin?: string) {
+    const found = this.toPw(l);
+    if (secretOrigin === undefined) return found;
+    const element = await found.elementHandle({ timeout });
+    const frame = await element?.ownerFrame();
+    if (!element || !frame || new URL(frame.url()).origin !== secretOrigin) throw new Error('A secret is only typed on a page of the app under test.');
+    if (!(await element.evaluate(takesSecret, SECRET_AUTOCOMPLETE))) throw new Error('A secret is only typed into a password or one-time-code field.');
+    return element;
+  }
+
+  private async act(a: PageAction, secretOrigin?: string): Promise<void> {
     const timeout = 5000;
     if (a.action === 'goto') {
       await this.page.goto(a.path);
@@ -181,8 +211,8 @@ export class PlaywrightDriver implements Driver {
       case 'click': await el.click({ timeout }); return;
       case 'check': await el.check({ timeout }); return;
       case 'uncheck': await el.uncheck({ timeout }); return;
-      case 'fill': await el.fill(a.value, { timeout }); return;
-      case 'select': await el.selectOption(a.value, { timeout }); return;
+      case 'fill': await (await this.field(a.locator, timeout, secretOrigin)).fill(a.value, { timeout }); return;
+      case 'select': await (await this.field(a.locator, timeout, secretOrigin)).selectOption(a.value, { timeout }); return;
       case 'press': await el.press(a.key, { timeout }); return;
       case 'expect_visible': await el.waitFor({ state: 'visible', timeout }); return;
       case 'expect_text': {

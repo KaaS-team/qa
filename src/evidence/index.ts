@@ -16,12 +16,35 @@ export interface RecorderOptions {
   now?: () => Date;
 }
 
+export interface RequestLike {
+  method(): string;
+  url(): string;
+  response(): Promise<{ status(): number } | null>;
+}
+
 export interface PageLike {
   on(event: 'console', fn: (msg: { type(): string; text(): string }) => void): unknown;
-  on(
-    event: 'requestfinished',
-    fn: (req: { method(): string; url(): string; response(): Promise<{ status(): number } | null> }) => void,
-  ): unknown;
+  on(event: 'requestfinished' | 'requestfailed', fn: (req: RequestLike) => void): unknown;
+}
+
+/** Where the console messages and requests of a page go. */
+export interface PageSink {
+  console(level: string, text: string): void;
+  network(method: string, url: string, status?: number, durationMs?: number): void;
+}
+
+/** Hooks console and network events of a Playwright page into a sink. A request that got no response has no status. */
+export function attachPage(page: PageLike, sink: PageSink): void {
+  page.on('console', (msg) => sink.console(msg.type() === 'warning' ? 'warn' : msg.type(), msg.text()));
+  // A failed request can still have a response: Chromium reports an unread 404 body as failed.
+  const request = (req: RequestLike) => {
+    void req.response().then(
+      (res) => sink.network(req.method(), req.url(), res?.status()),
+      () => sink.network(req.method(), req.url()),
+    );
+  };
+  page.on('requestfinished', request);
+  page.on('requestfailed', request);
 }
 
 const LEVELS: ReadonlySet<string> = new Set(['log', 'info', 'warn', 'error', 'debug']);
@@ -60,10 +83,7 @@ export class EvidenceRecorder {
 
   /** Hooks console and network events of a Playwright page into the current step. */
   attach(page: PageLike): void {
-    page.on('console', (msg) => this.console(msg.type(), msg.text()));
-    page.on('requestfinished', (req) => {
-      void req.response().then((res) => this.network(req.method(), req.url(), res?.status()));
-    });
+    attachPage(page, this);
   }
 
   console(level: string, text: string): void {

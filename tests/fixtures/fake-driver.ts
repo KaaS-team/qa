@@ -1,5 +1,5 @@
 /** An in-memory Driver over a fixed list of elements, so the gate needs no browser. */
-import type { Action, Driver, RecordedAction, Snapshot, SnapshotElement } from '../../src/runner/types.ts';
+import type { Action, Driver, PageAction, Snapshot, SnapshotElement } from '../../src/runner/types.ts';
 
 export class FakeDriver implements Driver {
   readonly performed: Action[] = [];
@@ -16,7 +16,7 @@ export class FakeDriver implements Driver {
     return { url: 'http://fake.test/', title: 'Fake', elements: this.elements };
   }
 
-  async perform(a: Exclude<Action, { action: 'done' }>): Promise<RecordedAction> {
+  async perform(a: Exclude<Action, { action: 'done' }>): Promise<PageAction> {
     if (this.failOn.has(a.action)) throw new Error(`The action timed out on ${a.action}.`);
     this.performed.push(a);
     if (a.action === 'goto') return { action: 'goto', path: a.path };

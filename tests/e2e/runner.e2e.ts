@@ -3,9 +3,13 @@
 import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { createServer } from 'node:http';
+import type { AddressInfo } from 'node:net';
 import { join } from 'node:path';
 import { after, test } from 'node:test';
+import { compileTestSpec } from '../../src/compile/index.ts';
+import { parseQaMarkdown } from '../../src/runner/markdown.ts';
 import { launchDriver } from '../../src/runner/playwright-driver.ts';
 import { findTests, runTests } from '../../src/runner/run.ts';
 import { RecordedModelClient } from '../../test/fakes/recorded-model.ts';
@@ -49,6 +53,43 @@ test('a .qa.md runs on the fixture app, compiles, and the spec passes under play
       env: { ...process.env, BASE_URL: url },
     });
     assert.match(r.stdout, /1 passed/);
+  } finally {
+    server.close();
+  }
+});
+
+test('a compiled spec types a secret into a password field and refuses an ordinary one, in a real browser', async () => {
+  const server = createServer((req, res) => {
+    const type = req.url === '/post' ? 'text' : 'password';
+    res.writeHead(200, { 'content-type': 'text/html' }).end(`<label>Password <input type="${type}"></label>`);
+  });
+  await new Promise<void>((r) => server.listen(0, '127.0.0.1', r));
+  const url = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+  const dir = mkdtempSync(join(work, 'secret-'));
+  try {
+    const parsed = parseQaMarkdown('# Sign in\n\n## Steps\n\n1. Enter the password (data: owner.password)\n\n## Expectations\n\n- Done\n', 'qa/signin.qa.md');
+    const spec = (path: string) =>
+      compileTestSpec(
+        parsed,
+        {
+          test_id: parsed.id,
+          source: parsed.source,
+          title: path,
+          steps: [{ text: 'Enter the password', data_ref: 'owner.password', kind: 'step', actions: [{ action: 'goto', path }, { action: 'fill', locator: { kind: 'label', text: 'Password' }, value: '{{data.owner.password}}' }] }],
+        },
+        { data: { sets: { owner: { password: 'correct-horse-1' } } } },
+      );
+    mkdirSync(join(dir, 'specs'));
+    writeFileSync(join(dir, 'specs', 'takes.spec.ts'), spec('/login'));
+    writeFileSync(join(dir, 'specs', 'refuses.spec.ts'), spec('/post'));
+    writeFileSync(
+      join(dir, 'playwright.config.ts'),
+      "import { defineConfig } from '@playwright/test';\nexport default defineConfig({ testDir: 'specs', use: { baseURL: process.env.BASE_URL, launchOptions: { executablePath: process.env.KAAS_QA_CHROMIUM } } });\n",
+    );
+    const playwright = (file: string) =>
+      run('npx', ['playwright', 'test', file, '--config', join(dir, 'playwright.config.ts'), '--trace', 'off'], { cwd: root, env: { ...process.env, BASE_URL: url } });
+    assert.match((await playwright('takes')).stdout, /1 passed/);
+    await assert.rejects(playwright('refuses'), (e: { stdout: string }) => /only typed into a password or one-time-code field/.test(e.stdout));
   } finally {
     server.close();
   }

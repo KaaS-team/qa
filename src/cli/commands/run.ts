@@ -8,7 +8,7 @@ import { defineCommand } from '../types.ts';
 const runnerRun = () => import('../../runner/run.ts');
 const playwrightDriver = () => import('../../runner/playwright-driver.ts');
 
-const USAGE = `usage: kaas-qa run <file|dir>... --url <base> [--cache ${CACHE_MODES.join('|')}] [--compile] [--out <dir>]`;
+const USAGE = `usage: kaas-qa run <file|dir>... --url <base> [--cache ${CACHE_MODES.join('|')}] [--compile] [--out <dir>] [--env <name>]`;
 
 export interface RunArgs {
   paths: string[];
@@ -17,6 +17,8 @@ export interface RunArgs {
   cacheMode?: CacheMode;
   /** Where to write compiled specs, when asked. */
   compileTo?: string;
+  /** Environment whose test data overrides apply. */
+  env?: string;
 }
 
 /** Parses `run` arguments, or returns the usage error to print. */
@@ -26,15 +28,15 @@ export function parseRunArgs(argv: string[]): RunArgs | { error: string } {
     args = parseArgs({
       args: argv,
       allowPositionals: true,
-      options: { url: { type: 'string' }, cache: { type: 'string' }, compile: { type: 'boolean' }, out: { type: 'string' } },
+      options: { url: { type: 'string' }, cache: { type: 'string' }, compile: { type: 'boolean' }, out: { type: 'string' }, env: { type: 'string' } },
     });
   } catch (e) {
     return { error: `${(e as Error).message}\n${USAGE}` };
   }
-  const { url, cache, compile, out } = args.values;
+  const { url, cache, compile, out, env } = args.values;
   if (!url || !/^https?:\/\//.test(url) || args.positionals.length === 0) return { error: USAGE };
   if (cache !== undefined && !isCacheMode(cache)) return { error: `--cache must be one of ${CACHE_MODES.join(', ')}.\n${USAGE}` };
-  return { paths: args.positionals, url, ...(cache ? { cacheMode: cache } : {}), ...(compile || out ? { compileTo: out ?? '' } : {}) };
+  return { paths: args.positionals, url, ...(cache ? { cacheMode: cache } : {}), ...(compile || out ? { compileTo: out ?? '' } : {}), ...(env ? { env } : {}) };
 }
 
 export default defineCommand({
@@ -58,6 +60,7 @@ export default defineCommand({
         launch: launchDriver,
         ...(a.cacheMode ? { cacheMode: a.cacheMode } : {}),
         ...(a.compileTo !== undefined ? { compileTo: a.compileTo || DEFAULT_SPEC_DIR } : {}),
+        ...(a.env ? { env: a.env } : {}),
       });
       for (const c of result.run.cases) ctx.out(`${c.status.padEnd(7)} ${c.test_id}`);
       for (const m of result.messages) ctx.err(m);

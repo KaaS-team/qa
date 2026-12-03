@@ -1,6 +1,9 @@
 /** MCP tool pr: the agent-facing twin of `kaas-qa pr`. Owned by Q9 with Q5. */
+import { join } from 'node:path';
 import { runPr } from '../../pr/index.ts';
-import { defineTool } from '../types.ts';
+import { STATE_DIR } from '../../runner/run.ts';
+import { defineTool, str } from '../types.ts';
+import { gitRef, safeId, workspace } from '../workspace.ts';
 
 export default defineTool({
   name: 'pr',
@@ -13,20 +16,21 @@ export default defineTool({
       url: { type: 'string' },
       repo: { type: 'string' },
       number: { type: 'integer' },
-      run: { type: 'string' },
+      run: { type: 'string', description: 'Run id. Defaults to the newest run.' },
     },
     required: ['base', 'url', 'repo', 'number'],
     additionalProperties: false,
   },
   async handler(input) {
+    const run = typeof input['run'] === 'string' && input['run'] ? safeId(input['run'], 'run id') : undefined;
     const r = await runPr({
-      cwd: process.cwd(),
-      base: String(input['base']),
-      head: String(input['head'] ?? 'HEAD'),
-      url: String(input['url']),
-      repo: String(input['repo']),
+      cwd: workspace(),
+      base: gitRef(input, 'base', true) as string,
+      head: gitRef(input, 'head', false) ?? 'HEAD',
+      url: str(input, 'url'),
+      repo: str(input, 'repo'),
       number: Number(input['number']),
-      runPath: input['run'] ? String(input['run']) : undefined,
+      runPath: run ? join(STATE_DIR, 'runs', `${run}.json`) : undefined,
     });
     return r.verdict;
   },

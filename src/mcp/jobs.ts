@@ -1,10 +1,9 @@
 /** Runs started over MCP: one background job per run, tracked so it can be read and cancelled. */
-import { existsSync, rmSync } from 'node:fs';
-import { join } from 'node:path';
+import { existsSync } from 'node:fs';
 import type { RunV1, TestV1 } from '../contracts/index.ts';
 import type { ModelClient } from '../runner/model.ts';
 import type { CacheMode } from '../replay/index.ts';
-import { findTests, loadConfig, modelFromConfig, runTests, STATE_DIR } from '../runner/run.ts';
+import { findTests, loadConfig, modelFromConfig, runTests } from '../runner/run.ts';
 import type { Driver } from '../runner/types.ts';
 import { ToolInputError } from './types.ts';
 import { getRun, nextId, readCollection, readRunMessages, runMessagesPath, saveRun, workspace, writeCollection, writeJson } from './workspace.ts';
@@ -95,23 +94,18 @@ async function execute(run: RunV1, tests: TestV1[]): Promise<void> {
       }
       run.cases[i]!.status = 'running';
       saveRun(run);
-      let status: RunV1['cases'][number]['status'] = 'error';
-      let duration = 0;
-      let hit = false;
+      let result: RunV1['cases'][number] = { test_id: test.id, status: 'error', duration_ms: 0, cache_hit: false };
       try {
-        const out = await runTests([test], { cwd, baseUrl: run.target_url, model: d.model(), launch: d.launch, cacheMode: run.cache_mode });
-        // runTests writes its own record under its own id; ours is the one MCP clients read.
-        rmSync(join(cwd, STATE_DIR, 'runs', `${out.run.id}.json`), { force: true });
-        const c = out.run.cases[0];
-        status = c?.status ?? 'error';
-        duration = c?.duration_ms ?? 0;
-        hit = c?.cache_hit ?? false;
+        // With `runId` set, runTests keeps evidence under our id and writes no run record of its own.
+        const out = await runTests([test], { cwd, baseUrl: run.target_url, model: d.model(), launch: d.launch, cacheMode: run.cache_mode, runId: run.id });
+        result = out.run.cases[0] ?? result;
         run.commit = out.run.commit;
+        run.cache_mode = out.run.cache_mode;
         if (out.messages[0]) messages[test.id] = out.messages[0];
       } catch (e) {
         messages[test.id] = (e as Error).message;
       }
-      Object.assign(run.cases[i]!, { status, duration_ms: duration, cache_hit: hit });
+      run.cases[i] = result;
       saveRun(run);
     }
   } finally {

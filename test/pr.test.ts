@@ -7,6 +7,10 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import prCommand from '../src/cli/commands/pr.ts';
+import { init } from '../src/cli/ops/init.ts';
+import evidenceGet from '../src/mcp/tools/evidence-get.ts';
+import prTool from '../src/mcp/tools/pr.ts';
+import { setWorkspace } from '../src/mcp/workspace.ts';
 import { validate, type EvidenceV1, type KnowledgeV1, type RunV1, type TestV1 } from '../src/contracts/index.ts';
 import { buildVerdict, classifyDiff, mapDiffToFlows, postGithubCheck, postGitlabStatus } from '../src/pr/index.ts';
 
@@ -135,4 +139,58 @@ test('kaas-qa pr reads a real git diff and writes verdict.v1', async () => {
   assert.equal(v.for_agent.failing_step, 'Pay with the test card');
 
   assert.equal(await prCommand.run({ argv: base.slice(0, 2), cwd: dir, out: () => {}, err: (l) => lines.push(l) }), 1);
+});
+
+test('pr, from the shell or over MCP, reads what init and run write, with no path flags', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'kaas-pr-defaults-'));
+  const git = (...a: string[]) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', ...a], { cwd: dir, encoding: 'utf8' });
+  const put = (p: string, c: string) => {
+    mkdirSync(join(dir, p, '..'), { recursive: true });
+    writeFileSync(join(dir, p), c);
+  };
+  git('init', '-q', '-b', 'main');
+  init({ cwd: dir, packs: [] });
+  git('add', 'qa', 'kaas-qa.config.json'); git('commit', '-q', '-m', 'base');
+  git('checkout', '-q', '-b', 'feat');
+  put('src/home/hero.ts', 'x');
+  git('add', 'src'); git('commit', '-q', '-m', 'change');
+  const ref = '.kaas-qa/evidence/run-0001/home-loads/index.json';
+  const record = (id: string, at: string, status: 'passed' | 'failed') => JSON.stringify({
+    schema: 'run.v1', id, trigger: 'manual', target_url: 'https://preview.example', commit: 'a1b2c3d', cache_mode: 'live', started_at: at,
+    cases: [{ test_id: 'home-loads', status, duration_ms: 1, cache_hit: false, ...(status === 'failed' ? { evidence_ref: ref } : {}) }],
+  });
+  // The id that sorts last is the older run: newest means started last.
+  put('.kaas-qa/runs/run-9999.json', record('run-9999', '2026-11-01T00:00:00Z', 'passed'));
+  put('.kaas-qa/runs/run-0001.json', record('run-0001', '2026-12-01T00:00:00Z', 'failed'));
+  put(ref, JSON.stringify({
+    schema: 'evidence.v1', run_id: 'run-0001', test_id: 'home-loads',
+    steps: [{ index: 0, text: 'Open the home page', started_at: '2026-12-01T00:00:00Z', duration_ms: 1, console: [], network: [{ method: 'GET', url: 'https://preview.example/api/home', redacted: true }] }],
+  }));
+
+  const flags = { base: 'main', head: 'feat', url: 'https://preview.example', repo: 'acme/shop' };
+  const lines: string[] = [];
+  const code = await prCommand.run({
+    argv: [...Object.entries(flags).flatMap(([k, v]) => [`--${k}`, v]), '--number', '7'],
+    cwd: dir, out: (l) => lines.push(l), err: (l) => lines.push(l),
+  });
+  assert.equal(code, 1, lines.join('\n'));
+  const fromShell = JSON.parse(readFileSync(join(dir, '.kaas/verdict.json'), 'utf8'));
+  assert.equal(fromShell.verdict, 'fail');
+  assert.deepEqual(fromShell.evidence_refs, [ref]);
+  assert.equal(fromShell.for_agent.failing_step, 'Open the home page');
+  assert.match(fromShell.for_agent.actual, /\/api\/home got no response/);
+
+  setWorkspace(dir);
+  try {
+    const fromMcp = (await prTool.handler({ ...flags, number: 7 })) as { verdict: string; evidence_refs: string[] };
+    assert.equal(fromMcp.verdict, 'fail');
+    assert.deepEqual(fromMcp.evidence_refs, [ref]);
+    const seen = (await evidenceGet.handler({ run_id: 'run-0001', test_id: 'home-loads' })) as { steps: { failed_requests: string[] }[] };
+    assert.deepEqual(seen.steps[0]?.failed_requests, ['GET https://preview.example/api/home no response']);
+    const older = (await prTool.handler({ ...flags, number: 7, run: 'run-9999' })) as { verdict: string };
+    assert.equal(older.verdict, 'pass');
+    await assert.rejects(async () => prTool.handler({ ...flags, number: 7, run: '../../x' }), /not a valid id/);
+  } finally {
+    setWorkspace(process.cwd());
+  }
 });

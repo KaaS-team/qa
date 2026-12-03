@@ -68,6 +68,8 @@ kaas-qa run qa --url http://localhost:3000 --compile
 kaas-qa compile qa
 ```
 
+A step can use test data as `{{data.set.key}}`, read from the nearest `data.json` above the test (else `qa/data.json`). `--env <name>` applies that environment's overrides. A step written as `Open the latest email to <who> and click the <word> link` makes no model call: it reads the `inbox` in `kaas-qa.config.json`, or the Mailpit at `KAAS_QA_MAILPIT_URL`. Compiled specs read Mailpit only. An HTTP inbox may name an access key in `header_ref`: the variable must start with `KAAS_QA_INBOX_`, and the key is sent only when the inbox URL is on the origin in `KAAS_QA_INBOX_ORIGIN`, which whoever runs the tests sets outside the repo. A run types a secret data value (a key the redact rules name, such as `password`) only with a fill, in a step that names it, on a page of the `--url` origin, and only into a password input or an input whose `autocomplete` is `current-password`, `new-password` or `one-time-code`. A secret meant for any other field, such as a token in a plain text box, fails the step. Compiled specs do not check this yet.
+
 By default the runner drives the model through `claude -p` under your local Claude Code login. To use your own credentials instead, name them in `kaas-qa.config.json` under `model`, with the key in a file referenced by `apiKeyFile`. See `docs/self-host.md`.
 
 To look around without an app of your own, serve the dashboard over a sample workspace:
@@ -90,11 +92,13 @@ kaas-qa dashboard --demo ./kaas-qa-demo
 | `mcp` | Serve the tools over MCP, or write an MCP client config. |
 | `runner` | Run jobs inside your own CI or network and send only results out. |
 | `tunnel` | Expose a local app to a runner through an outbound relay connection. |
-| `init` | Planned: add config and a first test to a repo. |
-| `heal` | Planned: repair specs whose selectors or steps drifted. |
-| `verdict` | Planned: compute the PR verdict for a diff without posting it. |
+| `init` | Add config, a first test and industry packs to a repo. |
+| `heal` | List the locator heals a run proposed, and apply the ones you accept. |
+| `verdict` | Compute the PR verdict for a diff without posting it. |
+| `schedule` | Run stored schedules: `tick` from cron, `watch` every minute, or `list`. |
+| `github` | Post a stored run to a pull request as one comment, edited in place on later runs. |
 
-Run a command with no arguments to see its usage. Planned commands exit with code 2.
+`kaas-qa --help` lists the commands.
 
 ## MCP tools
 
@@ -110,15 +114,15 @@ To serve directly, use `kaas-qa mcp` for stdio, or `kaas-qa mcp --http <port>` f
 
 | Area | Tools |
 | --- | --- |
-| Runs | `runs-start`, `runs-get`, `runs-list`, `runs-rerun`, `runs-cancel` |
+| Runs | `run`, `runs-start`, `runs-get`, `runs-list`, `runs-rerun`, `runs-cancel` |
 | Cases | `cases-list`, `cases-get`, `labels-list`, `labels-add` |
 | Issues | `issues-list`, `issues-get`, `issues-create`, `issues-update` |
+| Specs | `compile`, `heal` |
 | Evidence and knowledge | `evidence-get`, `knowledge-get`, `explore` |
 | Plans and rules | `plans-list`, `plans-get`, `plans-set`, `rules-list`, `rules-set` |
-| Pull requests and bugs | `pr`, `file-bug`, `coverage` |
-| Planned | `run`, `compile`, `heal`, `verdict` |
+| Pull requests and bugs | `pr`, `verdict`, `file-bug`, `coverage` |
 
-The planned tools return a not-implemented error today. Use `runs-start` to run tests from an agent.
+`run` waits for the result. `runs-start` returns at once.
 
 ## Self-host and Helm
 

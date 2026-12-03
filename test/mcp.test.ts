@@ -1,7 +1,7 @@
 // MCP server: scopes, no delete tools, the agent loop (fail, issue, fix, rerun, pass), OAuth and client config.
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { PassThrough } from 'node:stream';
@@ -11,7 +11,7 @@ import { setRunDeps, waitForRun } from '../src/mcp/jobs.ts';
 import { handleMessage, type Session } from '../src/mcp/protocol.ts';
 import { loadTools } from '../src/mcp/registry.ts';
 import { scopesFor, serveHttp, serveStdio } from '../src/mcp/server.ts';
-import { setWorkspace } from '../src/mcp/workspace.ts';
+import { getRun, readEvidence, setWorkspace } from '../src/mcp/workspace.ts';
 import type { SnapshotElement } from '../src/runner/types.ts';
 import { FakeDriver } from '../tests/fixtures/fake-driver.ts';
 import { ScriptedModelClient, contactScript } from '../tests/fixtures/scripted-model.ts';
@@ -90,6 +90,12 @@ test('the loop: a run fails, the issue says what broke, the fix is rerun and pas
   assert.equal(got.data.status, 'finished');
   assert.equal(got.data.failed, 1);
   assert.match(got.data.cases[0].what_broke, /thank you message|Thanks/i);
+  // The record keeps where the evidence was written, under this run's own id, and no second record appears.
+  const stored = getRun(first.data.id)?.cases[0];
+  assert.ok(stored?.evidence_ref?.includes(first.data.id), `evidence_ref was ${stored?.evidence_ref}`);
+  assert.equal(readEvidence(first.data.id, 'contact-form')?.run_id, first.data.id);
+  assert.equal((await call(reader, 'evidence-get', { run_id: first.data.id, test_id: 'contact-form' })).data.available, true);
+  assert.deepEqual(readdirSync(join(dir, '.kaas-qa', 'runs')).sort(), [`${first.data.id}.json`, `${first.data.id}.messages.json`]);
   const open = (await call(reader, 'issues-list', { status: 'open' })).data.issues;
   assert.equal(open.length, 1);
   assert.equal(open[0].test_id, 'contact-form');
@@ -105,7 +111,6 @@ test('the loop: a run fails, the issue says what broke, the fix is rerun and pas
   const listed = (await call(reader, 'runs-list')).data.runs.map((r: { id: string }) => r.id);
   assert.ok(listed.includes(first.data.id) && listed.includes(again.data.id));
   assert.equal((await call(writer, 'runs-rerun', { run_id: again.data.id })).isError, true, 'nothing failed to rerun');
-  void dir;
   setRunDeps(undefined);
 });
 

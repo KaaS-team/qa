@@ -23,6 +23,8 @@ export interface PromptInput {
   item: string;
   done: string[];
   error?: string;
+  /** Data the item refers to. A value is absent when its key is secret. */
+  data?: { token: string; value?: string }[];
   snapshot: Snapshot;
 }
 
@@ -33,6 +35,9 @@ export function buildPrompt(i: PromptInput): string {
   return [
     `Test: ${i.test.title}`,
     `Current ${i.kind}: ${i.item}`,
+    ...(i.data?.length
+      ? ['Test data. Where an action needs one of these, write the token itself:', ...i.data.map((d) => `${d.token} = ${d.value ?? '(hidden)'}`)]
+      : []),
     `Actions already done for this ${i.kind}: ${i.done.length ? i.done.join('; ') : 'none'}`,
     ...(i.error ? [`The last action failed: ${i.error}`] : []),
     `Page: ${i.snapshot.url} (${i.snapshot.title})`,

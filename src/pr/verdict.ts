@@ -54,8 +54,8 @@ export function findFailure(ev: EvidenceV1 | undefined): { step?: string; actual
   for (const s of ev.steps) {
     const err = s.console.find((c) => c.level === 'error');
     if (err) return { step: s.text, actual: `Console error: ${err.text}` };
-    const bad = s.network.find((n) => (n.status ?? 0) >= 400);
-    if (bad) return { step: s.text, actual: `${bad.method} ${pathOf(bad.url)} returned ${bad.status}` };
+    const bad = s.network.find((n) => n.status === undefined || n.status >= 400);
+    if (bad) return { step: s.text, actual: `${bad.method} ${pathOf(bad.url)} ${bad.status === undefined ? 'got no response' : `returned ${bad.status}`}` };
   }
   const last = ev.steps[ev.steps.length - 1]!;
   return { step: last.text, actual: 'The step did not complete as expected.' };
