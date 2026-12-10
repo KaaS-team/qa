@@ -38,7 +38,7 @@ export default defineTool({
       });
     } catch (e) {
       // Same message as the verdict tool: a bad ref or a folder with no git is the caller's to fix.
-      if ((e as Error).message.startsWith('Command failed')) throw new ToolInputError('git could not compare base and head. Check that both refs exist here.');
+      if (/^(Command failed|git could not compare)/.test((e as Error).message)) throw new ToolInputError('git could not compare base and head. Check that both refs exist here.');
       throw e;
     }
     return r.verdict;
