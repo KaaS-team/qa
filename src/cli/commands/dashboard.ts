@@ -2,7 +2,7 @@
 import { parseArgs } from 'node:util';
 import { resolve } from 'node:path';
 import { seedDemo, startDashboard } from '../../dashboard/index.ts';
-import { loadGuard } from '../../ee/config.ts';
+import { eeGuard } from '../../ee-guard.ts';
 import { defineCommand } from '../types.ts';
 
 const HELP = `Usage: kaas-qa dashboard [--port 4410] [--host 127.0.0.1] [--root .] [--demo <dir>]
@@ -49,7 +49,14 @@ export default defineCommand({
       root = resolve(ctx.cwd, values.demo);
       seedDemo(root);
     }
-    const server = await startDashboard({ root, port, host: values.host, log: ctx.err, guard: loadGuard(root, ctx.err) });
+    let guard;
+    try {
+      guard = await eeGuard(root, ctx.err);
+    } catch (e) {
+      ctx.err(e instanceof Error ? e.message : String(e));
+      return 1;
+    }
+    const server = await startDashboard({ root, port, host: values.host, log: ctx.err, guard });
     const addr = server.address();
     const shown = typeof addr === 'object' && addr ? addr.port : port;
     ctx.out(`Dashboard on http://${values.host}:${shown}/ . Press Ctrl+C to stop.`);

@@ -5,6 +5,7 @@
  */
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { eeDir } from '../ee-guard.ts';
 import { AuditLog } from './audit.ts';
 import { Budget } from './budget.ts';
 import type { GroupMapping } from './identity.ts';
@@ -33,7 +34,7 @@ export interface EeConfig {
   secureCookie?: boolean;
 }
 
-export const eeDir = (root: string): string => join(root, '.kaas-qa', 'ee');
+export { eeDir };
 
 export function readConfig(root: string): EeConfig | undefined {
   const path = join(eeDir(root), 'config.json');
