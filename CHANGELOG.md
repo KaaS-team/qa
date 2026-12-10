@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.1
+
+- The npm package no longer includes the enterprise controls. With `.kaas-qa/ee/config.json` present, its dashboard and MCP HTTP server refuse to start instead of serving without sign-in.
+
 ## 0.1.0
 
 - Security: a run only fills data references the current step names, types secrets only on the app's origin and only into password or one-time-code inputs, and sends an inbox access key only from a `KAAS_QA_INBOX_` variable to `KAAS_QA_INBOX_ORIGIN`. A compiled spec types a secret only into a password or one-time-code input on the app's origin.

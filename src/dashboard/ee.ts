@@ -10,6 +10,7 @@
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { eeDir } from '../ee-guard.ts';
 
 export type PrincipalKind = 'user' | 'bot' | 'service';
 export type Role = 'owner' | 'admin' | 'member' | 'viewer' | 'bot';
@@ -80,8 +81,6 @@ function readJson<T>(path: string, fallback: T): T {
     return fallback;
   }
 }
-
-const eeDir = (root: string) => join(root, '.kaas-qa', 'ee');
 
 export function listPrincipals(root: string): Principal[] {
   const v = readJson<unknown>(join(eeDir(root), 'principals.json'), []);

@@ -336,11 +336,11 @@ test('coverage reads the workspace config and ignores a caller-supplied folder',
   assert.ok(r.data.lines.length > 0 && r.data.lines.every((l: string) => l.includes('de-DE')), r.data.lines.join(','));
 });
 
-test('pr outside a git checkout says to check the refs, like verdict', async () => {
+test('pr outside a git checkout says it is not a git repository, like verdict', async () => {
   workspaceWithTest();
   const r = await call(writer, 'pr', { base: 'main', url: 'https://preview.example', repo: 'o/r', number: 1 });
   assert.equal(r.isError, true);
-  assert.match(String(r.data), /git could not compare base and head/);
+  assert.match(String(r.data), /This folder is not a git repository/);
 });
 
 test('file-bug names the missing bug field instead of failing opaquely, with or without dryRun', async () => {

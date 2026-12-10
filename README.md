@@ -18,7 +18,7 @@ Built by KaaS, [kaas.team](https://kaas.team).
 
 Requires Node 22.18 or later.
 
-Install it with `npm install --save-dev @kaas-team/qa`, or run it from source:
+Install it with `npm install --save-dev @kaas-team/qa`, or run it from source. The npm package does not include the enterprise controls:
 
 ```
 git clone https://github.com/KaaS-team/qa.git

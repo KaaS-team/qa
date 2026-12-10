@@ -1,5 +1,6 @@
 /** kaas-qa mcp: serve the kaas-qa tools over MCP, or write a client's config. Owned by Q9. */
 import { parseArgs } from 'node:util';
+import { eeGuard } from '../../ee-guard.ts';
 import { defineCommand } from '../types.ts';
 
 // Top level on purpose: tsc 5.9 does not rewrite `.ts` in an `import()` inside an object-literal
@@ -7,7 +8,6 @@ import { defineCommand } from '../types.ts';
 const mcpConfigure = () => import('../../mcp/configure.ts');
 const mcpWorkspace = () => import('../../mcp/workspace.ts');
 const mcpServer = () => import('../../mcp/server.ts');
-const eeConfig = () => import('../../ee/config.ts');
 
 const USAGE = [
   'usage: kaas-qa mcp [--scope read|write]            serve over stdio',
@@ -68,8 +68,13 @@ export default defineCommand({
         ctx.err(`--http takes a port number here.\n${USAGE}`);
         return 2;
       }
-      const { loadGuard } = await eeConfig();
-      const guard = loadGuard(ctx.cwd, ctx.err);
+      let guard;
+      try {
+        guard = await eeGuard(ctx.cwd, ctx.err);
+      } catch (e) {
+        ctx.err((e as Error).message);
+        return 1;
+      }
       const s = await serveHttp({ port, guard });
       ctx.err(guard ? `kaas-qa MCP on ${s.url}/mcp. Every call needs a token for a provisioned principal.` : `kaas-qa MCP on ${s.url}/mcp. Approval code for new connections: ${s.oauth.approvalCode}`);
       await new Promise<void>((done) => s.server.once('close', done));

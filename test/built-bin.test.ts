@@ -48,6 +48,28 @@ test('no relative import in the installed dist still names a .ts file', () => {
   assert.deepEqual(bad, []);
 });
 
+test('the installed package leaves the enterprise code out', () => {
+  const dist = join(app, 'node_modules', pkg.name, 'dist');
+  assert.ok(!existsSync(join(dist, 'ee')), 'dist/ee must not be published');
+  const bad: string[] = [];
+  for (const f of readdirSync(dist, { recursive: true, encoding: 'utf8' })) {
+    if (f.endsWith('.js') && /\bfrom\s*['"][^'"]*\/ee\/[^'"]*['"]/.test(readFileSync(join(dist, f), 'utf8'))) bad.push(f);
+  }
+  assert.deepEqual(bad, [], 'a static import of dist/ee would crash the installed package');
+});
+
+test('with an enterprise config, the installed servers refuse to start', () => {
+  const ws = join(tmp, 'ee-workspace');
+  mkdirSync(join(ws, '.kaas-qa', 'ee'), { recursive: true });
+  writeFileSync(join(ws, '.kaas-qa', 'ee', 'config.json'), '{ "org": "acme" }\n');
+  for (const args of [['dashboard', '--port', '0'], ['mcp', '--http', '0']]) {
+    const r = kaas(args, ws);
+    assert.equal(r.code, 1, `${args[0]}: ${r.text}`);
+    assert.match(r.text, /enterprise controls, which the npm package does not include/);
+    assert.doesNotMatch(r.text, /Dashboard on|MCP on/);
+  }
+});
+
 // A usage line proves the installed command module loaded.
 test('every installed command answers --help', () => {
   assert.ok(commands.length > 10);

@@ -37,8 +37,9 @@ export default defineTool({
         runPath: run ? join(STATE_DIR, 'runs', `${run}.json`) : undefined,
       });
     } catch (e) {
-      // Same message as the verdict tool: a bad ref or a folder with no git is the caller's to fix.
-      if ((e as Error).message.startsWith('Command failed')) throw new ToolInputError('git could not compare base and head. Check that both refs exist here.');
+      // A bad ref or a folder with no git is the caller's to fix, so say which, like the verdict tool.
+      const m = (e as Error).message;
+      if (/^(This folder is not a git repository|git could not )/.test(m)) throw new ToolInputError(m);
       throw e;
     }
     return r.verdict;

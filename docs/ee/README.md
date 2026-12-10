@@ -4,6 +4,8 @@
 
 ## Turn it on
 
+The npm package does not include `src/ee`. Use a source checkout or an image built from this repository. With the config file present, the npm package refuses to start.
+
 Write `.kaas-qa/ee/config.json` in the workspace. Without it, the dashboard and MCP server stay the local, single-user ones.
 
 ```json
