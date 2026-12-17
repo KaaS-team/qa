@@ -1,0 +1,90 @@
+{{- if .Values.litellm.enabled }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "kaas-qa.name" . }}-litellm
+  labels:
+    {{- include "kaas-qa.labels" . | nindent 4 }}
+data:
+  config.yaml: |
+    model_list:
+      - model_name: {{ .Values.litellm.modelName }}
+        litellm_params:
+          model: {{ .Values.litellm.providerModel }}
+          api_key: os.environ/MODEL_API_KEY
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "kaas-qa.name" . }}-litellm
+  labels:
+    {{- include "kaas-qa.labels" . | nindent 4 }}
+spec:
+  replicas: {{ .Values.litellm.replicas }}
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: kaas-qa
+      app.kubernetes.io/instance: {{ .Release.Name }}
+      app.kubernetes.io/component: litellm
+  template:
+    metadata:
+      labels:
+        {{- include "kaas-qa.labels" . | nindent 8 }}
+        app.kubernetes.io/component: litellm
+      annotations:
+        checksum/config: {{ .Values.litellm.modelName | sha256sum }}
+    spec:
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      containers:
+        - name: litellm
+          image: "{{ .Values.litellm.image.repository }}:{{ .Values.litellm.image.tag }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          args: ["--config", "/app/config.yaml", "--port", {{ .Values.litellm.port | quote }}]
+          env:
+            {{- include "kaas-qa.secretEnv" (dict "name" "MODEL_API_KEY" "secret" .Values.litellm.existingSecret "key" .Values.litellm.modelApiKeyKey) | nindent 12 }}
+            {{- include "kaas-qa.secretEnv" (dict "name" "LITELLM_MASTER_KEY" "secret" .Values.litellm.existingSecret "key" .Values.litellm.masterKeyKey) | nindent 12 }}
+          ports:
+            - name: http
+              containerPort: {{ .Values.litellm.port }}
+          readinessProbe:
+            httpGet:
+              path: /health/liveliness
+              port: http
+          livenessProbe:
+            httpGet:
+              path: /health/liveliness
+              port: http
+            initialDelaySeconds: 30
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: config
+              mountPath: /app/config.yaml
+              subPath: config.yaml
+              readOnly: true
+      volumes:
+        - name: config
+          configMap:
+            name: {{ include "kaas-qa.name" . }}-litellm
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "kaas-qa.name" . }}-litellm
+  labels:
+    {{- include "kaas-qa.labels" . | nindent 4 }}
+spec:
+  selector:
+    app.kubernetes.io/name: kaas-qa
+    app.kubernetes.io/instance: {{ .Release.Name }}
+    app.kubernetes.io/component: litellm
+  ports:
+    - name: http
+      port: {{ .Values.litellm.port }}
+      targetPort: http
+{{- end }}
