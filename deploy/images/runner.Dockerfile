@@ -32,7 +32,7 @@ RUN npm install -g --no-audit --no-fund @playwright/test@${PLAYWRIGHT_VERSION} \
 RUN curl -fsSL "https://github.com/grafana/k6/releases/download/v${K6_VERSION}/k6-v${K6_VERSION}-linux-amd64.tar.gz" \
       | tar -xz --strip-components=1 -C /usr/local/bin "k6-v${K6_VERSION}-linux-amd64/k6" \
     && curl -fsSL "https://github.com/Orange-OpenSource/hurl/releases/download/${HURL_VERSION}/hurl-${HURL_VERSION}-x86_64-unknown-linux-gnu.tar.gz" \
-      | tar -xz --strip-components=1 -C /usr/local/bin "hurl-${HURL_VERSION}-x86_64-unknown-linux-gnu/bin/hurl" "hurl-${HURL_VERSION}-x86_64-unknown-linux-gnu/bin/hurlfmt"
+      | tar -xz --strip-components=2 -C /usr/local/bin "hurl-${HURL_VERSION}-x86_64-unknown-linux-gnu/bin/hurl" "hurl-${HURL_VERSION}-x86_64-unknown-linux-gnu/bin/hurlfmt"
 
 # Schemathesis (the `st` command).
 RUN pipx install "schemathesis==${SCHEMATHESIS_VERSION}"
