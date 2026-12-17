@@ -40,6 +40,11 @@ runner:
   tokenKey: token
   nodeSelector: {}
   tolerations: []
+  # Tools image (deploy/images/runner.Dockerfile: Playwright, k6, hurl, ZAP, Schemathesis, promptfoo, odiff, Maestro).
+  # Leave repository empty to run the runner from the main image above.
+  image:
+    repository: ""
+    tag: ""
 
 resources:
   requests:
@@ -53,3 +58,60 @@ podSecurityContext:
   runAsUser: 1000
   runAsGroup: 1000
   fsGroup: 1000
+
+# Optional LiteLLM proxy in front of the model provider. Off by default.
+# To route the runner through it, set config.model to the in-cluster URL (http://<release>-litellm:4000).
+litellm:
+  enabled: false
+  image:
+    repository: ghcr.io/berriai/litellm
+    tag: main-v1.55.0
+  port: 4000
+  replicas: 1
+  modelName: claude-sonnet-5-5
+  providerModel: anthropic/claude-sonnet-5-5
+  # Name an existing Secret holding the keys below. The chart never creates one.
+  existingSecret: ""
+  modelApiKeyKey: model-api-key
+  masterKeyKey: master-key
+
+# Optional Langfuse stack: web, worker and the stores they need. Off by default.
+# One existing Secret holds every password under the fixed keys listed here:
+#   postgres-password, clickhouse-password, redis-password, minio-password, salt, encryption-key, nextauth-secret
+langfuse:
+  enabled: false
+  existingSecret: ""
+  url: http://localhost:3000
+  web:
+    image:
+      repository: langfuse/langfuse
+      tag: 3.50.0
+    port: 3000
+    replicas: 1
+  worker:
+    image:
+      repository: langfuse/langfuse-worker
+      tag: 3.50.0
+    replicas: 1
+  # Bundled data stores. Turn one off and set its host to use your own.
+  postgres:
+    enabled: true
+    host: ""
+    image: postgres:16.4-alpine
+  clickhouse:
+    enabled: true
+    host: ""
+    image: clickhouse/clickhouse-server:24.8.4.13
+  redis:
+    enabled: true
+    host: ""
+    image: redis:7.4.1-alpine
+  minio:
+    enabled: true
+    host: ""
+    # minio/minio left Docker Hub; the image Langfuse ships with, pinned by digest (same as compose).
+    image: cgr.dev/chainguard/minio@sha256:2ef0154c31a4a98c80a338a39776e8797c13068bcfd9313fa77b8de95584fae5
+  # Size of each bundled store's volume. Leave empty for an emptyDir.
+  storage:
+    size: ""
+    className: ""

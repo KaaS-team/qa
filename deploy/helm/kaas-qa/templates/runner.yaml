@@ -34,7 +34,7 @@ spec:
       {{- end }}
       containers:
         - name: runner
-          image: {{ include "kaas-qa.image" . | quote }}
+          image: {{ include "kaas-qa.runnerImage" . | quote }}
           imagePullPolicy: {{ .Values.image.pullPolicy }}
           args: ["runner", "--poll-url", {{ .Values.runner.pollUrl | quote }}, "--results-url", {{ .Values.runner.resultsUrl | quote }}]
           env:

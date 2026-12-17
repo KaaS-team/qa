@@ -1,0 +1,104 @@
+{{- if .Values.langfuse.enabled }}
+{{- $s := .Values.langfuse.existingSecret }}
+{{- $stores := dict
+  "postgres" (dict "port" 5432 "path" "/var/lib/postgresql/data" "image" .Values.langfuse.postgres.image "on" .Values.langfuse.postgres.enabled)
+  "clickhouse" (dict "port" 8123 "path" "/var/lib/clickhouse" "image" .Values.langfuse.clickhouse.image "on" .Values.langfuse.clickhouse.enabled)
+  "redis" (dict "port" 6379 "path" "/data" "image" .Values.langfuse.redis.image "on" .Values.langfuse.redis.enabled)
+  "minio" (dict "port" 9000 "path" "/data" "image" .Values.langfuse.minio.image "on" .Values.langfuse.minio.enabled) }}
+{{- range $name, $st := $stores }}
+{{- if $st.on }}
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: {{ include "kaas-qa.name" $ }}-lf-{{ $name }}
+  labels:
+    {{- include "kaas-qa.labels" $ | nindent 4 }}
+spec:
+  serviceName: {{ include "kaas-qa.name" $ }}-lf-{{ $name }}
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: kaas-qa
+      app.kubernetes.io/instance: {{ $.Release.Name }}
+      app.kubernetes.io/component: langfuse-{{ $name }}
+  template:
+    metadata:
+      labels:
+        {{- include "kaas-qa.labels" $ | nindent 8 }}
+        app.kubernetes.io/component: langfuse-{{ $name }}
+    spec:
+      containers:
+        - name: {{ $name }}
+          image: {{ $st.image | quote }}
+          {{- if eq $name "redis" }}
+          command: ["sh", "-c", "exec redis-server --requirepass \"$REDIS_AUTH\" --maxmemory-policy noeviction"]
+          {{- else if eq $name "minio" }}
+          command: ["sh", "-c", "mkdir -p /data/langfuse && exec minio server /data --console-address :9001"]
+          {{- end }}
+          env:
+            {{- if eq $name "postgres" }}
+            - name: POSTGRES_USER
+              value: langfuse
+            - name: POSTGRES_DB
+              value: langfuse
+            {{- include "kaas-qa.secretEnv" (dict "name" "POSTGRES_PASSWORD" "secret" $s "key" "postgres-password") | nindent 12 }}
+            {{- else if eq $name "clickhouse" }}
+            - name: CLICKHOUSE_USER
+              value: langfuse
+            {{- include "kaas-qa.secretEnv" (dict "name" "CLICKHOUSE_PASSWORD" "secret" $s "key" "clickhouse-password") | nindent 12 }}
+            {{- else if eq $name "redis" }}
+            {{- include "kaas-qa.secretEnv" (dict "name" "REDIS_AUTH" "secret" $s "key" "redis-password") | nindent 12 }}
+            {{- else }}
+            - name: MINIO_ROOT_USER
+              value: minio
+            {{- include "kaas-qa.secretEnv" (dict "name" "MINIO_ROOT_PASSWORD" "secret" $s "key" "minio-password") | nindent 12 }}
+            {{- end }}
+          ports:
+            - name: store
+              containerPort: {{ $st.port }}
+          volumeMounts:
+            - name: data
+              mountPath: {{ $st.path }}
+      {{- if not $.Values.langfuse.storage.size }}
+      volumes:
+        - name: data
+          emptyDir: {}
+      {{- end }}
+  {{- if $.Values.langfuse.storage.size }}
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        {{- with $.Values.langfuse.storage.className }}
+        storageClassName: {{ . | quote }}
+        {{- end }}
+        resources:
+          requests:
+            storage: {{ $.Values.langfuse.storage.size | quote }}
+  {{- end }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "kaas-qa.name" $ }}-lf-{{ $name }}
+  labels:
+    {{- include "kaas-qa.labels" $ | nindent 4 }}
+spec:
+  selector:
+    app.kubernetes.io/name: kaas-qa
+    app.kubernetes.io/instance: {{ $.Release.Name }}
+    app.kubernetes.io/component: langfuse-{{ $name }}
+  ports:
+    - name: store
+      port: {{ $st.port }}
+      targetPort: store
+{{- if eq $name "clickhouse" }}
+    - name: native
+      port: 9000
+      targetPort: 9000
+{{- end }}
+---
+{{- end }}
+{{- end }}
+{{- end }}

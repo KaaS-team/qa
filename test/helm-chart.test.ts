@@ -70,3 +70,40 @@ test('the chart holds no credential value and runs non-root', () => {
   assert.doesNotMatch(values, /sk-[A-Za-z0-9]/);
   for (const file of templates) assert.doesNotMatch(read('templates', file), /^kind: Secret$/m);
 });
+
+const FULL = ['--set', 'litellm.enabled=true', '--set', 'litellm.existingSecret=llm-keys', '--set', 'langfuse.enabled=true', '--set', 'langfuse.existingSecret=lf-keys', '--set', 'runner.image.repository=registry.example.com/kaas-qa-runner', '--set', 'runner.image.tag=1.0.0', ...RUNNER];
+
+test('helm template adds LiteLLM and Langfuse only when enabled', { skip: !hasHelm && 'helm is not installed' }, () => {
+  const off = helm();
+  assert.equal(off.status, 0, off.stderr);
+  assert.doesNotMatch(off.stdout, /litellm|langfuse/);
+  const on = helm(...FULL);
+  assert.equal(on.status, 0, on.stderr);
+  for (const c of ['litellm', 'langfuse-web', 'langfuse-worker', 'langfuse-postgres', 'langfuse-clickhouse', 'langfuse-redis', 'langfuse-minio']) assert.match(on.stdout, new RegExp(`component: ${c}`));
+  assert.match(on.stdout, /image: "registry.example.com\/kaas-qa-runner:1.0.0"/);
+  assert.doesNotMatch(on.stdout, /^kind: Secret$/m);
+});
+
+test('stack templates are optional, read secrets by reference and hold no value', () => {
+  const values = read('values.yaml');
+  assert.match(values, /^litellm:\n {2}enabled: false$/m);
+  assert.match(values, /^langfuse:\n {2}enabled: false$/m);
+  for (const f of ['litellm.yaml', 'langfuse.yaml', 'langfuse-stores.yaml']) {
+    const t = read('templates', f);
+    assert.match(t, /^\{\{- if \.Values\.(litellm|langfuse)\.enabled \}\}/, `${f} is gated`);
+    assert.doesNotMatch(t, /(PASSWORD|KEY|SECRET|SALT)\w*\n\s+value:/, `${f} sets a secret as a plain value`);
+  }
+  assert.match(read('values.yaml'), /existingSecret: ""/);
+  assert.match(read('templates', '_helpers.tpl'), /secretKeyRef/);
+});
+
+test('stack image versions match the compose kit', () => {
+  const compose = readFileSync(join(import.meta.dirname, '..', 'deploy', 'compose', 'compose.yml'), 'utf8');
+  const values = read('values.yaml');
+  for (const [, img] of values.matchAll(/(?:image: |repository: |tag: )(\S+)/g)) {
+    if (/(^|\/)(postgres|clickhouse|redis|minio)[:@]/.test(img!)) assert.ok(compose.includes(img!), `${img} differs from compose.yml`);
+  }
+  assert.match(values, /tag: 3\.50\.0/);
+  assert.match(values, /image: cgr\.dev\/chainguard\/minio@sha256:/);
+  assert.match(compose, /langfuse\/langfuse:3\.50\.0/);
+});

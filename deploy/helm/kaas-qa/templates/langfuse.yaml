@@ -1,0 +1,62 @@
+{{- if .Values.langfuse.enabled }}
+{{- range $c := list "web" "worker" }}
+{{- $v := index $.Values.langfuse $c }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "kaas-qa.name" $ }}-lf-{{ $c }}
+  labels:
+    {{- include "kaas-qa.labels" $ | nindent 4 }}
+spec:
+  replicas: {{ $v.replicas }}
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: kaas-qa
+      app.kubernetes.io/instance: {{ $.Release.Name }}
+      app.kubernetes.io/component: langfuse-{{ $c }}
+  template:
+    metadata:
+      labels:
+        {{- include "kaas-qa.labels" $ | nindent 8 }}
+        app.kubernetes.io/component: langfuse-{{ $c }}
+    spec:
+      {{- with $.Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      containers:
+        - name: {{ $c }}
+          image: "{{ $v.image.repository }}:{{ $v.image.tag }}"
+          imagePullPolicy: {{ $.Values.image.pullPolicy }}
+          {{- if eq $c "web" }}
+          args: ["dumb-init", "--", "./web/entrypoint.sh", "node", "./web/server.js"]
+          ports:
+            - name: http
+              containerPort: {{ $.Values.langfuse.web.port }}
+          {{- else }}
+          args: ["dumb-init", "--", "node", "worker/dist/index.js"]
+          {{- end }}
+          env:
+            {{- include "kaas-qa.lfenv" $ | nindent 12 }}
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+---
+{{- end }}
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "kaas-qa.name" . }}-lf-web
+  labels:
+    {{- include "kaas-qa.labels" . | nindent 4 }}
+spec:
+  selector:
+    app.kubernetes.io/name: kaas-qa
+    app.kubernetes.io/instance: {{ .Release.Name }}
+    app.kubernetes.io/component: langfuse-web
+  ports:
+    - name: http
+      port: {{ .Values.langfuse.web.port }}
+      targetPort: http
+{{- end }}
