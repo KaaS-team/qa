@@ -1,0 +1,59 @@
+---
+// The empty state: what will be here, why it is empty, and the one thing to do next.
+import Icon from '../../vendor/kaas/ui/Icon.astro';
+
+const { icon = 'inbox', title, action } = Astro.props as {
+  icon?: string;
+  title: string;
+  action?: { label: string; href: string };
+};
+---
+
+<div class="empty" role="status">
+  <span class="ic"><Icon name={icon} /></span>
+  <h2>{title}</h2>
+  <p><slot /></p>
+  {action && <a class="act" href={action.href}>{action.label}</a>}
+</div>
+
+<style>
+  .empty {
+    display: grid;
+    justify-items: center;
+    gap: 8px;
+    text-align: center;
+    padding: 56px 24px;
+    border: 1px dashed var(--ui-line);
+    border-radius: var(--radius-win);
+    background: var(--ui-side);
+  }
+  .ic {
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    border-radius: var(--radius-box);
+    background: var(--ui-soft);
+    color: var(--ui-muted);
+    margin-bottom: 4px;
+  }
+  h2 {
+    font-size: var(--text-ui);
+    line-height: 20px;
+    font-weight: 600;
+    letter-spacing: 0;
+  }
+  p {
+    color: var(--ui-muted);
+    max-width: 44ch;
+  }
+  .act {
+    margin-top: 8px;
+    padding: 6px 12px;
+    border-radius: var(--radius-md);
+    background: var(--ui-ink);
+    color: var(--ui-bg);
+    text-decoration: none;
+    font-weight: 500;
+  }
+</style>

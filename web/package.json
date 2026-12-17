@@ -1,0 +1,17 @@
+{
+  "name": "@kaas-team/qa-web",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.23.4"
+  },
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "check": "astro build && node scripts/check-dist.ts"
+  },
+  "dependencies": {
+    "astro": "7.4.14"
+  }
+}

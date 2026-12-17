@@ -1,0 +1,11 @@
+---
+// Placeholder from A17; ticket B04 builds this page. `nav` puts it in the sidebar (src/lib/nav.ts).
+import App from '../../layouts/App.astro';
+import Empty from '../../components/shell/Empty.astro';
+
+export const nav = { label: 'Issues', order: 40, icon: 'alert' };
+---
+
+<App title={nav.label}>
+  <Empty icon={nav.icon} title="No issues">Failures that need a person land here, with their evidence.</Empty>
+</App>

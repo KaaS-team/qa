@@ -1,0 +1,11 @@
+---
+// Placeholder from A17; ticket B10 builds this page. `nav` puts it in the sidebar (src/lib/nav.ts).
+import App from '../../layouts/App.astro';
+import Empty from '../../components/shell/Empty.astro';
+
+export const nav = { label: 'Load and security', order: 90, icon: 'gauge' };
+---
+
+<App title={nav.label}>
+  <Empty icon={nav.icon} title="No load, security or a11y results yet">Results from load, security and accessibility modes show here.</Empty>
+</App>
