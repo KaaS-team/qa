@@ -10,11 +10,12 @@ import { redactText } from '../redact/index.ts';
 const DIR = join('.kaas-qa', 'findings');
 const SAFE = /^[A-Za-z0-9._-]+$/;
 
-/** Validates, scrubs title and detail, and writes each finding. Returns the written paths. */
+/** Validates, scrubs title, detail and location.url, and writes each finding. Returns the written paths. */
 export function writeFindings(cwd: string, findings: FindingV1[]): string[] {
   const out: string[] = [];
   for (const raw of findings) {
-    const f: FindingV1 = { ...raw, title: redactText(raw.title), ...(raw.detail ? { detail: redactText(raw.detail) } : {}) };
+    const f: FindingV1 = { ...raw, title: redactText(raw.title), ...(raw.detail ? { detail: redactText(raw.detail) } : {}),
+      ...(raw.location?.url ? { location: { ...raw.location, url: redactText(raw.location.url) } } : {}) };
     const errors = validate('finding.v1', f);
     if (errors.length) throw new Error(`finding ${f.id}: ${errors.join('; ')}`);
     if (!SAFE.test(f.run_id) || !SAFE.test(f.id)) throw new Error(`finding ${f.id}: run_id and id must be file-safe`);
@@ -34,7 +35,7 @@ export function readFindings(cwd: string, runId?: string): FindingV1[] {
   const runs = runId ? [runId] : readdirSync(root).sort();
   const out: FindingV1[] = [];
   for (const run of runs) {
-    if (!SAFE.test(run)) continue;
+    if (!SAFE.test(run) || run === '.' || run === '..') continue;
     const dir = join(root, run);
     if (!existsSync(dir)) continue;
     for (const file of readdirSync(dir).filter((f) => f.endsWith('.json')).sort()) {

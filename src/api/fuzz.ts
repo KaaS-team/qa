@@ -9,6 +9,8 @@ import { tmpdir } from 'node:os';
 import { isAbsolute, join, resolve } from 'node:path';
 import type { FindingV1 } from '../contracts/index.ts';
 import { resolveTool, runTool, writeFindings } from '../modes/index.ts';
+import { assertSafeTarget, type AllowEntry, type Resolver } from '../net/index.ts';
+import { isEntry, loadEntries, loadLoadConfig } from '../load/config.ts';
 import { loadConfig } from '../runner/run.ts';
 
 export type FuzzKind = 'server-error' | 'schema-mismatch' | 'status-code' | 'response-time' | 'api-check';
@@ -90,6 +92,8 @@ export interface FuzzOptions {
   runId?: string;
   maxExamples?: number;
   env?: NodeJS.ProcessEnv;
+  /** Host resolver for the private-address check. Tests inject one; the default is the system resolver. */
+  resolver?: Resolver;
 }
 
 export interface FuzzResult {
@@ -122,9 +126,19 @@ export function readAuthHeaders(cwd: string): Record<string, string> {
 
 const toml = (s: string) => JSON.stringify(s);
 
+/** Hosts fuzz may hit: the load allowlist (base URL and `allowHosts`) plus `fuzz.allowHosts`. Empty with no config. */
+export function fuzzAllowlist(cwd: string): AllowEntry[] {
+  const extra = (loadConfig(cwd) as { fuzz?: { allowHosts?: unknown } }).fuzz?.allowHosts;
+  return [...loadEntries(loadLoadConfig(cwd)), ...(Array.isArray(extra) ? extra.filter(isEntry) : [])];
+}
+
 export async function runFuzz(cwd: string, opts: FuzzOptions): Promise<FuzzResult> {
   if (!/^https?:\/\//.test(opts.baseUrl)) throw new Error('--base-url must be an http(s) URL.');
   const isUrl = /^https?:\/\//.test(opts.spec);
+  // Same rule as load and scan: allowlisted by name, no private resolution, closed with no config.
+  const allow = fuzzAllowlist(cwd);
+  await assertSafeTarget(opts.baseUrl, allow, opts.resolver);
+  if (isUrl) await assertSafeTarget(opts.spec, allow, opts.resolver);
   const spec = isUrl ? opts.spec : resolve(cwd, opts.spec);
   if (!isUrl && !existsSync(spec)) throw new Error(`${opts.spec} does not exist.`);
   const bin = resolveTool('schemathesis', opts.env);
