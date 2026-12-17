@@ -7,4 +7,6 @@ export * from './matrix.ts';
 export * from './perf.ts';
 export * from './png.ts';
 export * from './visual.ts';
+export * from './odiff.ts';
+export * from './triage.ts';
 export * from './cli.ts';

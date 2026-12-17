@@ -1,0 +1,11 @@
+---
+// Placeholder from A17; ticket B03 builds this page. `nav` puts it in the sidebar (src/lib/nav.ts).
+import App from '../../layouts/App.astro';
+import Empty from '../../components/shell/Empty.astro';
+
+export const nav = { label: 'Tests', order: 30, icon: 'flask' };
+---
+
+<App title={nav.label}>
+  <Empty icon={nav.icon} title="No tests yet">Write a test in plain English and it compiles to a Playwright spec in your repo.</Empty>
+</App>

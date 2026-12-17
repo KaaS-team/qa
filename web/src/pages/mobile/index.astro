@@ -1,0 +1,11 @@
+---
+// Placeholder from A17; ticket B09 builds this page. `nav` puts it in the sidebar (src/lib/nav.ts).
+import App from '../../layouts/App.astro';
+import Empty from '../../components/shell/Empty.astro';
+
+export const nav = { label: 'Mobile', order: 80, icon: 'layers' };
+---
+
+<App title={nav.label}>
+  <Empty icon={nav.icon} title="No mobile builds yet">Upload an iOS or Android build to test it.</Empty>
+</App>

@@ -9,6 +9,8 @@ import type { Raster } from './png.ts';
 export interface DiffOptions {
   pixelThreshold: number;
   masks: Rect[];
+  /** Ignore a changed pixel whose colour sits next to it in the other image: antialiased edges and 1px shifts. */
+  antialias?: boolean;
 }
 
 export interface DiffResult {
@@ -25,6 +27,24 @@ export interface DiffResult {
 
 function masked(masks: Rect[], x: number, y: number): boolean {
   return masks.some((m) => x >= m.x && x < m.x + m.width && y >= m.y && y < m.y + m.height);
+}
+
+function distance(a: number[], b: number[]): number {
+  return Math.max(...a.map((v, i) => Math.abs(v - (b[i] ?? 0)))) / 255;
+}
+
+/** True when some pixel in the 3x3 block around (x, y) of `img` is within `threshold` of `colour`. */
+function nearby(img: Raster, x: number, y: number, colour: number[], threshold: number): boolean {
+  for (let dy = -1; dy <= 1; dy++) {
+    for (let dx = -1; dx <= 1; dx++) {
+      const nx = x + dx;
+      const ny = y + dy;
+      if (nx < 0 || ny < 0 || nx >= img.width || ny >= img.height) continue;
+      const o = (ny * img.width + nx) * 4;
+      if (distance([img.data[o] ?? 0, img.data[o + 1] ?? 0, img.data[o + 2] ?? 0, img.data[o + 3] ?? 0], colour) <= threshold) return true;
+    }
+  }
+  return false;
 }
 
 export function diffImages(base: Raster, actual: Raster, opts: DiffOptions): DiffResult {
@@ -52,8 +72,8 @@ export function diffImages(base: Raster, actual: Raster, opts: DiffOptions): Dif
       }
       counted++;
       // A pixel present in only one image counts as changed.
-      const dist = a && b ? Math.max(...a.map((v, i) => Math.abs(v - (b[i] ?? 0)))) / 255 : 1;
-      if (dist > opts.pixelThreshold) {
+      const dist = a && b ? distance(a, b) : 1;
+      if (dist > opts.pixelThreshold && !(opts.antialias && a && b && nearby(base, x, y, b, opts.pixelThreshold) && nearby(actual, x, y, a, opts.pixelThreshold))) {
         changed++;
         data.set([255, 0, 0, 255], o);
       }

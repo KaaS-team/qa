@@ -1,0 +1,11 @@
+---
+// Placeholder from A17; ticket B07 builds this page. `nav` puts it in the sidebar (src/lib/nav.ts).
+import App from '../../layouts/App.astro';
+import Empty from '../../components/shell/Empty.astro';
+
+export const nav = { label: 'Insights', order: 70, icon: 'chart' };
+---
+
+<App title={nav.label}>
+  <Empty icon={nav.icon} title="Nothing to chart yet">Coverage over time, time saved and flaky tests show here after a few runs.</Empty>
+</App>

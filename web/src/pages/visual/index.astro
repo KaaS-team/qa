@@ -1,0 +1,11 @@
+---
+// Placeholder from A17; ticket B11 builds this page. `nav` puts it in the sidebar (src/lib/nav.ts).
+import App from '../../layouts/App.astro';
+import Empty from '../../components/shell/Empty.astro';
+
+export const nav = { label: 'Visual review', order: 100, icon: 'target' };
+---
+
+<App title={nav.label}>
+  <Empty icon={nav.icon} title="Nothing to review">Screenshot changes waiting for a decision show here.</Empty>
+</App>

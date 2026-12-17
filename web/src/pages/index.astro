@@ -1,0 +1,11 @@
+---
+// Placeholder from A17; ticket B07 builds the home page.
+import App from '../layouts/App.astro';
+import Empty from '../components/shell/Empty.astro';
+---
+
+<App title="Home">
+  <Empty icon="grid" title="Nothing to show yet" action={{ label: 'Add an application', href: '/apps/' }}>
+    Add an application, then run its tests. Last night's results and coverage show here.
+  </Empty>
+</App>

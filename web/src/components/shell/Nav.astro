@@ -1,0 +1,94 @@
+---
+// The sidebar. Items come from src/pages/*/index.astro, each exporting `nav` (see src/lib/nav.ts). The vendored
+// ui/Sidebar is a static picture for kaas.team demos (aria-hidden, no links), so this draws the same look with
+// real links and reuses the vendored ui/Icon unchanged.
+import Icon from '../../vendor/kaas/ui/Icon.astro';
+import { discoverNav } from '../../lib/nav.ts';
+
+const pages = import.meta.glob<{ nav?: unknown }>('../../pages/*/index.astro', { eager: true });
+const items = discoverNav(pages, Astro.url.pathname);
+const home = Astro.url.pathname === '/';
+---
+
+<nav class="side" aria-label="Main">
+  <a class="ws" href="/">
+    <span class="sq" aria-hidden="true">QA</span>Agentic QA
+  </a>
+  <a class:list={['it', { on: home }]} href="/" aria-current={home ? 'page' : undefined}>
+    <Icon name="grid" />Home
+  </a>
+  {items.map((i) => (
+    <a class:list={['it', { on: i.on }]} href={i.href} aria-current={i.on ? 'page' : undefined}>
+      <Icon name={i.icon} />
+      {i.label}
+    </a>
+  ))}
+</nav>
+
+<style>
+  .side {
+    background: var(--ui-side);
+    border-right: 1px solid var(--ui-line);
+    padding: 12px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    overflow-y: auto;
+  }
+  a {
+    color: inherit;
+    text-decoration: none;
+  }
+  .ws {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 600;
+    padding: 4px 6px 14px;
+    color: var(--ui-ink);
+  }
+  .sq {
+    width: 22px;
+    height: 22px;
+    border-radius: var(--radius-sm);
+    background: var(--ui-ink);
+    color: var(--ui-bg);
+    display: grid;
+    place-items: center;
+    font: 600 var(--text-xs) / 1 var(--sans);
+  }
+  .it {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 5px 6px;
+    border-radius: var(--radius-sm);
+    color: var(--ui-muted);
+    white-space: nowrap;
+  }
+  .it:hover {
+    color: var(--ui-ink);
+  }
+  .it.on {
+    background: var(--ui-soft);
+    color: var(--ui-ink);
+    font-weight: 500;
+    box-shadow: inset 0 0 0 1px var(--ui-line);
+  }
+  @media (max-width: 760px) {
+    .side {
+      position: static;
+      height: auto;
+      flex-direction: row;
+      flex-wrap: wrap;
+      border-right: 0;
+      border-bottom: 1px solid var(--ui-line);
+    }
+    .ws {
+      width: 100%;
+    }
+  }
+</style>

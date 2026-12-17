@@ -17,9 +17,15 @@ jobs:
           cache: npm
       - run: npm ci --ignore-scripts --no-audit --no-fund
       # A pull request runs only the checks its diff reaches, plus the lane fence. Main runs the whole gate.
+      # Branch names reach the shell through env, never through ${{ }} in run, so a crafted name cannot inject.
       - if: github.event_name == 'pull_request'
-        run: python3 scripts/kaas/check-affected.py --run --base origin/${{ github.base_ref }}
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: python3 scripts/kaas/check-affected.py --run --base "origin/$BASE_REF"
       - if: github.event_name == 'pull_request'
-        run: node scripts/check-lane.ts --base origin/${{ github.base_ref }} --branch ${{ github.head_ref }}
+        env:
+          BASE_REF: ${{ github.base_ref }}
+          HEAD_REF: ${{ github.head_ref }}
+        run: node scripts/check-lane.ts --base "origin/$BASE_REF" --branch "$HEAD_REF"
       - if: github.event_name == 'push'
         run: npm run check && npm run build

@@ -1,0 +1,133 @@
+/* The app's own layer over the vendored kaas.team tokens (src/vendor/kaas/base.css, never edited). kaas.team ships
+   one light theme for marketing; the app adds dark by redefining the same tokens, never new ones. The theme follows
+   the system unless the viewer picks one: public/theme.js sets html[data-theme]. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    color-scheme: dark;
+    --page: #0a0a0a;
+    --surface: #111111;
+    --panel: #161616;
+    --tray: #1a1a1a;
+    --ink: #ededed;
+    --muted: #a1a1a1;
+    --faint: #8f8f8f;
+    --line: #262626;
+    --rule: #333333;
+    --track: #262626;
+    --quiet: #4d4d4d;
+    --focus: #60a5fa;
+    --wait-ink: #f8d749;
+    --wait-bg: #2b2405;
+    --fail: #f07186;
+    --fail-bg: #2c0f15;
+    --pass: #4cc38a;
+    --pass-bg: #0c2a1a;
+    --ui-bg: #0f0f0f;
+    --ui-side: #0a0a0a;
+    --ui-line: #262626;
+    --ui-ink: #ededed;
+    --ui-muted: #a1a1a1;
+    --ui-faint: #5c5c5c;
+    --ui-soft: #1c1c1c;
+    --d-blue: #6b9bff;
+    --d-blue-bg: #0f1b33;
+    --d-green: #4cc38a;
+    --d-green-bg: #0c2a1a;
+    --d-amber: #f0a840;
+    --d-amber-bg: #2e1f05;
+    --d-red: #f07171;
+    --d-red-bg: #2e0f0f;
+    --d-violet: #a493ff;
+    --d-violet-bg: #1c1533;
+    --border-a: rgb(255 255 255/0.06);
+    --border-b: rgb(255 255 255/0.12);
+    --tone: rgb(237 237 237/0.55);
+  }
+}
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --page: #0a0a0a;
+  --surface: #111111;
+  --panel: #161616;
+  --tray: #1a1a1a;
+  --ink: #ededed;
+  --muted: #a1a1a1;
+  --faint: #8f8f8f;
+  --line: #262626;
+  --rule: #333333;
+  --track: #262626;
+  --quiet: #4d4d4d;
+  --focus: #60a5fa;
+  --wait-ink: #f8d749;
+  --wait-bg: #2b2405;
+  --fail: #f07186;
+  --fail-bg: #2c0f15;
+  --pass: #4cc38a;
+  --pass-bg: #0c2a1a;
+  --ui-bg: #0f0f0f;
+  --ui-side: #0a0a0a;
+  --ui-line: #262626;
+  --ui-ink: #ededed;
+  --ui-muted: #a1a1a1;
+  --ui-faint: #5c5c5c;
+  --ui-soft: #1c1c1c;
+  --d-blue: #6b9bff;
+  --d-blue-bg: #0f1b33;
+  --d-green: #4cc38a;
+  --d-green-bg: #0c2a1a;
+  --d-amber: #f0a840;
+  --d-amber-bg: #2e1f05;
+  --d-red: #f07171;
+  --d-red-bg: #2e0f0f;
+  --d-violet: #a493ff;
+  --d-violet-bg: #1c1533;
+  --border-a: rgb(255 255 255/0.06);
+  --border-b: rgb(255 255 255/0.12);
+  --tone: rgb(237 237 237/0.55);
+}
+:root[data-theme='light'] {
+  color-scheme: light;
+}
+
+/* The shell: sidebar left, top bar over the page. Under 760px the sidebar folds above the content. */
+body.app {
+  background: var(--ui-bg);
+  color: var(--ui-ink);
+  font-size: var(--text-sm);
+}
+.shell {
+  display: grid;
+  grid-template-columns: 232px minmax(0, 1fr);
+  min-height: 100vh;
+}
+.main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.content {
+  padding: 24px 32px 48px;
+  max-width: 1200px;
+  width: 100%;
+}
+.skip {
+  position: absolute;
+  left: 8px;
+  top: -48px;
+  z-index: 2;
+  padding: 6px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--ui-ink);
+  color: var(--ui-bg);
+}
+.skip:focus {
+  top: 8px;
+}
+@media (max-width: 760px) {
+  .shell {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .content {
+    padding: 16px;
+  }
+}

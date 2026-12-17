@@ -32,3 +32,33 @@ test('a changed flow with no tests ranks first and the todo says to write a test
   assert.deepEqual(ranked.map((r) => [r.feature, r.commits, r.tests]), [['checkout', 2, 0], ['profile', 1, 1]]);
   assert.match(renderTodo(ranked), /^- \[ \] Write a test for Checkout \(checkout\): 2 recent commits, 0 tests/m);
 });
+
+// A12: outcome and risk on the verdict.
+import { buildVerdict, computeOutcome, computeRisk } from '../src/pr/index.ts';
+
+const prRef = { repo: 'acme/shop', number: 7, head_sha: 'a1b2c3d', base_sha: '9f8e7d6' };
+const t = (id: string, flow: string): TestV1 => ({ ...covering, id, flow, title: id });
+const runWith = (cases: Array<[string, 'passed' | 'failed' | 'error']>) => ({
+  schema: 'run.v1' as const, id: 'r1', trigger: 'pr' as const, target_url: 'https://p.example', commit: 'a1b2c3d',
+  cache_mode: 'replay' as const, started_at: '2026-12-17T10:00:00Z', cases: cases.map(([test_id, status]) => ({ test_id, status })),
+});
+
+test('outcome: pass, partial, bug and nothing tested', () => {
+  const tests = [t('checkout-a', 'checkout'), t('checkout-b', 'checkout')];
+  const go = (cases: Array<[string, 'passed' | 'failed' | 'error']>) =>
+    buildVerdict({ pr: prRef, runId: 'r1', files: ['src/checkout/cart.ts'], tests, knowledge, run: cases.length ? runWith(cases) : undefined }).verdict.outcome;
+  assert.equal(go([['checkout-a', 'passed'], ['checkout-b', 'passed']]), 'fully-verified');
+  assert.equal(go([['checkout-a', 'passed']]), 'partially-verified');
+  assert.equal(go([['checkout-a', 'passed'], ['checkout-b', 'failed']]), 'bugs-found');
+  assert.equal(go([]), 'cant-verify');
+  assert.equal(computeOutcome('skipped', []), 'cant-verify');
+});
+
+test('risk: docs low, sensitive path high, no knowledge unknown, small change low', () => {
+  assert.equal(computeRisk(['README.md'], undefined, 0), 'low');
+  assert.equal(computeRisk(['src/auth/session.ts'], knowledge, 1), 'high');
+  assert.equal(computeRisk(Array.from({ length: 20 }, (_, i) => `src/m${i}.ts`), knowledge, 1), 'high');
+  assert.equal(computeRisk(['src/widget.ts'], undefined, 0), 'unknown');
+  assert.equal(computeRisk(['src/a.ts', 'src/b.ts', 'src/c.ts', 'src/d.ts', 'src/e.ts', 'src/f.ts', 'src/g.ts', 'src/h.ts'], knowledge, 1), 'medium');
+  assert.equal(computeRisk(['src/profile/form.ts'], knowledge, 1), 'low');
+});

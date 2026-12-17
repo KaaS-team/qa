@@ -88,3 +88,33 @@ test('no ticket owns a shared file, and held docs go only to their tickets', () 
     for (const [p, ids] of Object.entries(HELD)) if (!ids.includes(t.id)) assert.deepEqual(outside(t, [p]), [p], `${t.id} owns held ${p}`);
   }
 });
+
+// A branch name or PR text is attacker-chosen. Inside run it becomes shell code; through env it stays a string.
+const UNSAFE = /\$\{\{[^}]*(github\.(head_ref|base_ref|event\.)|inputs\.)/;
+
+export function unsafeRunLines(file: string, text: string): string[] {
+  const bad: string[] = [];
+  let runIndent = -1;
+  for (const [i, line] of text.split('\n').entries()) {
+    const indent = line.search(/\S/);
+    if (runIndent >= 0 && indent >= 0 && indent <= runIndent) runIndent = -1;
+    const m = /^(\s*)(?:-\s+)?run:\s*(.*)$/.exec(line);
+    if (m) runIndent = (m[1] ?? '').length;
+    const body = m ? (m[2] ?? '') : runIndent >= 0 ? line : '';
+    if (UNSAFE.test(body)) bad.push(`${file}:${i + 1}`);
+  }
+  return bad;
+}
+
+test('the injection scan flags a ref in run and allows it in env', () => {
+  assert.deepEqual(unsafeRunLines('x', '      - run: echo ${{ github.head_ref }}'), ['x:1']);
+  assert.deepEqual(unsafeRunLines('x', '      - run: |\n          echo ${{ github.event.pull_request.title }}'), ['x:2']);
+  assert.deepEqual(unsafeRunLines('x', '      - env:\n          H: ${{ github.head_ref }}\n        run: echo "$H"'), []);
+});
+
+test('no workflow run step interpolates a ref, head or event field', () => {
+  const dir = '.github/workflows';
+  const files = [...readdirSync(dir).map((f) => join(dir, f)), ...(existsSync('action.yml') ? ['action.yml'] : [])];
+  const bad = files.flatMap((f) => unsafeRunLines(f, readFileSync(f, 'utf8')));
+  assert.deepEqual(bad, [], 'pass these values through env and quote them');
+});

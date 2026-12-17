@@ -1,0 +1,11 @@
+---
+// Placeholder from A17; ticket B01 builds this page. `nav` puts it in the sidebar (src/lib/nav.ts).
+import App from '../../layouts/App.astro';
+import Empty from '../../components/shell/Empty.astro';
+
+export const nav = { label: 'Applications', order: 10, icon: 'box' };
+---
+
+<App title={nav.label}>
+  <Empty icon={nav.icon} title="No applications yet">Add the app you want tested and the environments it runs in.</Empty>
+</App>
