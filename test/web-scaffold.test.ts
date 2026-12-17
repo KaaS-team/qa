@@ -126,11 +126,11 @@ test('the api client reads /api/v1 and turns every failure into a value', async 
   assert.deepEqual(await getJson('runs', ok), { ok: true, data: { runs: [] } });
   assert.deepEqual(seen, ['/api/v1/runs']);
   const missing = (async () => new Response('no', { status: 404 })) as unknown as typeof fetch;
-  assert.deepEqual(await getJson('runs', missing), { ok: false, status: 404, message: 'The dashboard answered 404.' });
+  assert.deepEqual(await getJson('runs', missing), { ok: false, status: 404, message: 'We could not load this page. Try again in a minute.' });
   const down = (async () => {
     throw new TypeError('fetch failed');
   }) as unknown as typeof fetch;
   assert.equal((await getJson('runs', down)).ok, false);
   const html = (async () => new Response('<html>', { status: 200 })) as unknown as typeof fetch;
-  assert.deepEqual(await getJson('runs', html), { ok: false, status: 200, message: 'The dashboard answered with something that is not JSON.' });
+  assert.deepEqual(await getJson('runs', html), { ok: false, status: 200, message: 'We could not load this page. Try again in a minute.' });
 });

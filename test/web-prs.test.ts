@@ -155,7 +155,7 @@ test('loadPrs asks /api/v1/prs with the filter and turns empty and failure into 
   assert.equal(seen[1], '/api/v1/prs');
   assert.ok(settled.state === 'list' && settled.poll === undefined);
   assert.deepEqual(await loadPrs('', answer({ prs: [] })), { state: 'empty' });
-  assert.deepEqual(await loadPrs('', answer({ error: 'no' }, 500)), { state: 'error', message: 'The dashboard answered 500.' });
+  assert.deepEqual(await loadPrs('', answer({ error: 'no' }, 500)), { state: 'error', message: 'We could not load this page. Try again in a minute.' });
 });
 
 test('the page renders from the API in the browser, with no inline markup from data', () => {
