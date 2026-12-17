@@ -7,8 +7,10 @@ import { tmpdir } from 'node:os';
 import { delimiter, join } from 'node:path';
 import type { FindingV1 } from '../contracts/index.ts';
 import { ToolMissing, resolveTool, runTool, writeFindings } from '../modes/index.ts';
+import { NetRefused, type AllowEntry, type Resolver } from '../net/index.ts';
 import { redactText } from '../redact/index.ts';
 import { CONFIG_FILE, STATE_DIR } from '../runner/run.ts';
+import { assertResolvedTarget } from './target.ts';
 
 export const ZAP_IMAGE = 'ghcr.io/zaproxy/zaproxy:stable';
 
@@ -18,7 +20,7 @@ export class TargetRefused extends Error {}
 const SEVERITY: Record<string, FindingV1['severity']> = { '3': 'critical', '2': 'major', '1': 'minor', '0': 'info' };
 
 /** Allowed targets from config. Raw read, so a bad `security` block never breaks other commands. */
-export function allowedTargets(cwd: string): string[] {
+export function allowedTargets(cwd: string): AllowEntry[] {
   const p = join(cwd, CONFIG_FILE);
   if (!existsSync(p)) return [];
   let cfg: unknown;
@@ -28,7 +30,7 @@ export function allowedTargets(cwd: string): string[] {
     throw new Error(`${CONFIG_FILE} is not valid JSON.`);
   }
   const list = (cfg as { security?: { allowed_targets?: unknown } }).security?.allowed_targets;
-  return Array.isArray(list) ? list.filter((x): x is string => typeof x === 'string') : [];
+  return Array.isArray(list) ? list.filter((x): x is AllowEntry => typeof x === 'string' || (typeof x === 'object' && x !== null && typeof (x as { host?: unknown }).host === 'string')) : [];
 }
 
 function parseTarget(target: string): URL {
@@ -43,9 +45,10 @@ function parseTarget(target: string): URL {
 }
 
 /** Throws TargetRefused unless the target's origin (or bare host) is in the allowlist. Returns the URL. */
-export function assertAllowed(target: string, allowed: string[]): URL {
+export function assertAllowed(target: string, allowed: AllowEntry[]): URL {
   const u = parseTarget(target);
-  const ok = allowed.some((a) => {
+  const ok = allowed.some((entry) => {
+    const a = typeof entry === 'string' ? entry : entry.host;
     try {
       return new URL(a).origin === u.origin;
     } catch {
@@ -132,9 +135,19 @@ export async function runSecurity(o: {
   runId?: string;
   env?: NodeJS.ProcessEnv;
   timeoutMs?: number;
+  /** Resolves host names for the net guard. Tests pass a fake; the default is real DNS. */
+  resolver?: Resolver;
 }): Promise<SecurityResult> {
   const env = o.env ?? process.env;
-  const u = assertAllowed(o.target, allowedTargets(o.cwd));
+  const allowed = allowedTargets(o.cwd);
+  assertAllowed(o.target, allowed);
+  let u: URL;
+  try {
+    u = await assertResolvedTarget(o.target, allowed, o.resolver);
+  } catch (e) {
+    if (e instanceof NetRefused) throw new TargetRefused(e.message);
+    throw e;
+  }
   const runId = o.runId ?? `security-${new Date().toISOString().replace(/[:.]/g, '-')}`;
   const work = mkdtempSync(join(tmpdir(), 'kaas-qa-zap-'));
   chmodSync(work, 0o777); // the ZAP container user must be able to write its report here
