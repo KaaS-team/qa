@@ -115,7 +115,9 @@ export async function runMode(mode: Mode): Promise<number> {
         extra.push(chat);
         writeConfig({});
         process.env['LLM_EVAL_URL'] = chat.url;
-        return await command('llm-eval', ['--config', join(here, 'llm-eval', 'promptfooconfig.yaml')]);
+        // llm-eval only reads a config inside the project folder, so the demo copies it into the workspace.
+        cpSync(join(here, 'llm-eval', 'promptfooconfig.yaml'), join(WORKSPACE, 'promptfooconfig.yaml'));
+        return await command('llm-eval', ['--config', 'promptfooconfig.yaml']);
       }
       case 'voice': {
         const agent = await voiceAgent();

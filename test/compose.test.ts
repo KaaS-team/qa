@@ -18,6 +18,7 @@ test('the kit has qa, runner, litellm and the Langfuse stack', () => {
 test('every image is pinned by an exact version', () => {
   assert.ok(images.length >= 9, `found ${images.length} images`);
   for (const image of images) {
+    if (/@sha256:[0-9a-f]{64}$/.test(image)) continue; // a digest pin is exact
     const tag = /:([^:/]+)$/.exec(image.replace(/\$\{[^}]*\}/g, (v) => (/:-([^}]+)\}/.exec(v)?.[1] ?? '')))?.[1];
     assert.ok(tag, `${image} has no tag`);
     assert.doesNotMatch(tag, /^(latest|main|stable|edge|\d+)$/, `${image} is not pinned`);
