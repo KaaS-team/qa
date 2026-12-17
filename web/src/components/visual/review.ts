@@ -5,6 +5,7 @@
  */
 import { getJson } from '../../lib/api.ts';
 import {
+  findingLine,
   FILTERS,
   VIEWS,
   chipFor,
@@ -160,7 +161,7 @@ async function start(host: HTMLElement): Promise<void> {
     const title = el('div', 'vr-title');
     title.append(el('h2', undefined, s.step), chip(s));
     head.append(title, el('p', 'vr-why', why(s)));
-    if (s.finding) head.append(el('p', 'vr-meta', `${s.finding.title} Run ${s.finding.run_id}, severity ${s.finding.severity}.`));
+    if (s.finding) head.append(el('p', 'vr-meta', findingLine(s.finding)));
 
     const tabs = el('div', 'vr-tabs');
     tabs.setAttribute('role', 'group');

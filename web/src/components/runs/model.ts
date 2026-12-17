@@ -81,6 +81,11 @@ export interface CaseBody {
   steps: StepView[];
 }
 
+/** The video's first frame before it plays: the first step's screenshot, so the player never shows a blank or a spinner. */
+export function posterOf(body: Pick<CaseBody, 'steps'>): string | null {
+  return body.steps.find((s) => s.screenshot_url)?.screenshot_url ?? null;
+}
+
 export interface Filters {
   outcome: string;
   trigger: string;

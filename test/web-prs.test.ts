@@ -28,11 +28,13 @@ test('the route lists every demo verdict with an outcome, a risk and a checklist
   assert.ok(rows.length > 0);
   for (const r of rows) {
     assert.ok(['fully-verified', 'partially-verified', 'bugs-found', 'cant-verify'].includes(r.outcome), r.outcome);
-    assert.ok(['low', 'medium', 'high', 'unknown'].includes(r.risk), r.risk);
+    assert.ok(['low', 'medium', 'high'].includes(r.risk as string), `demo PR ${r.number} has a computed risk, not ${r.risk}`);
     assert.ok(Array.isArray(r.checklist));
   }
   const failing = rows.find((r) => r.verdict === 'fail')!;
   assert.equal(failing.outcome, 'bugs-found');
+  assert.equal(failing.risk, 'high', 'a checkout payment change is high risk');
+  assert.ok(new Set(rows.map((r) => r.risk)).size >= 2, 'the demo shows more than one risk level');
   const skipped = rows.find((r) => r.verdict === 'skipped')!;
   assert.deepEqual(skipped.checklist, []);
   assert.equal(skipped.live, false);
@@ -129,7 +131,10 @@ test('the page model gives each outcome its badge and each risk its qa:risk labe
   assert.deepEqual(prView(row({ outcome: 'fully-verified' })).outcome.tone, 'ok');
   assert.deepEqual(prView(row({ outcome: 'cant-verify' })).outcome.label, "Can't verify");
   assert.deepEqual(prView(row({ risk: 'high' })).risk, { label: 'qa:risk:high', tone: 'bad' });
-  assert.equal(prView(row({ checklist: [] })).progress, 'No flows affected');
+  assert.equal(prView(row({ checklist: [], affected_flows: [] })).progress, 'No flows affected');
+  assert.equal(prView(row({ checklist: [], affected_flows: ['returns'] })).progress, 'No test covers the affected flow yet');
+  assert.equal(prView(row({ checklist: [] })).progress, 'No test covers the 2 affected flows yet');
+  assert.equal(prView(row({ risk: null })).risk, null, 'a verdict with no risk shows no label');
   assert.deepEqual(prView(row({ outcome: 'later' as never })).outcome, { label: 'Unknown', tone: 'mute' });
   assert.deepEqual(
     FILTERS.map((f) => f.value),

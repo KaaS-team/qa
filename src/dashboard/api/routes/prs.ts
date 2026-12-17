@@ -18,7 +18,8 @@ export interface PrRow {
   head_sha: string;
   verdict: VerdictV1['verdict'];
   outcome: PrOutcome;
-  risk: PrRisk;
+  /** Null for a verdict written before risk existed: the page shows no label rather than a guess. */
+  risk: PrRisk | null;
   /** True while any checklist line is still pending, so the page keeps polling. */
   live: boolean;
   run_id: string;
@@ -45,7 +46,7 @@ export function prRow(store: Store, v: VerdictV1): PrRow {
     head_sha: v.pr.head_sha,
     verdict: v.verdict,
     outcome: v.outcome ?? computeOutcome(v.verdict, checklist),
-    risk: v.risk ?? 'unknown',
+    risk: v.risk ?? null,
     live: checklist.some((i) => i.status === 'pending') && v.verdict !== 'skipped',
     run_id: v.run_id,
     summary: v.for_agent.summary || v.reasons.map((r) => r.message).join(' '),

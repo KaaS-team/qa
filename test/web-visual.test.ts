@@ -12,6 +12,7 @@ import { triageOf } from '../src/dashboard/api/routes/visual.ts';
 import type { Store } from '../src/dashboard/data.ts';
 import {
   chipFor,
+  findingLine,
   filterCount,
   filterSteps,
   overlayOpacity,
@@ -211,4 +212,11 @@ test('the page draws with textContent only, keeps styles and script in files, an
   const page = readFileSync('web/src/pages/visual/index.astro', 'utf8');
   assert.match(page, /import Review from '\.\.\/\.\.\/components\/visual\/Review\.astro'/);
   assert.match(script, /The web app is read only\. Run this in the repository/);
+});
+
+test('the finding line ends its title as a sentence before the run and severity', () => {
+  assert.equal(findingLine({ title: 'The Pay button moved below the card form', run_id: 'run-0049', severity: 'major' }), 'The Pay button moved below the card form. Run run-0049, severity major.');
+  assert.equal(findingLine({ title: 'Totals are wrong!', run_id: 'run-1', severity: 'minor' }), 'Totals are wrong! Run run-1, severity minor.');
+  const review = readFileSync(new URL('../web/src/components/visual/review.ts', import.meta.url), 'utf8');
+  assert.match(review, /findingLine\(s\.finding\)/, 'the review page builds the line with findingLine');
 });

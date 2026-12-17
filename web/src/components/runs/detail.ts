@@ -13,6 +13,7 @@ import {
   duration,
   label,
   nameOf,
+  posterOf,
   pickCase,
   pickStep,
   runViewPath,
@@ -174,7 +175,7 @@ function drawCase(body: CaseBody): void {
     caseEl,
     h('div', { class: 'rn-title' }, h('h2', {}, body.test_id), chip(tone(body.case.status), label(body.case.status)), body.trace_url ? h('a', { class: 'rn-btn', href: body.trace_url, download: '' }, 'Download Playwright trace') : null),
     body.what_broke ? h('div', { class: 'rn-whatbroke', role: 'note' }, h('strong', {}, 'What broke: '), body.what_broke) : null,
-    body.video_url ? h('video', { class: 'rn-video', src: body.video_url, controls: true, preload: 'metadata' }) : h('p', { class: 'rn-muted' }, 'No video for this case.'),
+    body.video_url ? h('video', { class: 'rn-video', src: body.video_url, poster: posterOf(body), controls: true, preload: 'metadata', 'aria-label': `Recording of ${body.test_id}` }) : h('p', { class: 'rn-muted' }, 'No video for this case.'),
     h('div', { class: 'rn-split' }, h('section', { 'aria-label': 'Step trace' }, h('h3', { class: 'rn-h' }, 'What the agent did'), h('ol', { class: 'rn-steps' }, steps)), stepBox),
   );
   drawStep(body, stepBox);

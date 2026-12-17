@@ -100,8 +100,25 @@
   stroke-linecap: round;
 }
 .iq-bars {
-  width: 100%;
-  height: 160px;
+  display: block;
+  max-width: 100%;
+  height: auto;
+  overflow: visible;
+}
+.iq-bars text {
+  font: 500 12px var(--sans);
+  fill: var(--ui-muted);
+}
+.iq-bars .iq-val {
+  fill: var(--ui-ink);
+  font-variant-numeric: tabular-nums;
+}
+.iq-bars .iq-grid {
+  stroke: var(--ui-line);
+  stroke-dasharray: 2 4;
+}
+.iq-bars .iq-base {
+  stroke: var(--ui-line);
 }
 .iq-bars rect {
   fill: var(--d-blue);

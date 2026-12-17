@@ -101,16 +101,12 @@ import Empty from '../shell/Empty.astro';
     font-weight: 600;
     font-variant-numeric: tabular-nums;
   }
+  /* One column: the graph takes the full main width, so a map four or five columns deep shows whole at 1440
+     instead of scrolling its last column out of sight. The detail panel sits under it. */
   .appmap .mgrid {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(260px, 340px);
+    grid-template-columns: minmax(0, 1fr);
     gap: 16px;
-    align-items: start;
-  }
-  @media (max-width: 900px) {
-    .appmap .mgrid {
-      grid-template-columns: minmax(0, 1fr);
-    }
   }
   .appmap .mgraph {
     padding: 0;

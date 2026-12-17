@@ -15,7 +15,7 @@ export interface PrRow {
   head_sha: string;
   verdict: 'pass' | 'fail' | 'unverified' | 'skipped';
   outcome: Outcome;
-  risk: Risk;
+  risk: Risk | null;
   live: boolean;
   run_id: string;
   summary: string;
@@ -65,14 +65,17 @@ export interface PrView {
   repo: string;
   sha: string;
   outcome: Badge;
-  risk: Badge;
+  risk: Badge | null;
   live: boolean;
   summary: string;
   progress: string;
   lines: CheckLine[];
 }
 
-/** One row as the page shows it. An outcome or risk the page does not know reads as Unknown, never blank. */
+/**
+ * One row as the page shows it. An outcome the page does not know reads as Unknown, never blank. A verdict with no
+ * risk shows no risk label.
+ */
 export function prView(p: PrRow): PrView {
   const lines = p.checklist.map((i) => ({ flow: i.flow, testId: i.test_id, ...(ITEM[i.status] ?? ITEM.pending) }));
   const done = p.checklist.filter((i) => i.status !== 'pending').length;
@@ -82,12 +85,20 @@ export function prView(p: PrRow): PrView {
     repo: p.repo,
     sha: p.head_sha.slice(0, 7),
     outcome: OUTCOME_BADGE[p.outcome] ?? FALLBACK,
-    risk: RISK_BADGE[p.risk] ?? { label: `qa:risk:${p.risk}`, tone: 'mute' },
+    risk: p.risk ? (RISK_BADGE[p.risk] ?? { label: `qa:risk:${p.risk}`, tone: 'mute' }) : null,
     live: p.live,
     summary: p.summary,
-    progress: p.checklist.length === 0 ? 'No flows affected' : `${done} of ${p.checklist.length} checked`,
+    progress: progressOf(p, done),
     lines,
   };
+}
+
+/** `2 of 3 checked`; with no lines, either the diff reached no flow or no test covers the flows it reached. */
+function progressOf(p: PrRow, done: number): string {
+  if (p.checklist.length) return `${done} of ${p.checklist.length} checked`;
+  const n = p.affected_flows.length;
+  if (n === 0) return 'No flows affected';
+  return n === 1 ? 'No test covers the affected flow yet' : `No test covers the ${n} affected flows yet`;
 }
 
 export const FILTERS: { value: '' | Outcome; label: string }[] = [

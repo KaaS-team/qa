@@ -20,7 +20,8 @@ function card(v: PrView): HTMLElement {
   const name = el('div', 'pr-name');
   name.append(el('strong', undefined, v.title), el('span', 'pr-repo', v.repo), el('code', 'pr-sha', v.sha));
   const badges = el('div', 'pr-badges');
-  badges.append(chip(v.outcome.label, v.outcome.tone), chip(v.risk.label, v.risk.tone, false));
+  badges.append(chip(v.outcome.label, v.outcome.tone));
+  if (v.risk) badges.append(chip(v.risk.label, v.risk.tone, false));
   if (v.live) badges.append(chip('Live', 'info'));
   head.append(name, badges);
   li.append(head);

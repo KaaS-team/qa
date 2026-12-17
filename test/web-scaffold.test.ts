@@ -134,3 +134,13 @@ test('the api client reads /api/v1 and turns every failure into a value', async 
   const html = (async () => new Response('<html>', { status: 200 })) as unknown as typeof fetch;
   assert.deepEqual(await getJson('runs', html), { ok: false, status: 200, message: 'We could not load this page. Try again in a minute.' });
 });
+
+test('the sidebar colour runs the full page height from one width', () => {
+  // The sidebar is sticky at one screen tall, so on a long page the shell column must paint the side colour and its
+  // rule itself, and from the same --side-w as the grid, or the two drift apart.
+  const app = readFileSync('web/src/styles/app.css', 'utf8');
+  const shell = readFileSync('web/src/components/shell/shell.css', 'utf8');
+  assert.match(app, /\.shell \{[^}]*--side-w: \d+px;[^}]*grid-template-columns: var\(--side-w\) /, 'the grid takes its column from --side-w');
+  const frame = /body\.app > \.shell \{([^}]*)\}/.exec(shell)?.[1] ?? '';
+  assert.match(frame, /background: linear-gradient\(\s*90deg,\s*var\(--ui-side\) calc\(var\(--side-w\) - 1px\),\s*var\(--ui-line\) calc\(var\(--side-w\) - 1px\) var\(--side-w\),\s*var\(--ui-bg\) var\(--side-w\)\s*\)/, 'the shell paints the side column and its rule to the foot');
+});

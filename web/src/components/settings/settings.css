@@ -5,8 +5,15 @@
   gap: 16px;
   max-width: 880px;
 }
-.settings .lead {
+/* Not .lead: the kaas.team base makes .lead a large intro line, and this is a one-line status. */
+.settings .status-note {
+  margin: 0;
+  padding: 10px 14px;
+  border: 1px solid var(--ui-line);
+  border-radius: var(--radius-box);
+  background: var(--ui-side);
   color: var(--ui-muted);
+  font-size: var(--text-sm);
 }
 .settings .warn {
   padding: 12px 16px;
@@ -73,7 +80,6 @@
 }
 .settings dt {
   color: var(--ui-muted);
-  text-transform: capitalize;
 }
 .settings dd {
   margin: 0;

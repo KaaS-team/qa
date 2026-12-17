@@ -135,20 +135,32 @@ export interface Bar {
   y: number;
   width: number;
   height: number;
+  /** The percent written over the bar. */
+  value: string;
+  /** The date written under the bar, or empty when there are too many days to name each one. */
+  day: string;
   label: string;
 }
 
-/** Bars for coverage per day in a w by h box, oldest on the left. */
-export function coverageBars(days: CoverageDay[], w: number, h: number, gap = 4): Bar[] {
+/**
+ * Bars for coverage per day in a w by h box, oldest on the left. Each bar sits in its own slot and is at most
+ * maxWidth wide, so two days read as two bars and not two walls. With many days only about seven are named.
+ */
+export function coverageBars(days: CoverageDay[], w: number, h: number, gap = 4, maxWidth = 72): Bar[] {
   if (days.length === 0) return [];
-  const width = Math.max(1, (w - gap * (days.length - 1)) / days.length);
+  const slot = w / days.length;
+  const width = Math.max(1, Math.min(maxWidth, slot - gap));
+  const every = Math.ceil(days.length / 7);
   return days.map((d, i) => {
     const height = +((h * Math.min(100, Math.max(0, d.percent))) / 100).toFixed(1);
+    const named = i % every === 0 || i === days.length - 1;
     return {
-      x: +(i * (width + gap)).toFixed(1),
+      x: +(i * slot + (slot - width) / 2).toFixed(1),
       y: +(h - height).toFixed(1),
       width: +width.toFixed(1),
       height,
+      value: `${d.percent}%`,
+      day: named ? shortDate(d.date) : '',
       label: `${shortDate(d.date)}: ${d.tests_run} of ${d.tests_total} tests ran (${d.percent}%), ${d.passed} passed, ${d.failed} failed`,
     };
   });
@@ -166,6 +178,11 @@ export function timeSavedStats(t: TimeSaved): Stat[] {
     { label: 'Cases run', value: String(t.cases), note: `Machine time ${formatDuration(t.automated_ms)}.` },
     { label: 'Replayed from cache', value: String(t.cache_hits), note: 'Cases that made no model call.' },
   ];
+}
+
+/** The flaky row's name: the test title, with its id under it only when the two differ. */
+export function flakyName(f: Pick<FlakyTest, 'title' | 'test_id'>): { title: string; id?: string } {
+  return f.title && f.title !== f.test_id ? { title: f.title, id: f.test_id } : { title: f.test_id };
 }
 
 export function flakyNote(f: FlakyTest): string {

@@ -35,7 +35,7 @@ test('suggested-test cards are the knowledge graph features no test covers, with
   assert.equal(returns.persona, 'shopper');
   assert.equal(returns.secret_ref, 'QA_SHOPPER_LOGIN');
   assert.match(returns.why, /needs a signed in user/);
-  assert.deepEqual(returns.steps, ['Open the Returns page at /account/returns']);
+  assert.deepEqual(returns.steps, ['Open the Sign in page', 'Open Returns']);
   assert.deepEqual(suggest(undefined, []), []);
 });
 
@@ -51,7 +51,7 @@ test('a chat from a card drafts a *.qa.md the compiler reads, as a diff that cre
   assert.equal(t.title, 'A shopper returns a mug');
   assert.equal(t.flow, 'returns');
   assert.equal(t.persona, 'shopper');
-  assert.deepEqual(t.steps.map((s) => s.text), ['Open the Returns page at /account/returns', 'Select Start a return', 'Pick the blue mug']);
+  assert.deepEqual(t.steps.map((s) => s.text), ['Open the Sign in page', 'Open Returns', 'Select Start a return', 'Pick the blue mug']);
   assert.deepEqual(t.expectations, ['The Returns page loads without an error', 'The return label is offered']);
   assert.deepEqual(t.preconditions, ['Signed in as shopper with the secret QA_SHOPPER_LOGIN']);
   assert.deepEqual(d.secrets, ['QA_SHOPPER_LOGIN']);

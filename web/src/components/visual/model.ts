@@ -79,6 +79,12 @@ export function chipFor(s: ReviewStep): { text: string; tone: Tone } {
   return { text: text[s.triage.label], tone: tone[s.triage.label] };
 }
 
+/** The finding as one line: its title as a sentence, then the run and severity. */
+export function findingLine(f: { title: string; run_id: string; severity: string }): string {
+  const title = f.title.trim();
+  return `${/[.!?]$/.test(title) ? title : `${title}.`} Run ${f.run_id}, severity ${f.severity}.`;
+}
+
 /** One line under the step name: why it is in the list. */
 export function why(s: ReviewStep): string {
   if (s.status === 'new') return 'No baseline yet. Approve to make this screenshot the baseline.';

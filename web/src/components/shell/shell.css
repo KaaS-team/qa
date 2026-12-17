@@ -12,8 +12,20 @@ html:has(body.app) {
 body.app > .shell {
   padding: 0;
   border-radius: 0;
-  background: var(--ui-bg);
   box-shadow: none;
+  /* The sidebar is sticky at one screen tall, so the column itself carries its colour and rule to the page's foot;
+     otherwise a long page (or a full-page screenshot) shows the sidebar ending after the first screen. */
+  background: linear-gradient(
+    90deg,
+    var(--ui-side) calc(var(--side-w) - 1px),
+    var(--ui-line) calc(var(--side-w) - 1px) var(--side-w),
+    var(--ui-bg) var(--side-w)
+  );
+}
+@media (max-width: 760px) {
+  body.app > .shell {
+    background: var(--ui-bg);
+  }
 }
 
 /* Buttons and button links. `.primary` is the one main action on a page. */

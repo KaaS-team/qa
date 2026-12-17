@@ -10,7 +10,7 @@ export const nav = { label: 'Settings', order: 900, icon: 'sliders' };
 
 <App title={nav.label}>
   <div class="settings">
-    <p class="lead" data-settings="status" role="status">Loading settings from the dashboard.</p>
+    <p class="status-note" data-settings="status" role="status">Loading settings from the dashboard.</p>
     <div class="warn" data-settings="warnings" role="alert" hidden></div>
     <Section id="models" icon="bot" title="Models">
       Which model runs each step, through which gateway, and the spend cap that stops the next call once reached.

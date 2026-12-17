@@ -142,9 +142,19 @@ import Empty from '../shell/Empty.astro';
   }
   .load :global(.chart .val) {
     fill: var(--ui-ink);
+    /* A halo in the card colour, so a limit line drawn through a value never strikes the number out. */
+    paint-order: stroke;
+    stroke: var(--ui-bg);
+    stroke-width: 4px;
+    stroke-linejoin: round;
   }
-  .load :global(.chart .limit-lbl) {
+  .load :global(.chart .limit-lbl),
+  .load :global(.chart .val.over) {
     fill: var(--d-red);
+  }
+  .load :global(.chart .grid) {
+    stroke: var(--ui-line);
+    stroke-dasharray: 2 4;
   }
   .load :global(.thresholds) {
     width: 100%;

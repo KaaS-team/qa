@@ -66,7 +66,7 @@ export function modelRows(m: ProjectSettings['models']): Row[] {
 export function routeRows(m: ProjectSettings['models'], steps: readonly string[] = ['plan', 'act', 'judge', 'triage']): Row[] {
   return steps.map((step) => {
     const r = m.routes.find((x) => x.step === step);
-    return { label: step, value: r ? r.model : `Default (${m.model ?? 'provider default'})` };
+    return { label: step.charAt(0).toUpperCase() + step.slice(1), value: r ? r.model : `Default (${m.model ?? 'provider default'})` };
   });
 }
 

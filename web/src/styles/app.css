@@ -96,8 +96,9 @@ body.app {
   font-size: var(--text-sm);
 }
 .shell {
+  --side-w: 232px;
   display: grid;
-  grid-template-columns: 232px minmax(0, 1fr);
+  grid-template-columns: var(--side-w) minmax(0, 1fr);
   min-height: 100vh;
 }
 .main {

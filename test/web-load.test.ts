@@ -101,7 +101,7 @@ test('numbers read the way a person says them', () => {
 test('the latency chart scales to the larger of the slowest figure and the limit, and marks bars over the limit', () => {
   const c = latencyBars({ med: 310, p95: 1250.5, max: 2100 }, 800, 300, 100);
   assert.equal(c.top, 2500);
-  assert.deepEqual(c.bars.map((b) => [b.label, b.over]), [['median', false], ['p95', true], ['max', true]]);
+  assert.deepEqual(c.bars.map((b) => [b.label, b.over]), [['median', false], ['p95', true], ['max', false]], 'the limit is on p95, so only the p95 bar is judged by it');
   assert.equal(c.limitY, 68, 'the limit line sits at 800 of 2500');
   for (const b of c.bars) {
     assert.equal(Math.round(b.y + b.h), 100, `${b.label} stands on the axis`);
@@ -143,3 +143,9 @@ test('the load page is a nav item that renders LoadView, whose script is a file 
   assert.match(script, /getJson<\{ runs: LoadRun\[\] \}>\('load'\)/);
   assert.doesNotMatch(script, /innerHTML|outerHTML|insertAdjacentHTML|\.style\b|setAttribute\('style'/);
 });
+
+test('chart values carry a halo, so the limit line never runs through a number', () => {
+  const css = readFileSync('web/src/components/load/LoadView.astro', 'utf8');
+  assert.match(css, /\.chart \.val\) \{[^}]*paint-order: stroke;[^}]*stroke: var\(--ui-bg\);/);
+});
+

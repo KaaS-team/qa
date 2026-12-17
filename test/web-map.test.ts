@@ -121,12 +121,22 @@ test('GET /api/v1/map answers the demo workspace, and null before anything is ex
   assert.ok(map.pages.some((p) => p.coverage !== 'untested'), 'some demo page is covered');
   assert.ok(map.pages.some((p) => p.coverage === 'untested'), 'some demo page is a gap');
   assert.doesNotMatch(JSON.stringify(res.body), /secret_ref|QA_SHOPPER_LOGIN/);
+  // The demo is what the screenshots and the live demo show: a graph where only Home links anywhere draws as one
+  // column of start pages. Every demo page sits one or more links from Home, so the map spreads into columns.
+  const cols = new Map(layout(map.pages, map.edges).nodes.map((n) => [n.id, n.col]));
+  assert.deepEqual([...cols].filter(([id, c]) => c === 0 && id !== 'home'), [], 'only Home starts the demo map');
+  assert.ok(Math.max(...cols.values()) >= 2, 'the demo map is at least three columns deep');
+  for (const e of map.edges) assert.ok(cols.get(e.to)! > cols.get(e.from)!, `${e.from} to ${e.to} points right, not into its own column`);
+  // At 1440 the main column is 1440 - 232 (sidebar) - 64 (padding) wide, and the graph card takes all of it.
+  assert.ok(layout(map.pages, map.edges).width <= 1440 - 232 - 64, 'the demo map shows whole at 1440, no column scrolled away');
+  const css = readFileSync('web/src/components/map/MapView.astro', 'utf8');
+  assert.match(css, /\.appmap \.mgrid \{\s*display: grid;\s*grid-template-columns: minmax\(0, 1fr\);/, 'the graph card spans the main column, not a side column');
 
   const empty = await routeApi(createStore(mkdtempSync(join(tmpdir(), 'kaas-map-empty-'))), 'GET', '/api/v1/map');
   assert.deepEqual(empty, { status: 200, body: { map: null } });
 });
 
-test('layout puts start pages left, each page one column right of its nearest link, home first', () => {
+test('layout puts start pages left, each page one column right of its furthest link, home first', () => {
   const map = buildMap(knowledge, tests, runs);
   const lay = layout(map.pages, map.edges);
   const at = Object.fromEntries(lay.nodes.map((n) => [n.id, n]));
@@ -164,6 +174,21 @@ test('layout places a cycle with no start page, and an empty graph', () => {
   ]);
   assert.equal(lay.edges.length, 2, 'a link to itself is not drawn');
   assert.deepEqual(layout([], []), { width: 0, height: 0, nodes: [], edges: [] });
+
+  // a links to c directly and through b: c goes after b, so neither link runs inside a column.
+  const skip = layout(
+    [
+      { id: 'a', path: '/' },
+      { id: 'b', path: '/b' },
+      { id: 'c', path: '/c' },
+    ],
+    [
+      { from: 'a', to: 'c', action: 'x' },
+      { from: 'a', to: 'b', action: 'y' },
+      { from: 'b', to: 'c', action: 'z' },
+    ],
+  );
+  assert.deepEqual(skip.nodes.map((n) => [n.id, n.col]), [['a', 0], ['b', 1], ['c', 2]], 'longest path, not nearest link');
 });
 
 test('the hash is the focus: page or flow, round trips, and lights the right pages', () => {
@@ -195,3 +220,21 @@ test('the map page reads /api/v1/map through getJson, from a script file, and ne
   assert.match(client, /addEventListener\('hashchange'/);
   assert.doesNotMatch(client, /innerHTML|outerHTML|insertAdjacentHTML|\.style\b|setAttribute\('style'/);
 });
+
+test('a link that skips a column runs along a row gap, never behind a page in the column it crosses', () => {
+  const pages = ['a', 'b', 'x', 'c'].map((id) => ({ id, path: `/${id}` }));
+  const edges = [
+    { from: 'a', to: 'b', action: 'go' },
+    { from: 'a', to: 'x', action: 'go' },
+    { from: 'b', to: 'c', action: 'go' },
+    { from: 'x', to: 'c', action: 'go' },
+    { from: 'a', to: 'c', action: 'go' },
+  ];
+  const lay = layout(pages, edges);
+  const skip = lay.edges.find((e) => e.from === 'a' && e.to === 'c')!;
+  const run = /L[\d.]+ ([\d.]+)/.exec(skip.d);
+  assert.ok(run, 'the skipping link has a straight run across the middle column');
+  const y = Number(run[1]);
+  for (const n of lay.nodes.filter((n) => n.col === 1)) assert.ok(y < n.y || y > n.y + NODE.h, `the run at y=${y} clears ${n.id}`);
+});
+

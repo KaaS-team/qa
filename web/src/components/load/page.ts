@@ -59,25 +59,48 @@ function barChart(run: LoadRun): Element {
   return root;
 }
 
+const text = (attrs: Record<string, string | number>, cls: string, words: string): SVGElement => {
+  const t = svg('text', attrs, cls);
+  t.textContent = words;
+  return t;
+};
+
+/**
+ * The p95 line: a 0 and top scale on the left, each run's id under the axis, the limit named at its end. A value
+ * over the limit sits above its dot and one under it sits below, so neither crosses the limit line.
+ */
 function trendCard(runs: LoadRun[]): HTMLElement | undefined {
-  const t = p95Trend(runs, 520, 80);
+  const t = p95Trend(runs, 640, 120);
   if (!t) return undefined;
   const card = el('section', 'card trend');
   card.append(el('h2', undefined, 'p95 latency across runs'));
-  const pad = 8;
-  const label = `p95 latency, oldest to newest: ${t.dots.map((d) => `${d.id} ${fmtMs(d.value)}`).join(', ')}.`;
-  const w = t.width + pad * 2;
-  const h = t.height + pad * 2;
-  const root = svg('svg', { viewBox: `${-pad} ${-pad} ${w} ${h}`, width: w, height: h, role: 'img', 'aria-label': label }, 'chart');
-  if (t.limitY !== undefined) root.append(svg('line', { x1: 0, x2: t.width, y1: t.limitY, y2: t.limitY }, 'limit'));
-  root.append(svg('polyline', { points: t.points, fill: 'none' }, 'line'));
-  for (const d of t.dots) {
-    const dot = svg('circle', { cx: d.x, cy: d.y, r: 3.5 }, d.over ? 'dot over' : 'dot');
+  const m = { left: 56, right: 96, top: 24, bottom: 28 };
+  const limit = [...runs].reverse().find((r) => r.limits.p95_ms !== undefined)?.limits.p95_ms;
+  const label = `p95 latency, oldest to newest: ${t.dots.map((d) => `${d.id} ${fmtMs(d.value)}`).join(', ')}.${limit !== undefined ? ` Limit ${fmtMs(limit)}.` : ''}`;
+  const w = t.width + m.left + m.right;
+  const h = t.height + m.top + m.bottom;
+  const root = svg('svg', { viewBox: `0 0 ${w} ${h}`, width: w, height: h, role: 'img', 'aria-label': label }, 'chart');
+  const g = svg('g', { transform: `translate(${m.left} ${m.top})` });
+  g.append(
+    svg('line', { x1: 0, x2: t.width, y1: 0, y2: 0 }, 'grid'),
+    svg('line', { x1: 0, x2: t.width, y1: t.height, y2: t.height }, 'axis'),
+    text({ x: -10, y: 4, 'text-anchor': 'end' }, 'lbl', fmtMs(t.top)),
+    text({ x: -10, y: t.height + 4, 'text-anchor': 'end' }, 'lbl', '0 ms'),
+  );
+  if (t.limitY !== undefined && limit !== undefined) {
+    g.append(svg('line', { x1: 0, x2: t.width, y1: t.limitY, y2: t.limitY }, 'limit'));
+    g.append(text({ x: t.width + 10, y: t.limitY + 4 }, 'limit-lbl', `limit ${fmtMs(limit)}`));
+  }
+  g.append(svg('polyline', { points: t.points, fill: 'none' }, 'line'));
+  t.dots.forEach((d, i) => {
+    const anchor = t.dots.length > 1 && i === 0 ? 'start' : i === t.dots.length - 1 ? 'end' : 'middle';
+    const dot = svg('circle', { cx: d.x, cy: d.y, r: 4 }, d.over ? 'dot over' : 'dot');
     const tip = svg('title', {});
     tip.textContent = `${d.id}: ${fmtMs(d.value)}`;
     dot.append(tip);
-    root.append(dot);
-  }
+    g.append(dot, text({ x: d.x, y: d.over || d.y + 18 > t.height - 6 ? d.y - 10 : d.y + 18, 'text-anchor': anchor }, d.over ? 'val over' : 'val', fmtMs(d.value)), text({ x: d.x, y: t.height + 18, 'text-anchor': anchor }, 'lbl', d.id));
+  });
+  root.append(g);
   card.append(root);
   return card;
 }
