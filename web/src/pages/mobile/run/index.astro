@@ -1,0 +1,14 @@
+---
+// One mobile run (B09), opened as /mobile/run/?id=<run>. Polls while the run is going.
+import App from '../../../layouts/App.astro';
+import '../../../components/mobile/mobile.css';
+---
+
+<App title="Mobile run">
+  <a class="mb-back" href="/mobile/">Back to Mobile</a>
+  <p class="mb-status" id="mb-status" role="status" hidden></p>
+  <div class="mb-run-head" id="mb-run-head"></div>
+  <p class="mb-meta" id="mb-live" aria-live="polite"></p>
+  <div class="mb-cases" id="mb-cases"></div>
+  <script src="../../../components/mobile/watch.ts"></script>
+</App>

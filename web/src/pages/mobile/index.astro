@@ -1,11 +1,22 @@
 ---
-// Placeholder from A17; ticket B09 builds this page. `nav` puts it in the sidebar (src/lib/nav.ts).
+// Mobile builds (B09): pick or add a build, pick a device, start a run, and open one to watch it.
 import App from '../../layouts/App.astro';
-import Empty from '../../components/shell/Empty.astro';
+import BuildPanel from '../../components/mobile/BuildPanel.astro';
+import DevicePanel from '../../components/mobile/DevicePanel.astro';
+import StartPanel from '../../components/mobile/StartPanel.astro';
+import RunList from '../../components/mobile/RunList.astro';
+import '../../components/mobile/mobile.css';
 
 export const nav = { label: 'Mobile', order: 80, icon: 'layers' };
 ---
 
 <App title={nav.label}>
-  <Empty icon={nav.icon} title="No mobile builds yet">Upload an iOS or Android build to test it.</Empty>
+  <p class="mb-status" id="mb-status" role="status" hidden></p>
+  <div class="mb-grid">
+    <BuildPanel />
+    <DevicePanel />
+    <StartPanel />
+  </div>
+  <RunList />
+  <script src="../../components/mobile/overview.ts"></script>
 </App>

@@ -1,0 +1,19 @@
+---
+// Mobile runs, newest first, each linking to its live view. Filled by overview.ts.
+import Empty from '../shell/Empty.astro';
+---
+
+<section class="mb-section" aria-labelledby="mb-runs-title">
+  <h2 id="mb-runs-title">Runs</h2>
+  <div class="mb-table-wrap" id="mb-runs-wrap" hidden>
+    <table class="mb-table">
+      <thead>
+        <tr><th scope="col">Run</th><th scope="col">Device or app</th><th scope="col">Result</th><th scope="col">Passed</th><th scope="col">Started</th></tr>
+      </thead>
+      <tbody id="mb-runs"></tbody>
+    </table>
+  </div>
+  <div id="mb-runs-empty">
+    <Empty icon="layers" title="No mobile runs yet">Start one with the command above. It shows here with every step's screenshot.</Empty>
+  </div>
+</section>

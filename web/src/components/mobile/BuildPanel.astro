@@ -1,0 +1,16 @@
+---
+// Step 1: the builds in the workspace, plus one picked in this browser. Filled by overview.ts.
+import { ACCEPT, BUILDS_DIR } from './model.ts';
+---
+
+<section class="mb-panel" aria-labelledby="mb-builds-title">
+  <h2 id="mb-builds-title"><span class="mb-step-no">1</span>Build</h2>
+  <label class="mb-drop" id="mb-drop">
+    <input id="mb-file" type="file" accept={ACCEPT} />
+    <strong>Add an APK or app build</strong>
+    <span class="mb-hint">Drop it here or choose a file: .apk, .aab, .ipa or a zipped .app</span>
+  </label>
+  <p class="mb-hint" id="mb-pick-note" role="status"></p>
+  <ul class="mb-list" id="mb-builds"></ul>
+  <p class="mb-hint" id="mb-builds-empty">No builds in <code>{BUILDS_DIR}</code> yet.</p>
+</section>
