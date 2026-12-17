@@ -1,0 +1,41 @@
+# Screenshots every web page at 1440 wide in light and dark (web/tests/screens.ts) and uploads them as the
+# web-screens artifact. Needs Chromium, so it runs here and not in the browserless main check.
+name: screens
+on:
+  pull_request:
+    paths:
+      - 'web/**'
+      - 'package-lock.json'
+      - '.github/workflows/screens.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'web/**'
+      - 'package-lock.json'
+      - '.github/workflows/screens.yml'
+  workflow_dispatch:
+jobs:
+  web-screens:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            web/package-lock.json
+      # The root package brings @playwright/test; web/ brings Astro. The script resolves Playwright from the root.
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm --prefix web ci --ignore-scripts --no-audit --no-fund
+      - run: npm --prefix web run build
+      - run: npx playwright install --with-deps chromium
+      - run: node web/tests/screens.ts --dist web/dist --out web-screens
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: web-screens
+          path: web-screens/
+          if-no-files-found: error

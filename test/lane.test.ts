@@ -25,6 +25,8 @@ test('the fence names every changed path the ticket does not own', () => {
   const t = parseTicket('---\nid: A08\ntitle: x\nwave: A\nmodel: sonnet\ndepends: []\nowns:\n  - src/load/**\n  - test/load*.test.ts\n---\nbody\n');
   assert.deepEqual(t.owns, ['src/load/**', 'test/load*.test.ts']);
   assert.deepEqual(outside(t, ['src/load/run.ts', 'test/load.test.ts', 'package.json']), ['package.json']);
+  const wf = parseTicket('---\nid: A05\ntitle: x\nwave: A\nmodel: sonnet\ndepends: []\nowns:\n  - .github/workflows/mobile.yml\n---\nbody\n');
+  assert.deepEqual(outside(wf, ['ci/workflows/mobile.yml', 'ci/workflows/load.yml']), ['ci/workflows/load.yml'], 'a staged workflow counts as its real path');
 });
 
 const tickets = loadTickets();
