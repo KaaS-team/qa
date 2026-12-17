@@ -1,0 +1,16 @@
+appId: "com.example.app"
+name: "Log in and see the dashboard"
+---
+- launchApp
+# Enter the email
+- tapOn:
+    id: "email-field"
+- inputText: "a@example.com"
+# Tap Sign in
+- tapOn:
+    text: "Sign in"
+# Scroll to the feed
+- scroll
+# See the welcome
+- assertVisible:
+    text: "Welcome \"back\""

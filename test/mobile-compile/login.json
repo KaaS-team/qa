@@ -1,0 +1,11 @@
+{
+  "test_id": "login",
+  "title": "Log in and see the dashboard",
+  "app_id": "com.example.app",
+  "steps": [
+    { "text": "Enter the email", "actions": [{ "action": "input", "selector": { "accessibilityId": "email-field", "text": "Email" }, "value": "a@example.com" }] },
+    { "text": "Tap Sign in", "actions": [{ "action": "tap", "selector": { "text": "Sign in" } }] },
+    { "text": "Scroll to the feed", "actions": [{ "action": "scroll", "direction": "down" }] },
+    { "text": "See the welcome", "actions": [{ "action": "expect_visible", "selector": { "text": "Welcome \"back\"" } }] }
+  ]
+}
