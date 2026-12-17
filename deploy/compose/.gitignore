@@ -1,0 +1,3 @@
+# Secret files named by .env.example live here. Never commit them.
+secrets/
+.env
