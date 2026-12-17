@@ -1,0 +1,11 @@
+---
+// Security and accessibility findings by severity, from /api/v1/security.
+import App from '../../layouts/App.astro';
+import SecurityView from '../../components/security/SecurityView.astro';
+
+export const nav = { label: 'Security and a11y', order: 95, icon: 'shield' };
+---
+
+<App title={nav.label}>
+  <SecurityView />
+</App>
