@@ -1,11 +1,11 @@
 ---
-// Placeholder from A17; ticket B10 builds this page. `nav` puts it in the sidebar (src/lib/nav.ts).
+// Load results: latency charts against the p95 limit, threshold results and load findings, from /api/v1/load.
 import App from '../../layouts/App.astro';
-import Empty from '../../components/shell/Empty.astro';
+import LoadView from '../../components/load/LoadView.astro';
 
-export const nav = { label: 'Load and security', order: 90, icon: 'gauge' };
+export const nav = { label: 'Load', order: 90, icon: 'gauge' };
 ---
 
 <App title={nav.label}>
-  <Empty icon={nav.icon} title="No load, security or a11y results yet">Results from load, security and accessibility modes show here.</Empty>
+  <LoadView />
 </App>

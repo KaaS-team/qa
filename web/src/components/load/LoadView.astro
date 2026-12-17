@@ -1,0 +1,190 @@
+---
+// The load page body. Static markup only; page.ts fetches /api/v1/load in the browser and draws the runs.
+import Empty from '../shell/Empty.astro';
+---
+
+<div class="load" data-load>
+  <p class="status muted" data-status role="status">Loading load results.</p>
+  <div data-empty hidden>
+    <Empty icon="gauge" title="No load runs yet">Run <code>kaas-qa load --spec openapi.json</code> to measure latency against your thresholds.</Empty>
+  </div>
+  <div class="runs" data-runs></div>
+</div>
+
+<script src="./page.ts"></script>
+
+<style>
+  .load {
+    display: grid;
+    gap: 16px;
+  }
+  .muted,
+  .load :global(.muted) {
+    color: var(--ui-muted);
+  }
+  .runs {
+    display: grid;
+    gap: 16px;
+  }
+  .load :global(.card) {
+    display: grid;
+    gap: 14px;
+    padding: 16px;
+    border: 1px solid var(--ui-line);
+    border-radius: var(--radius-win);
+    background: var(--ui-bg);
+    min-width: 0;
+  }
+  .load :global(h2) {
+    font-size: var(--text-ui);
+    line-height: 20px;
+    font-weight: 600;
+    letter-spacing: 0;
+  }
+  .load :global(.run-head) {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+  .load :global(.run-title) {
+    display: grid;
+    gap: 2px;
+    min-width: 0;
+  }
+  .load :global(.run-title h2) {
+    overflow-wrap: anywhere;
+  }
+  .load :global(.chip) {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    border-radius: 5px;
+    padding: 1px 7px;
+    font: 500 12px/18px var(--sans);
+    white-space: nowrap;
+    background: var(--ui-soft);
+    color: var(--ui-muted);
+    justify-self: start;
+  }
+  .load :global(.chip)::before {
+    content: '';
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: currentColor;
+  }
+  .load :global(.t-ok) {
+    background: var(--d-green-bg);
+    color: var(--d-green);
+  }
+  .load :global(.t-warn) {
+    background: var(--d-amber-bg);
+    color: var(--d-amber);
+  }
+  .load :global(.t-bad) {
+    background: var(--d-red-bg);
+    color: var(--d-red);
+  }
+  .load :global(.kpis) {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: 8px;
+  }
+  .load :global(.kpi) {
+    display: grid;
+    gap: 2px;
+    padding: 10px 12px;
+    border-radius: var(--radius-box);
+    background: var(--ui-side);
+    border: 1px solid var(--ui-line);
+  }
+  .load :global(.kpi-label),
+  .load :global(.kpi-note) {
+    color: var(--ui-muted);
+    font-size: var(--text-sm);
+  }
+  .load :global(.kpi-value) {
+    font-size: var(--text-h3);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+  .load :global(.chart) {
+    max-width: 100%;
+    height: auto;
+    overflow: visible;
+  }
+  .load :global(.chart .bar) {
+    fill: var(--d-blue);
+  }
+  .load :global(.chart .bar.over),
+  .load :global(.chart .dot.over) {
+    fill: var(--d-red);
+  }
+  .load :global(.chart .axis) {
+    stroke: var(--ui-line);
+  }
+  .load :global(.chart .limit) {
+    stroke: var(--d-red);
+    stroke-dasharray: 4 3;
+  }
+  .load :global(.chart .line) {
+    stroke: var(--d-blue);
+    stroke-width: 2;
+  }
+  .load :global(.chart .dot) {
+    fill: var(--d-blue);
+  }
+  .load :global(.chart text) {
+    font: 500 11px var(--sans);
+    fill: var(--ui-muted);
+  }
+  .load :global(.chart .val) {
+    fill: var(--ui-ink);
+  }
+  .load :global(.chart .limit-lbl) {
+    fill: var(--d-red);
+  }
+  .load :global(.thresholds) {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: var(--text-sm);
+  }
+  .load :global(.thresholds caption) {
+    text-align: left;
+    font-weight: 600;
+    padding-bottom: 6px;
+  }
+  .load :global(.thresholds th),
+  .load :global(.thresholds td) {
+    text-align: left;
+    padding: 6px 8px;
+    border-top: 1px solid var(--ui-line);
+  }
+  .load :global(.thresholds th) {
+    color: var(--ui-muted);
+    font-weight: 500;
+  }
+  .load :global(.mono) {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    overflow-wrap: anywhere;
+  }
+  .load :global(.findings) {
+    display: grid;
+    gap: 8px;
+    list-style: none;
+    padding: 0;
+    margin: 0;
+  }
+  .load :global(.findings li) {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: baseline;
+  }
+  .load :global(.findings p) {
+    flex-basis: 100%;
+    white-space: pre-line;
+  }
+</style>

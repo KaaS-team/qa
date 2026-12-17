@@ -1,0 +1,168 @@
+---
+// The security and a11y page body. The filter is plain links (?mode=), so it works as navigation; page.ts fetches
+// /api/v1/security in the browser and draws counts and findings by severity.
+import Empty from '../shell/Empty.astro';
+
+const filters = [
+  { mode: 'all', label: 'All', href: './' },
+  { mode: 'security', label: 'Security', href: '?mode=security' },
+  { mode: 'a11y', label: 'Accessibility', href: '?mode=a11y' },
+];
+---
+
+<div class="security" data-security>
+  <nav class="tabs" aria-label="Filter by mode">
+    {filters.map((f) => <a href={f.href} data-filter={f.mode}>{f.label}</a>)}
+  </nav>
+  <p class="status muted" data-status role="status">Loading findings.</p>
+  <div class="tiles" data-counts hidden></div>
+  <div data-empty hidden>
+    <Empty icon="shield" title="No open security or a11y findings">
+      Run <code>kaas-qa security --target &lt;url&gt;</code> for a passive scan, or an accessibility check, and findings show here by severity.
+    </Empty>
+  </div>
+  <div class="groups" data-groups></div>
+</div>
+
+<script src="./page.ts"></script>
+
+<style>
+  .security {
+    display: grid;
+    gap: 16px;
+  }
+  .muted,
+  .security :global(.muted) {
+    color: var(--ui-muted);
+  }
+  .tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+  .tabs a {
+    padding: 4px 10px;
+    border-radius: var(--radius-md);
+    color: var(--ui-muted);
+    text-decoration: none;
+    font-weight: 500;
+  }
+  .tabs a:hover {
+    background: var(--ui-soft);
+  }
+  .tabs a[aria-current='page'] {
+    background: var(--ui-soft);
+    color: var(--ui-ink);
+  }
+  .tiles {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+    gap: 8px;
+  }
+  .security :global(.tile) {
+    display: grid;
+    gap: 2px;
+    padding: 10px 12px;
+    border-radius: var(--radius-box);
+    border: 1px solid var(--ui-line);
+    background: var(--ui-bg);
+  }
+  .security :global(.tile-label) {
+    color: var(--ui-muted);
+    font-size: var(--text-sm);
+  }
+  .security :global(.tile-value) {
+    font-size: var(--text-h3);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+  .security :global(.s-critical .tile-value) {
+    color: var(--d-red);
+  }
+  .security :global(.s-major .tile-value) {
+    color: var(--d-amber);
+  }
+  .groups {
+    display: grid;
+    gap: 20px;
+  }
+  .security :global(.group) {
+    display: grid;
+    gap: 8px;
+  }
+  .security :global(h2) {
+    font-size: var(--text-ui);
+    line-height: 20px;
+    font-weight: 600;
+    letter-spacing: 0;
+  }
+  .security :global(.list) {
+    display: grid;
+    gap: 8px;
+    list-style: none;
+    padding: 0;
+    margin: 0;
+  }
+  .security :global(.finding) {
+    display: grid;
+    gap: 4px;
+    padding: 12px 14px;
+    border: 1px solid var(--ui-line);
+    border-radius: var(--radius-win);
+    background: var(--ui-bg);
+    min-width: 0;
+  }
+  .security :global(.f-head) {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: baseline;
+  }
+  .security :global(.f-head strong) {
+    font-weight: 500;
+    overflow-wrap: anywhere;
+  }
+  .security :global(.f-meta) {
+    font-size: var(--text-sm);
+    overflow-wrap: anywhere;
+  }
+  .security :global(.f-detail) {
+    white-space: pre-line;
+    padding-top: 4px;
+  }
+  .security :global(details summary) {
+    cursor: pointer;
+    color: var(--ui-muted);
+    font-size: var(--text-sm);
+  }
+  .security :global(.chip) {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    border-radius: 5px;
+    padding: 1px 7px;
+    font: 500 12px/18px var(--sans);
+    white-space: nowrap;
+    background: var(--ui-soft);
+    color: var(--ui-muted);
+  }
+  .security :global(.chip)::before {
+    content: '';
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: currentColor;
+  }
+  .security :global(.t-bad) {
+    background: var(--d-red-bg);
+    color: var(--d-red);
+  }
+  .security :global(.t-warn) {
+    background: var(--d-amber-bg);
+    color: var(--d-amber);
+  }
+  .security :global(.t-info) {
+    background: var(--d-blue-bg);
+    color: var(--d-blue);
+  }
+</style>
