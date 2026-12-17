@@ -1,0 +1,30 @@
+name: kaas-qa
+description: Run kaas-qa in CI. On a pull request it posts a verdict check, on a schedule it runs the due schedules.
+inputs:
+  url:
+    description: Preview URL a pull request runs against.
+    required: false
+    default: ''
+  version:
+    description: npm version of kaas-qa to install.
+    required: false
+    default: latest
+  node-version:
+    description: Node version to run with.
+    required: false
+    default: '22'
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@v7
+      with:
+        node-version: ${{ inputs.node-version }}
+    - name: Install kaas-qa
+      shell: bash
+      run: npm install --global --ignore-scripts --no-audit --no-fund "kaas-qa@${{ inputs.version }}"
+    - name: Run kaas-qa ci
+      shell: bash
+      env:
+        KAAS_QA_URL: ${{ inputs.url }}
+      run: |
+        if [ -n "$KAAS_QA_URL" ]; then kaas-qa ci --url "$KAAS_QA_URL"; else kaas-qa ci; fi
