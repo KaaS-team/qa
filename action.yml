@@ -21,7 +21,9 @@ runs:
         node-version: ${{ inputs.node-version }}
     - name: Install kaas-qa
       shell: bash
-      run: npm install --global --ignore-scripts --no-audit --no-fund "kaas-qa@${{ inputs.version }}"
+      env:
+        KAAS_QA_VERSION: ${{ inputs.version }}
+      run: npm install --global --ignore-scripts --no-audit --no-fund "kaas-qa@$KAAS_QA_VERSION"
     - name: Run kaas-qa ci
       shell: bash
       env:
