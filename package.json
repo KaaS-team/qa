@@ -1,6 +1,6 @@
 {
   "name": "@kaas-team/qa",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "description": "Plain-English tests compiled to plain Playwright specs in your repo, with a replay cache, evidence bundles, PR verdicts and MCP tools. Built by KaaS, kaas.team.",
   "license": "Apache-2.0",
   "type": "module",
