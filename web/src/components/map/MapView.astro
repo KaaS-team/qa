@@ -1,0 +1,347 @@
+---
+// The app map: the knowledge graph from /api/v1/map as a graph of pages, with coverage per page and per flow.
+// The frame is static; client.ts fills it in the browser. Its styles are global under .appmap because the script
+// builds the nodes, which Astro's scoped styles never see. The build emits both as files, never inline.
+import Empty from '../shell/Empty.astro';
+---
+
+<div class="appmap" data-app-map>
+  <p class="mstate" data-state="loading" role="status">Loading the app map…</p>
+
+  <div data-state="empty" hidden>
+    <Empty icon="route" title="No app map yet">Run kaas-qa explore against your app to map its pages, flows and links. Coverage shows here once tests name those flows.</Empty>
+  </div>
+
+  <div data-state="error" hidden>
+    <Empty icon="alert" title="The app map did not load"><span data-error>The dashboard server did not answer.</span> Start it with kaas-qa dashboard and reload.</Empty>
+  </div>
+
+  <div class="mready" data-state="ready" hidden>
+    <p class="mmeta" data-meta></p>
+    <div class="kpis" data-summary></div>
+
+    <div class="mgrid">
+      <section class="mcard mgraph" aria-label="Map of pages">
+        <div class="mscroll">
+          <svg data-graph role="group" aria-label="Pages and the links between them" xmlns="http://www.w3.org/2000/svg"></svg>
+        </div>
+      </section>
+      <aside class="mcard mdetail" data-detail aria-live="polite"></aside>
+    </div>
+
+    <section class="mcard">
+      <h2 class="mh">Flows</h2>
+      <ul class="mflows" data-flows></ul>
+    </section>
+
+    <section class="mcard">
+      <h2 class="mh">Pages</h2>
+      <div class="mtable">
+        <table>
+          <thead>
+            <tr><th scope="col">Page</th><th scope="col">Path</th><th scope="col" class="num">Flows</th><th scope="col" class="num">Tests</th><th scope="col">Coverage</th></tr>
+          </thead>
+          <tbody data-pages></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="mcard" data-unmapped hidden>
+      <h2 class="mh">Tests not on the map</h2>
+      <p class="mnone">Their flow names no flow or page the explorer found. Rename the flow, or explore again.</p>
+      <div data-unmapped-list></div>
+    </section>
+  </div>
+</div>
+
+<script src="./client.ts"></script>
+
+<style is:global>
+  .appmap {
+    display: grid;
+    gap: 16px;
+  }
+  .appmap [hidden] {
+    display: none !important;
+  }
+  .appmap .mready {
+    display: grid;
+    gap: 16px;
+  }
+  .appmap .mstate,
+  .appmap .mmeta,
+  .appmap .mnone {
+    color: var(--ui-muted);
+  }
+  .appmap .kpis {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 12px;
+  }
+  .appmap .kpi,
+  .appmap .mcard {
+    border: 1px solid var(--ui-line);
+    border-radius: var(--radius-win);
+    background: var(--ui-bg);
+    padding: 14px 16px;
+    min-width: 0;
+  }
+  .appmap .kpi {
+    display: grid;
+    gap: 2px;
+  }
+  .appmap .kl,
+  .appmap .kn {
+    color: var(--ui-muted);
+    font-size: var(--text-sm);
+  }
+  .appmap .kv {
+    font-size: 20px;
+    line-height: 28px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+  .appmap .mgrid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(260px, 340px);
+    gap: 16px;
+    align-items: start;
+  }
+  @media (max-width: 900px) {
+    .appmap .mgrid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+  .appmap .mgraph {
+    padding: 0;
+  }
+  .appmap .mscroll {
+    overflow: auto;
+    max-height: 70vh;
+  }
+  .appmap .mscroll svg {
+    display: block;
+  }
+  .appmap .edge {
+    fill: none;
+    stroke: var(--ui-faint);
+    stroke-width: 1.5;
+  }
+  .appmap .edge.on {
+    stroke: var(--ui-ink);
+  }
+  .appmap .edge.dim,
+  .appmap .node.dim {
+    opacity: 0.35;
+  }
+  .appmap .arrow {
+    fill: var(--ui-faint);
+  }
+  .appmap .node .box {
+    fill: var(--ui-side);
+    stroke: var(--ui-line);
+  }
+  .appmap .node:hover .box,
+  .appmap .node:focus-visible .box {
+    stroke: var(--ui-muted);
+  }
+  .appmap .node:focus-visible {
+    outline: none;
+  }
+  .appmap .node.on .box {
+    stroke: var(--ui-ink);
+    stroke-width: 2;
+  }
+  .appmap .node .name {
+    fill: var(--ui-ink);
+    font: 600 13px var(--sans);
+  }
+  .appmap .node .path {
+    fill: var(--ui-muted);
+    font: 400 12px var(--sans);
+  }
+  .appmap .c-passing .bar {
+    fill: var(--d-green);
+  }
+  .appmap .c-failing .bar {
+    fill: var(--d-red);
+  }
+  .appmap .c-unrun .bar {
+    fill: var(--d-amber);
+  }
+  .appmap .c-untested .bar {
+    fill: var(--ui-faint);
+  }
+  .appmap .c-untested .box {
+    stroke-dasharray: 4 3;
+  }
+  .appmap .mh {
+    font-size: var(--text-ui);
+    line-height: 20px;
+    font-weight: 600;
+    letter-spacing: 0;
+    margin-bottom: 8px;
+  }
+  .appmap .msub {
+    font-size: var(--text-sm);
+    font-weight: 600;
+    color: var(--ui-muted);
+    margin: 14px 0 6px;
+  }
+  .appmap .mhead {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+  .appmap .mhead .mh {
+    margin-bottom: 0;
+  }
+  .appmap .mpath,
+  .appmap code {
+    font-size: var(--text-sm);
+    color: var(--ui-muted);
+    overflow-wrap: anywhere;
+  }
+  .appmap .mfacts {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 4px 12px;
+    margin-top: 12px;
+    font-size: var(--text-sm);
+  }
+  .appmap .mfacts dt {
+    color: var(--ui-muted);
+  }
+  .appmap .mlinks {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 4px 10px;
+  }
+  .appmap .mlink {
+    color: var(--ui-ink);
+    text-underline-offset: 3px;
+  }
+  .appmap ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .appmap .mnear li,
+  .appmap .mtests li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 8px;
+    padding: 6px 0;
+    border-top: 1px solid var(--ui-line);
+    font-size: var(--text-sm);
+  }
+  .appmap .mdir {
+    color: var(--ui-muted);
+    min-width: 36px;
+  }
+  .appmap .mact,
+  .appmap .mrun {
+    color: var(--ui-muted);
+  }
+  .appmap .mtitle {
+    flex: 1 1 140px;
+  }
+  .appmap .mlegend {
+    display: grid;
+    gap: 6px;
+    margin-top: 12px;
+  }
+  .appmap .mflows li + li {
+    border-top: 1px solid var(--ui-line);
+  }
+  .appmap .mrow {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 12px;
+    padding: 8px 6px;
+    border-radius: var(--radius-md);
+    color: var(--ui-ink);
+    text-decoration: none;
+    font-weight: 500;
+  }
+  .appmap .mrow:hover,
+  .appmap .mflows li.on .mrow {
+    background: var(--ui-soft);
+  }
+  .appmap .mcount {
+    flex: 1;
+    color: var(--ui-muted);
+    font-weight: 400;
+    font-size: var(--text-sm);
+  }
+  .appmap .mtable {
+    overflow-x: auto;
+  }
+  .appmap table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: var(--text-sm);
+  }
+  .appmap th {
+    text-align: left;
+    font-weight: 500;
+    color: var(--ui-muted);
+    padding: 6px 8px;
+    border-bottom: 1px solid var(--ui-line);
+  }
+  .appmap td code {
+    overflow-wrap: normal;
+  }
+  .appmap td,
+  .appmap th {
+    white-space: nowrap;
+  }
+  .appmap td {
+    padding: 8px;
+    border-bottom: 1px solid var(--ui-line);
+  }
+  .appmap tr.on td {
+    background: var(--ui-soft);
+  }
+  .appmap .num {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+  .appmap .mchip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    border-radius: 5px;
+    padding: 1px 7px;
+    font: 500 12px/18px var(--sans);
+    white-space: nowrap;
+    background: var(--ui-soft);
+    color: var(--ui-muted);
+  }
+  .appmap .mchip::before {
+    content: '';
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: currentColor;
+  }
+  .appmap .mchip.t-ok {
+    background: var(--d-green-bg);
+    color: var(--d-green);
+  }
+  .appmap .mchip.t-warn {
+    background: var(--d-amber-bg);
+    color: var(--d-amber);
+  }
+  .appmap .mchip.t-bad {
+    background: var(--d-red-bg);
+    color: var(--d-red);
+  }
+  .appmap .mchip.t-info {
+    background: var(--d-blue-bg);
+    color: var(--d-blue);
+  }
+</style>

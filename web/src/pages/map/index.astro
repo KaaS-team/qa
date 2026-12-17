@@ -1,11 +1,11 @@
 ---
-// Placeholder from A17; ticket B06 builds this page. `nav` puts it in the sidebar (src/lib/nav.ts).
+// Ticket B06: the knowledge graph as a navigable map, with coverage per page and per flow. Data: GET /api/v1/map.
 import App from '../../layouts/App.astro';
-import Empty from '../../components/shell/Empty.astro';
+import MapView from '../../components/map/MapView.astro';
 
 export const nav = { label: 'App map', order: 60, icon: 'route' };
 ---
 
 <App title={nav.label}>
-  <Empty icon={nav.icon} title="No app map yet">Explore your app to map its pages and see what the tests cover.</Empty>
+  <MapView />
 </App>
