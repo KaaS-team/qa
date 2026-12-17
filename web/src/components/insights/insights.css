@@ -1,0 +1,160 @@
+/* Home and insights. Built on the kaas.team tokens (src/vendor/kaas/base.css) and the app's dark theme; no new
+   tokens. Imported from the page front matter, so the build emits it as a file the CSP allows. */
+.iq-grid {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+}
+.iq-panel {
+  display: grid;
+  align-content: start;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid var(--ui-line);
+  border-radius: var(--radius-win);
+  background: var(--ui-bg);
+  min-width: 0;
+}
+.iq-wide {
+  grid-column: 1 / -1;
+}
+.iq-panel h2 {
+  font-size: var(--text-ui);
+  line-height: 20px;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+.iq-cards {
+  display: grid;
+  gap: 8px;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr));
+}
+.iq-task,
+.iq-night {
+  display: grid;
+  gap: 4px;
+  padding: 12px;
+  border: 1px solid var(--ui-line);
+  border-left-width: 3px;
+  border-radius: var(--radius-box);
+  background: var(--ui-side);
+  color: var(--ui-ink);
+  text-decoration: none;
+}
+.iq-task:hover,
+.iq-night:hover {
+  background: var(--ui-soft);
+}
+.iq-task:focus-visible,
+.iq-night:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.iq-fail {
+  border-left-color: var(--fail);
+}
+.iq-wait {
+  border-left-color: var(--d-amber);
+}
+.iq-info {
+  border-left-color: var(--d-blue);
+}
+.iq-pass {
+  border-left-color: var(--pass);
+}
+.iq-task-title {
+  display: block;
+  font-weight: 500;
+}
+.iq-task-detail,
+.iq-note {
+  display: block;
+  color: var(--ui-muted);
+}
+.iq-meta {
+  display: block;
+  color: var(--ui-muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.iq-big {
+  font-size: 28px;
+  line-height: 32px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.iq-trend {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.iq-spark {
+  max-width: 60%;
+  height: auto;
+}
+.iq-spark polyline {
+  stroke: var(--d-blue);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.iq-bars {
+  width: 100%;
+  height: 160px;
+}
+.iq-bars rect {
+  fill: var(--d-blue);
+}
+.iq-bars rect:hover {
+  fill: var(--ui-ink);
+}
+.iq-axis {
+  display: flex;
+  justify-content: space-between;
+  color: var(--ui-muted);
+  font-size: 12px;
+}
+.iq-stats {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
+}
+.iq-stat {
+  display: grid;
+  gap: 4px;
+}
+.iq-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.iq-table th {
+  text-align: left;
+  font-weight: 500;
+  color: var(--ui-muted);
+  font-size: 12px;
+  padding: 0 8px 8px 0;
+  border-bottom: 1px solid var(--ui-line);
+}
+.iq-table td {
+  vertical-align: top;
+  padding: 10px 8px 10px 0;
+  border-bottom: 1px solid var(--ui-line);
+}
+.iq-num {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.iq-chip {
+  display: inline-block;
+  margin-bottom: 4px;
+  padding: 0 8px;
+  border-radius: 999px;
+  border: 1px solid var(--ui-line);
+  border-left-width: 3px;
+  font-size: 12px;
+  line-height: 20px;
+}
+.iq-scroll {
+  overflow-x: auto;
+}

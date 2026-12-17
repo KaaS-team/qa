@@ -1,11 +1,33 @@
 ---
-// Placeholder from A17; ticket B07 builds this page. `nav` puts it in the sidebar (src/lib/nav.ts).
+// Insights: coverage over time, time saved and flaky tests. Static; the script fills the sections from
+// /api/v1/insights and shows the empty state when there is nothing yet or the API fails.
 import App from '../../layouts/App.astro';
 import Empty from '../../components/shell/Empty.astro';
+import '../../components/insights/insights.css';
 
 export const nav = { label: 'Insights', order: 70, icon: 'chart' };
 ---
 
 <App title={nav.label}>
-  <Empty icon={nav.icon} title="Nothing to chart yet">Coverage over time, time saved and flaky tests show here after a few runs.</Empty>
+  <div data-slot="content" class="iq-grid">
+    <section class="iq-panel iq-wide" aria-labelledby="h-coverage">
+      <h2 id="h-coverage">Coverage over time</h2>
+      <p class="iq-note">Share of known tests that ran each day.</p>
+      <div data-slot="coverage"><p class="iq-note">Loading.</p></div>
+    </section>
+    <section class="iq-panel iq-wide" aria-labelledby="h-saved">
+      <h2 id="h-saved">Time saved</h2>
+      <div data-slot="time-saved" class="iq-stats"><p class="iq-note">Loading.</p></div>
+    </section>
+    <section class="iq-panel iq-wide" id="flaky" aria-labelledby="h-flaky">
+      <h2 id="h-flaky">Flaky tests</h2>
+      <div data-slot="flaky" class="iq-scroll"><p class="iq-note">Loading.</p></div>
+    </section>
+  </div>
+  <div data-slot="empty" hidden>
+    <Empty icon={nav.icon} title="Nothing to chart yet">
+      Coverage over time, time saved and flaky tests show here after a few runs. <span data-slot="why"></span>
+    </Empty>
+  </div>
+  <script src="../../components/insights/page.ts"></script>
 </App>

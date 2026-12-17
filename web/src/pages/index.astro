@@ -1,11 +1,31 @@
 ---
-// Placeholder from A17; ticket B07 builds the home page.
+// Home: what needs a person now, the coverage trend and last night at a glance. Static; the script fills the
+// sections from /api/v1/insights/home and shows the empty state when there is nothing yet or the API fails.
 import App from '../layouts/App.astro';
 import Empty from '../components/shell/Empty.astro';
+import '../components/insights/insights.css';
 ---
 
 <App title="Home">
-  <Empty icon="grid" title="Nothing to show yet" action={{ label: 'Add an application', href: '/apps/' }}>
-    Add an application, then run its tests. Last night's results and coverage show here.
-  </Empty>
+  <div data-slot="content" class="iq-grid">
+    <section class="iq-panel iq-wide" aria-labelledby="h-tasks">
+      <h2 id="h-tasks">Needs you</h2>
+      <div data-slot="tasks" class="iq-cards" aria-live="polite"><p class="iq-note">Loading.</p></div>
+    </section>
+    <section class="iq-panel" aria-labelledby="h-trend">
+      <h2 id="h-trend">Coverage trend</h2>
+      <div data-slot="trend"><p class="iq-note">Loading.</p></div>
+      <a class="iq-note" href="/insights/">See insights</a>
+    </section>
+    <section class="iq-panel" aria-labelledby="h-night">
+      <h2 id="h-night">Last night</h2>
+      <div data-slot="last-night"><p class="iq-note">Loading.</p></div>
+    </section>
+  </div>
+  <div data-slot="empty" hidden>
+    <Empty icon="grid" title="Nothing to show yet" action={{ label: 'Add an application', href: '/apps/' }}>
+      Add an application, then run its tests. Last night's results and coverage show here. <span data-slot="why"></span>
+    </Empty>
+  </div>
+  <script src="../components/insights/home.ts"></script>
 </App>
