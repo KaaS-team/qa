@@ -18,7 +18,7 @@ Every lane gets this brief. The ticket id is the only thing that changes.
 > 8. For each new assertion, break the code once and see the test fail, then restore it. Name one such proof in the PR body.
 > 9. Gate: `python3 scripts/kaas/check-affected.py --run --base origin/main` and `node scripts/check-lane.ts --base origin/main --branch aq/<ID>`. Both pass with zero errors.
 > 10. Browsers, emulators, Docker and real tool binaries do not run in this cloud session. Checks that need them go in the workflow your ticket owns, and the PR says which checks ran where.
-> 11. Commit, push `aq/<ID>`, and open a PR titled `[<ID>] <ticket title>` into main. Do not merge. Never force-push. Merge origin/main only if GitHub reports a conflict.
+> 11. Commit, push `aq/<ID>`, and open a PR titled `[<ID>] <ticket title>` into main with the REST API (`gh api repos/KaaS-team/qa/pulls -f title=... -f head=aq/<ID> -f base=main -f body=...`); GraphQL, and so `gh pr create`, is blocked in the cloud. Do not merge. Never force-push. Merge origin/main only if GitHub reports a conflict.
 > 12. Plain English, no em dashes. Never ask a question: decide, and write the decision in the PR body.
 
 ## Merging
