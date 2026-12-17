@@ -7,13 +7,10 @@ on:
       - 'web/**'
       - 'package-lock.json'
       - '.github/workflows/screens.yml'
-  push:
-    branches: [main]
-    paths:
-      - 'web/**'
-      - 'package-lock.json'
-      - '.github/workflows/screens.yml'
   workflow_dispatch:
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   web-screens:
     runs-on: ubuntu-latest

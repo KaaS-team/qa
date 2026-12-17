@@ -10,8 +10,9 @@ on:
       - 'tests/e2e/**'
       - 'package-lock.json'
       - '.github/workflows/e2e.yml'
-  push:
-    branches: [main]
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   runner-e2e:
     runs-on: ubuntu-latest

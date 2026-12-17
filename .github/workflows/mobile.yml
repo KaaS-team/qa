@@ -5,6 +5,9 @@ on:
       - 'src/mobile/**'
       - 'tests/fixtures/android/**'
       - '.github/workflows/mobile.yml'
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   android-emulator:
     runs-on: ubuntu-latest

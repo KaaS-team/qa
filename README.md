@@ -148,4 +148,10 @@ npm run check
 
 ## License
 
-Apache-2.0. See `LICENSE` and `THIRD_PARTY_NOTICES.md`.
+The engine is Apache-2.0. See `LICENSE` and `THIRD_PARTY_NOTICES.md`.
+
+These folders are proprietary and are not covered by Apache-2.0. Each one has its own `LICENSE`:
+
+- `web/`: the web app, its UI and its theme
+- `src/ee/`: enterprise controls
+- `docs/service/`: the service playbook
