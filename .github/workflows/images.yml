@@ -1,0 +1,37 @@
+name: images
+on:
+  pull_request:
+    paths:
+      - 'deploy/images/**'
+      - 'src/modes/tool.ts'
+      - '.github/workflows/images.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'deploy/images/**'
+      - 'src/modes/tool.ts'
+jobs:
+  runner:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - run: docker build -f deploy/images/runner.Dockerfile -t kaas-qa-runner .
+      - name: Run each tool --version
+        run: docker run --rm -v "$PWD/deploy/images/versions.sh:/versions.sh:ro" --entrypoint sh kaas-qa-runner /versions.sh
+  emulator:
+    runs-on: ubuntu-latest
+    needs: runner
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      # Both images together outgrow a hosted runner's free disk; drop unused toolchains and the build cache first.
+      - name: Free disk
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/share/boost /usr/local/lib/android /opt/hostedtoolcache/CodeQL
+          docker system prune -af
+          df -h /
+      - run: docker build -f deploy/images/runner.Dockerfile -t kaas-qa-runner .
+      - run: docker build -f deploy/images/emulator.Dockerfile -t kaas-qa-emulator .
+      - name: Emulator image has the Android tools
+        run: docker run --rm --entrypoint sh kaas-qa-emulator -c 'adb version && emulator -version && maestro --version'
