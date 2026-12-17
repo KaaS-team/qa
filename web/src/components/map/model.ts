@@ -145,16 +145,28 @@ export function layout(pages: Pick<MapPage, 'id' | 'path'>[], edges: MapEdge[]):
     return { id: p.id, col, row, x: NODE.pad + col * (NODE.w + NODE.colGap), y: NODE.pad + row * (NODE.h + NODE.rowGap) };
   });
   const at = new Map(nodes.map((n) => [n.id, n]));
+  const step = NODE.h + NODE.rowGap;
+  /** The middle of the row gap nearest `y`: gap k sits just above row k, so gap 0 is above the first row. */
+  const gapY = (y: number): number => NODE.pad - NODE.rowGap / 2 + step * Math.max(0, Math.round((y - NODE.pad + NODE.rowGap / 2) / step));
   const placed: PlacedEdge[] = links.map((e) => {
     const a = at.get(e.from) as PlacedNode;
     const b = at.get(e.to) as PlacedNode;
     const y1 = a.y + NODE.h / 2;
     const y2 = b.y + NODE.h / 2;
-    if (b.col > a.col) {
+    if (b.col === a.col + 1) {
       const x1 = a.x + NODE.w;
       const x2 = b.x;
       const mid = (x1 + x2) / 2;
       return { ...e, d: `M${x1} ${y1} C${mid} ${y1} ${mid} ${y2} ${x2} ${y2}` };
+    }
+    if (b.col > a.col) {
+      // A link that skips columns runs along the gap between two rows, which no box ever fills, so it never passes
+      // behind a page in a column it crosses. It takes the gap nearest the middle of its two ends.
+      const x1 = a.x + NODE.w;
+      const x2 = b.x;
+      const g = NODE.colGap / 2;
+      const yc = gapY((y1 + y2) / 2);
+      return { ...e, d: `M${x1} ${y1} C${x1 + g} ${y1} ${x1 + g} ${yc} ${x1 + NODE.colGap} ${yc} L${x2 - NODE.colGap} ${yc} C${x2 - g} ${yc} ${x2 - g} ${y2} ${x2} ${y2}` };
     }
     // Same column or a link back: leave from the bottom, arc below, arrive at the bottom.
     const x1 = a.x + NODE.w / 2;

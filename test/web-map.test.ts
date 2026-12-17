@@ -220,3 +220,21 @@ test('the map page reads /api/v1/map through getJson, from a script file, and ne
   assert.match(client, /addEventListener\('hashchange'/);
   assert.doesNotMatch(client, /innerHTML|outerHTML|insertAdjacentHTML|\.style\b|setAttribute\('style'/);
 });
+
+test('a link that skips a column runs along a row gap, never behind a page in the column it crosses', () => {
+  const pages = ['a', 'b', 'x', 'c'].map((id) => ({ id, path: `/${id}` }));
+  const edges = [
+    { from: 'a', to: 'b', action: 'go' },
+    { from: 'a', to: 'x', action: 'go' },
+    { from: 'b', to: 'c', action: 'go' },
+    { from: 'x', to: 'c', action: 'go' },
+    { from: 'a', to: 'c', action: 'go' },
+  ];
+  const lay = layout(pages, edges);
+  const skip = lay.edges.find((e) => e.from === 'a' && e.to === 'c')!;
+  const run = /L[\d.]+ ([\d.]+)/.exec(skip.d);
+  assert.ok(run, 'the skipping link has a straight run across the middle column');
+  const y = Number(run[1]);
+  for (const n of lay.nodes.filter((n) => n.col === 1)) assert.ok(y < n.y || y > n.y + NODE.h, `the run at y=${y} clears ${n.id}`);
+});
+

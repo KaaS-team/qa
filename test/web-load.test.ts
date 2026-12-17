@@ -143,3 +143,9 @@ test('the load page is a nav item that renders LoadView, whose script is a file 
   assert.match(script, /getJson<\{ runs: LoadRun\[\] \}>\('load'\)/);
   assert.doesNotMatch(script, /innerHTML|outerHTML|insertAdjacentHTML|\.style\b|setAttribute\('style'/);
 });
+
+test('chart values carry a halo, so the limit line never runs through a number', () => {
+  const css = readFileSync('web/src/components/load/LoadView.astro', 'utf8');
+  assert.match(css, /\.chart \.val\) \{[^}]*paint-order: stroke;[^}]*stroke: var\(--ui-bg\);/);
+});
+
