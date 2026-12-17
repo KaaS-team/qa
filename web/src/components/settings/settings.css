@@ -1,0 +1,149 @@
+/* Settings page. A file, not a style block, because the page script builds most of these nodes at run time, outside
+   Astro's scoped styles. Only the kaas.team tokens, no new colours. */
+.settings {
+  display: grid;
+  gap: 16px;
+  max-width: 880px;
+}
+.settings .lead {
+  color: var(--ui-muted);
+}
+.settings .warn {
+  padding: 12px 16px;
+  border: 1px solid var(--d-amber);
+  border-radius: var(--radius-box);
+  background: var(--d-amber-bg);
+}
+.settings .warn ul {
+  margin: 0;
+  padding-left: 18px;
+}
+.settings .card {
+  border: 1px solid var(--ui-line);
+  border-radius: var(--radius-win);
+  background: var(--ui-bg);
+}
+.settings .card-head {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  padding: 16px;
+  border-bottom: 1px solid var(--ui-line);
+}
+.settings .card-ic {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-box);
+  background: var(--ui-soft);
+  color: var(--ui-muted);
+}
+.settings h2 {
+  font-size: var(--text-ui);
+  line-height: 20px;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+.settings h3 {
+  margin: 16px 0 4px;
+  font-size: var(--text-ui);
+  font-weight: 500;
+  color: var(--ui-muted);
+}
+.settings .card-body {
+  padding: 8px 16px 16px;
+}
+.settings .note {
+  color: var(--ui-muted);
+}
+.settings .rows {
+  margin: 0;
+}
+.settings .row {
+  display: grid;
+  grid-template-columns: minmax(120px, 200px) 1fr;
+  gap: 12px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--ui-line);
+}
+.settings .row:last-child {
+  border-bottom: 0;
+}
+.settings dt {
+  color: var(--ui-muted);
+  text-transform: capitalize;
+}
+.settings dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.settings .tone-pass {
+  color: var(--pass);
+}
+.settings .tone-fail {
+  color: var(--fail);
+}
+.settings .tone-wait {
+  color: var(--wait-ink);
+}
+.settings .meter .bar {
+  width: 100%;
+  height: 6px;
+  accent-color: currentColor;
+}
+.settings .prices {
+  margin: 0;
+  padding-left: 18px;
+}
+.settings .link {
+  display: inline-block;
+  margin-top: 8px;
+  padding: 6px 12px;
+  border-radius: var(--radius-md);
+  background: var(--ui-ink);
+  color: var(--ui-bg);
+  text-decoration: none;
+  font-weight: 500;
+}
+.settings .secrets {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.settings .secret {
+  padding: 10px 0;
+  border-bottom: 1px solid var(--ui-line);
+}
+.settings .secret:last-child {
+  border-bottom: 0;
+}
+.settings .secret .head {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+.settings .secret .name {
+  font-weight: 500;
+}
+.settings .chip {
+  padding: 0 8px;
+  border-radius: 999px;
+  background: var(--ui-soft);
+  font-size: 12px;
+  line-height: 20px;
+}
+.settings .ref {
+  display: block;
+  margin: 4px 0;
+  font-family: ui-monospace, monospace;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 640px) {
+  .settings .row {
+    grid-template-columns: 1fr;
+    gap: 2px;
+  }
+}

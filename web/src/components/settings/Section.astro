@@ -1,0 +1,19 @@
+---
+// One settings card: an icon, a title, a line on what it controls, and a body the page script fills by `id`.
+import Icon from '../../vendor/kaas/ui/Icon.astro';
+
+const { id, icon, title } = Astro.props as { id: string; icon: string; title: string };
+---
+
+<section class="card" aria-labelledby={`settings-${id}`}>
+  <header class="card-head">
+    <span class="card-ic"><Icon name={icon} /></span>
+    <div>
+      <h2 id={`settings-${id}`}>{title}</h2>
+      <p class="note"><slot /></p>
+    </div>
+  </header>
+  <div class="card-body" data-settings={id} aria-live="polite">
+    <p class="note">Loading.</p>
+  </div>
+</section>

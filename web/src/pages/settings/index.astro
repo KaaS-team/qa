@@ -1,11 +1,30 @@
 ---
-// Placeholder from A17; ticket B08 builds this page. `nav` puts it in the sidebar (src/lib/nav.ts).
+// Settings (ticket B08): models, observability, integrations and secrets, read from /api/v1/settings/project by
+// components/settings/settings.ts. Secrets are write only: the API sends refs and a set flag, never a value.
 import App from '../../layouts/App.astro';
-import Empty from '../../components/shell/Empty.astro';
+import Section from '../../components/settings/Section.astro';
+import '../../components/settings/settings.css';
 
 export const nav = { label: 'Settings', order: 900, icon: 'sliders' };
 ---
 
 <App title={nav.label}>
-  <Empty icon={nav.icon} title="Nothing to set yet">Logins, secrets, integrations and team settings live here.</Empty>
+  <div class="settings">
+    <p class="lead" data-settings="status" role="status">Loading settings from the dashboard.</p>
+    <div class="warn" data-settings="warnings" role="alert" hidden></div>
+    <Section id="models" icon="bot" title="Models">
+      Which model runs each step, through which gateway, and the spend cap that stops the next call once reached.
+    </Section>
+    <Section id="observability" icon="activity" title="Observability">
+      Langfuse traces every model call, with prompts and replies redacted before export.
+    </Section>
+    <Section id="integrations" icon="plug" title="Integrations">
+      Where alerts go and where bugs are filed.
+    </Section>
+    <Section id="secrets" icon="lock" title="Secrets">
+      Write only. Each secret lives in a file or an environment variable and is never shown here, so there is nothing to
+      reveal or copy.
+    </Section>
+  </div>
+  <script src="../../components/settings/settings.ts"></script>
 </App>
