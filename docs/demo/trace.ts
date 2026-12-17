@@ -58,6 +58,10 @@ while (Date.now() < deadline) {
 }
 if (seen !== calls) {
   console.error(`trace ${traceId}: expected ${calls} observations, found ${seen} (last read: ${last})`);
+  // Show which trace ids Langfuse did store, so an id encoding mismatch is visible in the log.
+  const list = await fetch(`${host}/api/public/traces?limit=5`, { headers: { authorization: auth } }).catch(() => undefined);
+  const ids = list?.ok ? ((await list.json()) as { data?: { id: string; name?: string }[] }).data?.map((t) => `${t.id} ${t.name ?? ''}`.trim()) : undefined;
+  console.error(`traces stored: ${ids ? ids.join(', ') || 'none' : `list failed (${list ? `HTTP ${list.status}` : 'no response'})`}`);
   process.exit(1);
 }
 console.log(`trace ${traceId}: ${seen} observations for ${calls} model calls`);
