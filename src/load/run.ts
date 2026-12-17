@@ -4,7 +4,8 @@ import { join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import type { FindingV1 } from '../contracts/index.ts';
 import { ToolMissing, resolveTool, runTool, writeFindings } from '../modes/index.ts';
-import { assertAllowed, loadLoadConfig } from './config.ts';
+import type { Resolver } from '../net/index.ts';
+import { assertAllowedResolved, loadLoadConfig } from './config.ts';
 import { buildScript, targetsFromFlow, targetsFromSpec } from './script.ts';
 
 export const USAGE = [
@@ -74,7 +75,7 @@ export function thresholdFindings(runId: string, summary: unknown, evidence: str
     });
 }
 
-export async function runLoad(args: string[], cwd: string): Promise<LoadOutcome> {
+export async function runLoad(args: string[], cwd: string, opts: { resolver?: Resolver } = {}): Promise<LoadOutcome> {
   try {
     const { values } = parseArgs({
       args,
@@ -94,7 +95,7 @@ export async function runLoad(args: string[], cwd: string): Promise<LoadOutcome>
     const base = values['base-url'] ?? cfg.baseUrl;
     if (!base) return { code: 1, lines: ['kaas-qa load: no target. Pass --base-url or set load.baseUrl in kaas-qa.config.json.'] };
     // Refuse before anything is written or run.
-    assertAllowed(base, cfg);
+    await assertAllowedResolved(base, cfg, opts.resolver);
     const pos = (v: string | undefined, d: number, name: string, max = Infinity) => {
       if (v === undefined) return d;
       const n = Number(v);

@@ -96,8 +96,21 @@ kaas-qa dashboard --demo ./kaas-qa-demo
 | `schedule` | Run stored schedules: `tick` from cron, `watch` every minute, or `list`. |
 | `github` | Post a stored run to a pull request as one comment, edited in place on later runs. |
 | `findings` | List the problems every testing mode found, worst first. |
+| `ci` | In GitHub Actions, run the pull request verdict or the due schedules, and post the result. |
+| `nightly` | Run the nightly plan and write a digest of new findings. |
+| `report` | Export a run to Allure result files and OpenTelemetry spans. |
+| `notify` | Post a findings digest or alert to Slack or Teams. |
+| `sync` | Turn findings into issues and sync them with Jira or Linear, both ways. |
+| `load` | Load test an OpenAPI spec or a flow with k6 and report broken thresholds. |
+| `fuzz` | Fuzz an API from its OpenAPI document with Schemathesis. |
+| `hurl` | Compile plain-English API flows to Hurl, run them and write findings. |
+| `security` | Passive ZAP baseline scan of an allowlisted target. Not a pentest. |
+| `llm-eval` | Run promptfoo evals (hallucination, jailbreak, PII leak) against an AI endpoint. |
+| `voice` | Experimental. Run a scripted caller against a voice agent and judge each goal. |
+| `mobile` | Run tests on an Android or iOS device through mobile-mcp. |
+| `mobile-compile` | Compile a recorded mobile run to a Maestro flow. |
 
-`kaas-qa --help` lists the commands.
+`kaas-qa --help` lists the commands. Each testing mode has a page under `docs/modes/`, listed in `docs/modes/README.md`.
 
 ## MCP tools
 
@@ -120,7 +133,9 @@ To serve directly, use `kaas-qa mcp` for stdio, or `kaas-qa mcp --http <port>` f
 | Evidence and knowledge | `evidence-get`, `knowledge-get`, `explore` |
 | Plans and rules | `plans-list`, `plans-get`, `plans-set`, `rules-list`, `rules-set` |
 | Pull requests and bugs | `pr`, `verdict`, `file-bug`, `coverage` |
-| Findings | `findings` |
+| Findings | `findings`, `sync` |
+| Testing modes | `load`, `fuzz`, `hurl`, `security`, `llm-eval`, `voice`, `mobile`, `mobile-compile` |
+| Schedules and reports | `nightly`, `report`, `notify` |
 
 `run` waits for the result. `runs-start` returns at once.
 
@@ -148,4 +163,10 @@ npm run check
 
 ## License
 
-Apache-2.0. See `LICENSE` and `THIRD_PARTY_NOTICES.md`.
+The engine is Apache-2.0. See `LICENSE` and `THIRD_PARTY_NOTICES.md`.
+
+These folders are proprietary and are not covered by Apache-2.0. Each one has its own `LICENSE`:
+
+- `web/`: the web app, its UI and its theme
+- `src/ee/`: enterprise controls
+- `docs/service/`: the service playbook

@@ -1,6 +1,6 @@
 // Load mode: the generated k6 script, the host allowlist, and findings from a recorded k6 summary via a fake k6.
 import assert from 'node:assert/strict';
-import { chmodSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
@@ -68,7 +68,7 @@ test('a target outside the base URL and allowlist is refused, before k6 runs', a
   assert.throws(() => assertAllowed('http://anything.test', { ...cfg, baseUrl: undefined, allowHosts: [] }));
 
   const dir = tmp();
-  const cwd = workspace({ baseUrl: 'http://127.0.0.1:3000' });
+  const cwd = workspace({ baseUrl: 'http://127.0.0.1:3000', allowHosts: [{ host: '127.0.0.1:3000', allowPrivate: true }] });
   const prev = process.env['KAAS_QA_K6_BIN'];
   process.env['KAAS_QA_K6_BIN'] = fakeK6(dir, passed, 0);
   try {
@@ -84,7 +84,7 @@ test('a target outside the base URL and allowlist is refused, before k6 runs', a
 
 test('a broken threshold becomes a load finding and exit 1; a clean summary exits 0', async () => {
   const dir = tmp();
-  const cwd = workspace({ baseUrl: 'http://127.0.0.1:3000' });
+  const cwd = workspace({ baseUrl: 'http://127.0.0.1:3000', allowHosts: [{ host: '127.0.0.1:3000', allowPrivate: true }] });
   const prev = process.env['KAAS_QA_K6_BIN'];
   try {
     process.env['KAAS_QA_K6_BIN'] = fakeK6(dir, failed, 99);
@@ -112,7 +112,7 @@ test('a broken threshold becomes a load finding and exit 1; a clean summary exit
 });
 
 test('a missing k6 says how to install it', async () => {
-  const cwd = workspace({ baseUrl: 'http://127.0.0.1:3000' });
+  const cwd = workspace({ baseUrl: 'http://127.0.0.1:3000', allowHosts: [{ host: '127.0.0.1:3000', allowPrivate: true }] });
   const prevBin = process.env['KAAS_QA_K6_BIN'];
   const prevPath = process.env['PATH'];
   delete process.env['KAAS_QA_K6_BIN'];
@@ -131,4 +131,25 @@ test('load --help exits 0 with the usage', () => {
   const r = spawnSync(process.execPath, ['src/cli/bin.ts', 'load', '--help'], { encoding: 'utf8' });
   assert.equal(r.status, 0);
   assert.match(r.stdout, /usage: kaas-qa load/);
+});
+
+test('a listed name that resolves to the metadata address is refused before k6 runs; allowPrivate lets 127.0.0.1 through', async () => {
+  const dir = tmp();
+  const prev = process.env['KAAS_QA_K6_BIN'];
+  process.env['KAAS_QA_K6_BIN'] = fakeK6(dir, passed, 0);
+  try {
+    const cwd = workspace({ baseUrl: 'http://app.test' });
+    const r = await runLoad(['--spec', 'openapi.json', '--run', 'meta'], cwd, { resolver: async () => ['169.254.169.254'] });
+    assert.equal(r.code, 1);
+    assert.match(r.lines.join('\n'), /169\.254\.169\.254/);
+    assert.equal(existsSync(join(cwd, '.kaas-qa/load/meta')), false);
+
+    const priv = workspace({ baseUrl: 'http://127.0.0.1:3000', allowHosts: [{ host: '127.0.0.1:3000', allowPrivate: true }] });
+    assert.equal((await runLoad(['--spec', 'openapi.json', '--run', 'ok'], priv, { resolver: async () => ['127.0.0.1'] })).code, 0);
+    const noFlag = workspace({ baseUrl: 'http://127.0.0.1:3000' });
+    assert.equal((await runLoad(['--spec', 'openapi.json'], noFlag)).code, 1);
+  } finally {
+    if (prev === undefined) delete process.env['KAAS_QA_K6_BIN'];
+    else process.env['KAAS_QA_K6_BIN'] = prev;
+  }
 });

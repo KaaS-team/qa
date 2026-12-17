@@ -2,7 +2,6 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { loadTickets, outside } from '../scripts/check-lane.ts';
 import { loadCommands } from '../src/cli/registry.ts';
 import { loadTools } from '../src/mcp/registry.ts';
 
@@ -31,15 +30,11 @@ test('the README tables name exactly the commands and tools that exist, none as 
   };
   const commands = rows('Commands').map((l) => /^\| `([^`]+)`/.exec(l)?.[1] as string);
   const tools = rows('MCP tools').flatMap((l) => [...(l.split('|')[2] ?? '').matchAll(/`([^`]+)`/g)].map((m) => m[1] as string));
-  // While Agentic QA builds in parallel lanes, a command or tool a lane owns may wait for B16 to document it, so
-  // twenty lanes never edit README at once. B16 deletes this exemption and the tables become exact again.
-  const tickets = loadTickets().filter((t) => t.id !== 'B16');
-  const pending = (path: string) => tickets.some((t) => outside(t, [path]).length === 0);
-  const check = (listed: string[], real: string[], dir: string) => {
+  const check = (listed: string[], real: string[]) => {
     assert.deepEqual(listed.filter((n) => !real.includes(n)), [], 'README names something that does not exist');
-    assert.deepEqual(real.filter((n) => !listed.includes(n) && !pending(`${dir}/${n}.ts`)).sort(), [], 'README misses these');
+    assert.deepEqual(real.filter((n) => !listed.includes(n)).sort(), [], 'README misses these');
   };
-  check(commands, (await loadCommands()).map((c) => c.name), 'src/cli/commands');
-  check(tools, (await loadTools()).map((t) => t.name), 'src/mcp/tools');
+  check(commands, (await loadCommands()).map((c) => c.name));
+  check(tools, (await loadTools()).map((t) => t.name));
   assert.deepEqual([...rows('Commands'), ...rows('MCP tools')].filter((l) => /planned/i.test(l)), []);
 });
