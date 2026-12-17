@@ -1,0 +1,244 @@
+---
+// Write a test by chat: suggested-test cards from the knowledge graph, the conversation, the draft *.qa.md as a diff,
+// and approve. chat.ts fills it in the browser from /api/v1/tests/*. Secrets show by ref name only.
+---
+
+<div class="tc" data-tests-chat>
+  <section class="col sug" aria-labelledby="sug-h">
+    <h2 id="sug-h">Suggested tests</h2>
+    <p class="hint">Features in the knowledge graph that no test covers yet.</p>
+    <ul class="cards" data-cards>
+      <li class="none">Loading suggestions...</li>
+    </ul>
+  </section>
+
+  <section class="col talk" aria-labelledby="talk-h">
+    <div class="head">
+      <h2 id="talk-h">Chat</h2>
+      <button class="ghost" type="button" data-reset>New draft</button>
+    </div>
+    <ol class="log" data-log aria-live="polite"></ol>
+    <form class="say" data-say>
+      <label class="vh" for="say-text">Message</label>
+      <textarea id="say-text" rows="2" maxlength="500" data-say-text placeholder="Open the cart, then remove the mug. Expect the cart is empty."></textarea>
+      <button class="go" type="submit">Send</button>
+    </form>
+    <p class="hint">Steps by default. Start with "expect" or "check" for a check, "log in as" for a known login, "call it" for the title, "undo" to drop the last step. Never type a password: name the login and the run reads its secret.</p>
+  </section>
+
+  <section class="col draft" aria-labelledby="draft-h">
+    <div class="head">
+      <h2 id="draft-h">Draft</h2>
+      <label class="id">Id <input type="text" maxlength="80" pattern="[a-z0-9][a-z0-9-]*" data-id placeholder="from the title" /></label>
+    </div>
+    <ul class="secrets" data-secrets hidden></ul>
+    <pre class="diff" data-diff aria-label="Changes to approve"></pre>
+    <div class="foot">
+      <p data-approve-label>Pick a suggested test or describe one.</p>
+      <button class="go" type="button" data-approve disabled>Approve</button>
+    </div>
+    <div class="done" data-done hidden>
+      <p>Approved. Save it as <code data-path></code> in your repo, then compile it:</p>
+      <pre data-cmd></pre>
+      <a class="go" data-download href="#">Download the file</a>
+    </div>
+  </section>
+</div>
+
+<script src="./chat.ts"></script>
+
+<style>
+  .tc {
+    display: grid;
+    grid-template-columns: minmax(220px, 1fr) minmax(280px, 1.4fr) minmax(300px, 1.6fr);
+    gap: 16px;
+    align-items: start;
+  }
+  .col {
+    display: grid;
+    gap: 10px;
+    padding: 16px;
+    border: 1px solid var(--ui-line);
+    border-radius: var(--radius-win);
+    background: var(--ui-bg);
+    min-width: 0;
+  }
+  h2 {
+    font-size: var(--text-ui);
+    line-height: 20px;
+    font-weight: 600;
+    letter-spacing: 0;
+  }
+  .head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .hint,
+  .none,
+  .why {
+    color: var(--ui-muted);
+  }
+  .cards,
+  .log,
+  .secrets {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 8px;
+  }
+  .card {
+    display: grid;
+    gap: 4px;
+    width: 100%;
+    text-align: left;
+    padding: 10px 12px;
+    border: 1px solid var(--ui-line);
+    border-radius: var(--radius-box);
+    background: var(--ui-side);
+    color: var(--ui-ink);
+    font: inherit;
+    cursor: pointer;
+  }
+  .card:hover,
+  .card:focus-visible {
+    border-color: var(--ui-ink);
+  }
+  .ref {
+    font-family: ui-monospace, Menlo, monospace;
+    font-size: 12px;
+    color: var(--ui-muted);
+  }
+  .secrets .ref::before {
+    content: 'secret ';
+    font-family: var(--sans);
+  }
+  .log {
+    max-height: 420px;
+    overflow-y: auto;
+  }
+  .msg {
+    display: grid;
+    gap: 2px;
+    padding: 8px 10px;
+    border-radius: var(--radius-box);
+    background: var(--ui-soft);
+  }
+  .msg.you {
+    background: var(--ui-side);
+    border: 1px solid var(--ui-line);
+  }
+  .msg.held p,
+  .msg.err p {
+    color: var(--fail);
+  }
+  .who {
+    font-size: 12px;
+    color: var(--ui-muted);
+  }
+  .say {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 8px;
+    align-items: end;
+  }
+  textarea,
+  input {
+    width: 100%;
+    padding: 6px 8px;
+    border: 1px solid var(--ui-line);
+    border-radius: var(--radius-md);
+    background: var(--ui-bg);
+    color: var(--ui-ink);
+    font: inherit;
+    resize: vertical;
+  }
+  .id {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--ui-muted);
+  }
+  .id input {
+    width: 180px;
+    font-family: ui-monospace, Menlo, monospace;
+  }
+  .go,
+  .ghost {
+    padding: 6px 12px;
+    border-radius: var(--radius-md);
+    font: inherit;
+    font-weight: 500;
+    text-decoration: none;
+    cursor: pointer;
+    justify-self: start;
+  }
+  .go {
+    border: 1px solid var(--ui-ink);
+    background: var(--ui-ink);
+    color: var(--ui-bg);
+  }
+  .go:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+  .ghost {
+    border: 1px solid var(--ui-line);
+    background: var(--ui-bg);
+    color: var(--ui-muted);
+  }
+  .diff,
+  .done pre {
+    margin: 0;
+    padding: 8px 0;
+    min-height: 120px;
+    overflow-x: auto;
+    border: 1px solid var(--ui-line);
+    border-radius: var(--radius-box);
+    background: var(--ui-side);
+    font: 12px/18px ui-monospace, Menlo, monospace;
+  }
+  .done pre {
+    min-height: 0;
+    padding: 8px 12px;
+  }
+  .diff :global(.row) {
+    display: grid;
+    grid-template-columns: 20px 1fr;
+    padding: 0 12px 0 0;
+    white-space: pre;
+  }
+  .diff :global(.op) {
+    text-align: center;
+    color: var(--ui-muted);
+  }
+  .diff :global(.add) {
+    background: var(--pass-bg);
+    color: var(--pass);
+  }
+  .diff :global(.del) {
+    background: var(--fail-bg);
+    color: var(--fail);
+  }
+  .foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    color: var(--ui-muted);
+  }
+  .done {
+    display: grid;
+    gap: 8px;
+  }
+  [hidden] {
+    display: none !important;
+  }
+  @media (max-width: 1100px) {
+    .tc {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>
