@@ -79,6 +79,9 @@ jobs:
       - name: Read the trace back from Langfuse
         if: ${{ !cancelled() }}
         run: node docs/demo/trace.ts --host http://localhost:3000 --public-key-file "$RUNNER_TEMP/lf/public" --secret-key-file "$RUNNER_TEMP/lf/secret" --calls 3
+      - name: Langfuse logs on failure
+        if: failure()
+        run: docker compose -f deploy/compose/compose.yml -f docs/demo/langfuse.compose.yml logs --tail 80 langfuse-web langfuse-worker minio
       - name: Stop Langfuse
         if: always()
         env:
