@@ -109,7 +109,8 @@ langfuse:
   minio:
     enabled: true
     host: ""
-    image: minio/minio:RELEASE.2024-10-13T13-34-11Z
+    # minio/minio left Docker Hub; the image Langfuse ships with, pinned by digest (same as compose).
+    image: cgr.dev/chainguard/minio@sha256:2ef0154c31a4a98c80a338a39776e8797c13068bcfd9313fa77b8de95584fae5
   # Size of each bundled store's volume. Leave empty for an emptyDir.
   storage:
     size: ""

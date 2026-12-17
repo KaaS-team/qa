@@ -101,8 +101,9 @@ test('stack image versions match the compose kit', () => {
   const compose = readFileSync(join(import.meta.dirname, '..', 'deploy', 'compose', 'compose.yml'), 'utf8');
   const values = read('values.yaml');
   for (const [, img] of values.matchAll(/(?:image: |repository: |tag: )(\S+)/g)) {
-    if (/^(postgres|clickhouse|redis|minio)/.test(img!)) assert.ok(compose.includes(img!), `${img} differs from compose.yml`);
+    if (/(^|\/)(postgres|clickhouse|redis|minio)[:@]/.test(img!)) assert.ok(compose.includes(img!), `${img} differs from compose.yml`);
   }
   assert.match(values, /tag: 3\.50\.0/);
+  assert.match(values, /image: cgr\.dev\/chainguard\/minio@sha256:/);
   assert.match(compose, /langfuse\/langfuse:3\.50\.0/);
 });
