@@ -25,6 +25,12 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
+      # Both images together outgrow a hosted runner's free disk; drop unused toolchains and the build cache first.
+      - name: Free disk
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/share/boost /usr/local/lib/android /opt/hostedtoolcache/CodeQL
+          docker system prune -af
+          df -h /
       - run: docker build -f deploy/images/runner.Dockerfile -t kaas-qa-runner .
       - run: docker build -f deploy/images/emulator.Dockerfile -t kaas-qa-emulator .
       - name: Emulator image has the Android tools
