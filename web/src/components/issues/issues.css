@@ -1,0 +1,147 @@
+/* The Issues page. Rows are built in the browser (client.ts), so these rules are global, prefixed iss-, and use only
+   the vendored kaas.team tokens. */
+.iss {
+  display: grid;
+  gap: 16px;
+}
+.iss-status {
+  color: var(--ui-muted);
+}
+.iss-summary {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 12px;
+}
+.iss-card {
+  border: 1px solid var(--ui-line);
+  border-radius: var(--radius-win);
+  background: var(--ui-bg);
+  padding: 12px 16px;
+  display: grid;
+  gap: 6px;
+}
+.iss-card h2 {
+  font-size: var(--text-xs);
+  line-height: 16px;
+  font-weight: 500;
+  color: var(--ui-muted);
+  letter-spacing: 0;
+}
+.iss-card p,
+.iss-card li {
+  font-size: var(--text-sm);
+  color: var(--ui-ink);
+}
+.iss-card ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+}
+.iss-tabs {
+  display: flex;
+  gap: 4px;
+  border-bottom: 1px solid var(--ui-line);
+}
+.iss-tab {
+  appearance: none;
+  border: 0;
+  background: none;
+  color: var(--ui-muted);
+  font: 500 var(--text-sm) / 20px var(--sans);
+  padding: 8px 10px;
+  margin-bottom: -1px;
+  border-bottom: 2px solid transparent;
+  cursor: pointer;
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+}
+.iss-tab[aria-selected='true'] {
+  color: var(--ui-ink);
+  border-bottom-color: var(--ui-ink);
+}
+.iss-tab:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.iss-count {
+  min-width: 20px;
+  padding: 0 6px;
+  border-radius: var(--radius-pill);
+  background: var(--ui-soft);
+  font-size: var(--text-xs);
+  line-height: 18px;
+  text-align: center;
+}
+.iss-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--ui-line);
+  border-radius: var(--radius-win);
+  background: var(--ui-bg);
+}
+.iss-row {
+  display: grid;
+  gap: 4px;
+  padding: 12px 16px;
+}
+.iss-row + .iss-row {
+  border-top: 1px solid var(--ui-line);
+}
+.iss-head {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+  min-width: 0;
+}
+.iss-title {
+  font-weight: 500;
+  color: var(--ui-ink);
+  overflow-wrap: anywhere;
+}
+.iss-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  font-size: var(--text-xs);
+  color: var(--ui-muted);
+}
+.iss-dup {
+  color: var(--ui-ink);
+  font-weight: 500;
+}
+.iss-ticket {
+  color: var(--ui-ink);
+}
+.iss-chip {
+  display: inline-flex;
+  border-radius: var(--radius-pill-in);
+  padding: 1px 7px;
+  font: 500 var(--text-xs) / 18px var(--sans);
+  white-space: nowrap;
+  background: var(--ui-soft);
+  color: var(--ui-muted);
+}
+.iss-chip.t-bad {
+  background: var(--d-red-bg);
+  color: var(--d-red);
+}
+.iss-chip.t-warn {
+  background: var(--d-amber-bg);
+  color: var(--d-amber);
+}
+.iss-empty {
+  padding: 40px 24px;
+  text-align: center;
+  color: var(--ui-muted);
+  border: 1px dashed var(--ui-line);
+  border-radius: var(--radius-win);
+  background: var(--ui-side);
+}
+/* The shared bundle reaches other pages, so the hidden rule stays inside the issues section. */
+.iss [hidden] {
+  display: none !important;
+}
