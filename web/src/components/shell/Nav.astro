@@ -72,6 +72,11 @@ const home = Astro.url.pathname === '/';
   .it:hover {
     color: var(--ui-ink);
   }
+  .it:focus-visible,
+  .ws:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 1px;
+  }
   .it.on {
     background: var(--ui-soft);
     color: var(--ui-ink);

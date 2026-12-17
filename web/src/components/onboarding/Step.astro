@@ -1,0 +1,84 @@
+---
+// One first-run step. onboarding-page.ts sets data-step-state to done, next or todo from /api/v1/apps; before
+// that (or with no script) the first step reads as next and the rest as todo, so every link still works.
+const { id, n, title, state = 'todo' } = Astro.props as { id: string; n: number; title: string; state?: 'done' | 'next' | 'todo' };
+---
+
+<li class="step" id={id} data-step={id} data-step-state={state}>
+  <span class="num" aria-hidden="true"><span class="n">{n}</span><svg class="tick" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></svg></span>
+  <div class="text">
+    <h2>
+      {title}
+      <span class="qa-chip ok" data-done-chip>Done</span>
+    </h2>
+    <slot />
+  </div>
+</li>
+
+<style>
+  .step {
+    display: grid;
+    grid-template-columns: 28px minmax(0, 1fr);
+    gap: 14px;
+    padding: 18px 20px;
+    border-bottom: 1px solid var(--ui-line);
+  }
+  .step:last-child {
+    border-bottom: 0;
+  }
+  .num {
+    display: grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    border: 1px solid var(--ui-line);
+    color: var(--ui-muted);
+    font: 600 var(--text-xs) / 1 var(--sans);
+  }
+  .tick {
+    display: none;
+    width: 14px;
+    height: 14px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2.5;
+  }
+  .text {
+    display: grid;
+    gap: 8px;
+    min-width: 0;
+  }
+  h2 {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: var(--text-ui);
+    line-height: 28px;
+    font-weight: 600;
+    letter-spacing: 0;
+  }
+  [data-done-chip] {
+    display: none;
+  }
+  .step[data-step-state='next'] .num {
+    background: var(--ui-ink);
+    border-color: var(--ui-ink);
+    color: var(--ui-bg);
+  }
+  .step[data-step-state='done'] .num {
+    background: var(--d-green-bg);
+    border-color: var(--d-green-bg);
+    color: var(--d-green);
+  }
+  .step[data-step-state='done'] .n {
+    display: none;
+  }
+  .step[data-step-state='done'] .tick,
+  .step[data-step-state='done'] [data-done-chip] {
+    display: inline-flex;
+  }
+  .step[data-step-state='todo'] h2 {
+    color: var(--ui-muted);
+  }
+</style>

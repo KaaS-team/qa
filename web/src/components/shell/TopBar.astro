@@ -1,10 +1,13 @@
 ---
-// The top bar: the page title, the page's own actions (slot), and the light or dark switch wired by public/theme.js.
-const { title } = Astro.props as { title: string };
+// The top bar: the page title with an optional one-line description, the page's own actions (slot), and the light or dark switch wired by public/theme.js.
+const { title, description } = Astro.props as { title: string; description?: string };
 ---
 
 <header class="top">
-  <h1>{title}</h1>
+  <div class="head">
+    <h1>{title}</h1>
+    {description && <p class="desc">{description}</p>}
+  </div>
   <div class="acts">
     <slot />
     <button class="theme" type="button" data-theme-toggle aria-label="Switch theme">
@@ -34,6 +37,17 @@ const { title } = Astro.props as { title: string };
     font-weight: 600;
     letter-spacing: 0;
   }
+  .head {
+    min-width: 0;
+  }
+  .desc {
+    color: var(--ui-muted);
+    font-size: var(--text-xs);
+    line-height: 16px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
   .acts {
     display: flex;
     align-items: center;
@@ -61,6 +75,10 @@ const { title } = Astro.props as { title: string };
   }
   .theme:hover {
     color: var(--ui-ink);
+  }
+  .theme:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
   }
   @media (max-width: 760px) {
     .top {

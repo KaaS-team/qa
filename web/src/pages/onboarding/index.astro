@@ -1,0 +1,60 @@
+---
+// Get started: the first-run flow. Add the app, add an environment, connect the repo. Each step links to the
+// dashboard setup form that writes kaas-qa.config.json (/api/v1 is read only); components/onboarding/
+// onboarding-page.ts reads GET /api/v1/apps and marks the steps that are done.
+import App from '../../layouts/App.astro';
+import Step from '../../components/onboarding/Step.astro';
+import '../../components/onboarding/onboarding.css';
+
+export const nav = { label: 'Get started', order: 5, icon: 'route' };
+---
+
+<App title={nav.label} description="Three steps to your first test run.">
+  <div class="ob" data-onboarding aria-live="polite">
+    <div class="qa-problem" role="alert" data-problem hidden>
+      <strong data-problem-title></strong>
+      <span data-problem-message></span>
+    </div>
+
+    <div class="ob-progress">
+      <div class="ob-progress-top">
+        <strong>Set up Agentic QA</strong>
+        <span data-progress-label>3 steps</span>
+      </div>
+      <progress data-progress max="3" value="0" aria-label="Setup progress"></progress>
+    </div>
+
+    <div class="qa-card ob-done" data-all-done hidden>
+      <p><strong>All set.</strong> Your app, environments and repo are ready. Write a test in plain English and run it.</p>
+      <a class="qa-btn primary" href="/tests/">Go to tests</a>
+    </div>
+
+    <ol class="qa-card ob-steps">
+      <Step id="app" n={1} title="Add your app" state="next">
+        <p>Name the app you want tested and give its main address. Tests start from here.</p>
+        <p class="ob-found">Found: <span class="qa-mono" data-found-app>nothing yet</span></p>
+        <div class="ob-acts"><a class="qa-btn primary" href="/setup/app">Add app</a></div>
+      </Step>
+
+      <Step id="environments" n={2} title="Add an environment">
+        <p>Where tests run: staging, production or a preview URL. Each gets its own test data, and one is the default.</p>
+        <p class="ob-found">Found: <span class="qa-mono" data-found-envs>none yet</span></p>
+        <div class="ob-acts">
+          <a class="qa-btn primary" href="/setup/environments">Add environment</a>
+          <a class="qa-btn" href="/setup/logins">Add test logins</a>
+        </div>
+      </Step>
+
+      <Step id="repo" n={3} title="Connect your repo">
+        <p>Tests live in your repo as plain Playwright specs. Add the config and a first test, then run kaas-qa in CI so every pull request gets a verdict.</p>
+        <p class="ob-found">Repo: <span class="qa-mono" data-found-repo>checking</span> <span class="qa-chip dot" data-found-repo-status>Checking</span></p>
+        <code class="qa-cmd">npx kaas-qa init</code>
+        <p>Then add a step to your CI workflow, for example in <span class="qa-mono">.github/workflows/qa.yml</span>:</p>
+        <code class="qa-cmd">{'- run: npx kaas-qa pr'}</code>
+        <div class="ob-acts"><a class="qa-btn" href="/apps/">See applications</a></div>
+      </Step>
+    </ol>
+  </div>
+</App>
+
+<script src="../../components/onboarding/onboarding-page.ts"></script>
