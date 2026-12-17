@@ -85,9 +85,35 @@ const EMAIL = /[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}
 const CARD = /(?<![\dA-Za-z])\d(?:[ -]?\d){12,18}(?![\dA-Za-z])/g;
 const SSN = /(?<!\d)\d{3}-\d{2}-\d{4}(?!\d)/g;
 const BEARER = /\b(Bearer|Basic)\s+[A-Za-z0-9._~+/=-]{8,}/g;
+/** Credentials in a URL: `https://user:pass@host`. Runs before the email rule so the password is not read as an address. */
+const URL_USERINFO = /(\b[a-z][a-z0-9+.-]*:\/\/)[^\s/?#@]+@/gi;
+/** Secrets with a recognisable shape, whatever key they sit under. */
+const TOKEN_SHAPES: [string, RegExp][] = [
+  ['private-key', /-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]*?(?:-----END [A-Z ]*PRIVATE KEY-----|$)/g],
+  ['jwt', /\beyJ[A-Za-z0-9_-]{5,}\.[A-Za-z0-9_-]{5,}\.[A-Za-z0-9_-]*/g],
+  ['aws-key', /\b(?:AKIA|ASIA)[A-Z0-9]{16}\b/g],
+  ['github-token', /\b(?:gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,})\b/g],
+  ['slack-token', /\bxox[abprs]-[A-Za-z0-9-]{10,}/g],
+  ['api-key', /\b(?:sk|pk|rk)[_-](?:live|test|ant|proj)?[_-]?[A-Za-z0-9_-]{16,}/g],
+];
+/** `name=value` and `"name": "value"` in free text, URLs and logs, for names that look sensitive. */
+const KEY_VALUE = /(["']?)([A-Za-z0-9_.-]*(?:password|passwd|secret|token|api[_-]?key|apikey|authorization|credential|session[_-]?id|private[_-]?key)[A-Za-z0-9_.-]*)\1(\s*[=:]\s*)("[^"]*"|'[^']*'|[^\s&;,"'}\]]+)/gi;
+
+const SENSITIVE_PARTS = ['password', 'passwd', 'secret', 'token', 'apikey', 'authorization', 'cookie', 'credential', 'privatekey', 'sessionid'];
+
+/** True for a key in the list, or one that contains a sensitive word once `-`, `_` and case are ignored (`X-Auth-Token`, `accessToken`). */
+export function isSensitiveKey(key: string, keys: ReadonlySet<string>): boolean {
+  const lower = key.toLowerCase();
+  if (keys.has(lower)) return true;
+  const flat = lower.replace(/[-_.\s]/g, '');
+  return SENSITIVE_PARTS.some((w) => flat.includes(w));
+}
 
 export function redactText(text: string, rules: RedactRules = defaultRules): string {
-  let out = text;
+  // Bearer first: the key=value rule would otherwise swallow the word "Bearer" and leave the token behind.
+  let out = text.replace(URL_USERINFO, '$1[REDACTED:credentials]@').replace(BEARER, '$1 [REDACTED:token]');
+  for (const [name, re] of TOKEN_SHAPES) out = out.replace(re, `[REDACTED:${name}]`);
+  out = out.replace(KEY_VALUE, (m, q: string, k: string, sep: string, v: string) => (v.startsWith('[REDACTED') ? m : `${q}${k}${q}${sep}[REDACTED:key]`));
   if (rules.card) {
     out = out.replace(CARD, (m) => {
       const digits = m.replace(/\D/g, '');
@@ -104,7 +130,7 @@ export function redactText(text: string, rules: RedactRules = defaultRules): str
 export function redactJson(value: unknown, rules: RedactRules = defaultRules): unknown {
   const keys = new Set(rules.keys);
   const walk = (v: unknown, key?: string): unknown => {
-    if (key !== undefined && keys.has(key.toLowerCase()) && v !== null && v !== undefined && v !== '') return '[REDACTED:key]';
+    if (key !== undefined && isSensitiveKey(key, keys) && v !== null && v !== undefined && v !== '') return '[REDACTED:key]';
     if (typeof v === 'string') return redactText(v, rules);
     // Bare numbers can be card numbers or SSNs; scrub them as text when they look like one.
     if (typeof v === 'number') {
@@ -113,6 +139,11 @@ export function redactJson(value: unknown, rules: RedactRules = defaultRules): u
     }
     if (Array.isArray(v)) return v.map((x) => walk(x));
     if (v && typeof v === 'object') {
+      // HAR style `{ name: 'Authorization', value: '...' }` pairs: the name decides, not the key `value`.
+      const pair = v as Record<string, unknown>;
+      if (typeof pair.name === 'string' && 'value' in pair && isSensitiveKey(pair.name, keys) && pair.value !== '' && pair.value != null) {
+        return { ...(walk({ ...pair, value: undefined }) as object), value: '[REDACTED:key]' };
+      }
       const out: Record<string, unknown> = {};
       for (const [k, x] of Object.entries(v)) out[redactText(k, rules)] = walk(x, k);
       return out;
@@ -140,7 +171,7 @@ export function redactBody(body: string, contentType = '', rules: RedactRules = 
         const i = pair.indexOf('=');
         if (i < 0) return redactText(pair, rules);
         const name = decodeURIComponent(pair.slice(0, i).replace(/\+/g, ' '));
-        if (keys.has(name.toLowerCase())) return `${pair.slice(0, i)}=%5BREDACTED%3Akey%5D`;
+        if (isSensitiveKey(name, keys)) return `${pair.slice(0, i)}=%5BREDACTED%3Akey%5D`;
         let val = pair.slice(i + 1);
         try {
           val = decodeURIComponent(val.replace(/\+/g, ' '));
