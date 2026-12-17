@@ -1,0 +1,6 @@
+appId: dev.kaas.fixture
+---
+- launchApp
+- assertVisible: "Hello KaaS"
+- tapOn: "Tap me"
+- assertVisible: "Tapped"
