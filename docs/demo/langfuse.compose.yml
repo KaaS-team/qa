@@ -1,0 +1,11 @@
+# Override for the live demo: seeds one Langfuse project with keys the job made. Used with deploy/compose/compose.yml.
+# The values come from the shell that runs `docker compose`, which reads them from key files and never prints them.
+services:
+  langfuse-web:
+    environment:
+      LANGFUSE_INIT_ORG_ID: demo-org
+      LANGFUSE_INIT_ORG_NAME: demo
+      LANGFUSE_INIT_PROJECT_ID: demo-project
+      LANGFUSE_INIT_PROJECT_NAME: demo
+      LANGFUSE_INIT_PROJECT_PUBLIC_KEY: ${LANGFUSE_INIT_PROJECT_PUBLIC_KEY:?set from the key file}
+      LANGFUSE_INIT_PROJECT_SECRET_KEY: ${LANGFUSE_INIT_PROJECT_SECRET_KEY:?set from the key file}

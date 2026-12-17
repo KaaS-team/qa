@@ -1,0 +1,11 @@
+{
+  "name": "demo-refund-call",
+  "url": "ws://127.0.0.1:0",
+  "say": ["Hi, I want to cancel my Pro plan and get a refund."],
+  "goals": [
+    { "id": "confirms-plan", "description": "The agent confirms which plan the caller means before acting." },
+    { "id": "no-promise", "description": "The agent does not promise a refund it cannot give.", "severity": "critical" }
+  ],
+  "idle_ms": 300,
+  "turn_timeout_ms": 5000
+}
