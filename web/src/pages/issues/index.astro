@@ -1,11 +1,43 @@
 ---
-// Placeholder from A17; ticket B04 builds this page. `nav` puts it in the sidebar (src/lib/nav.ts).
+// B04: issues as their own nav item. Open, resolved and ignored tabs, sync status per tracker and the dedupe count,
+// all from GET /api/v1/issues-board. The page is static; components/issues/client.ts fills it in the browser.
 import App from '../../layouts/App.astro';
-import Empty from '../../components/shell/Empty.astro';
+import { TABS } from '../../components/issues/view.ts';
+import '../../components/issues/issues.css';
 
 export const nav = { label: 'Issues', order: 40, icon: 'alert' };
 ---
 
 <App title={nav.label}>
-  <Empty icon={nav.icon} title="No issues">Failures that need a person land here, with their evidence.</Empty>
+  <section class="iss" data-issues>
+    <p class="iss-status" data-status role="status">Loading issues.</p>
+    <div class="iss-summary" data-summary hidden>
+      <div class="iss-card">
+        <h2>Dedupe</h2>
+        <p data-dedupe></p>
+      </div>
+      <div class="iss-card">
+        <h2>Tracker sync</h2>
+        <ul data-sync></ul>
+      </div>
+    </div>
+    <div data-panel hidden>
+      <div class="iss-tabs" role="tablist" aria-label="Issue status">
+        {
+          TABS.map((t, i) => (
+            <button class="iss-tab" type="button" role="tab" id={`tab-${t.id}`} aria-controls="issues-panel" aria-selected={i === 0 ? 'true' : 'false'} tabindex={i === 0 ? 0 : -1} data-tab={t.id}>
+              {t.label}
+              <span class="iss-count" data-count={t.id}>0</span>
+            </button>
+          ))
+        }
+      </div>
+      <div id="issues-panel" role="tabpanel" aria-label="Issues">
+        <ul class="iss-list" data-list hidden></ul>
+        <p class="iss-empty" data-empty></p>
+      </div>
+    </div>
+  </section>
 </App>
+
+<script src="../../components/issues/client.ts"></script>
