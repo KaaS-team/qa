@@ -1,0 +1,28 @@
+{
+  "openapi": "3.0.3",
+  "info": { "title": "Acme SaaS demo API", "version": "1.0.0" },
+  "paths": {
+    "/api/outbox": {
+      "get": {
+        "operationId": "listOutbox",
+        "parameters": [{ "name": "to", "in": "query", "required": false, "schema": { "type": "string" } }],
+        "responses": {
+          "200": {
+            "description": "Messages the app has sent",
+            "content": { "application/json": { "schema": { "type": "object", "required": ["messages"], "properties": { "messages": { "type": "array", "items": { "type": "object" } } } } } }
+          }
+        }
+      }
+    },
+    "/api/login": {
+      "post": {
+        "operationId": "login",
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "type": "object", "required": ["email", "password"], "properties": { "email": { "type": "string" }, "password": { "type": "string" } } } } }
+        },
+        "responses": { "200": { "description": "Signed in" }, "400": { "description": "Bad input" }, "401": { "description": "Refused" }, "404": { "description": "Unknown" }, "403": { "description": "Not verified" } }
+      }
+    }
+  }
+}

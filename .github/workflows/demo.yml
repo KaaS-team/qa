@@ -1,0 +1,95 @@
+# Live demo nightly: every mode against the SaaS pack app, plus the Langfuse tracing proof. Scheduled and manual only,
+# never on pull_request or push. No paid model call: the voice judge is rule-based and the traced model is recorded.
+name: demo
+on:
+  schedule:
+    - cron: '0 4 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: demo
+  cancel-in-progress: true
+jobs:
+  demo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Install the mode tools
+        run: |
+          npx playwright install --with-deps chromium
+          npm install -g odiff-bin promptfoo
+          pipx install schemathesis
+          curl -fsSL https://github.com/grafana/k6/releases/download/v0.54.0/k6-v0.54.0-linux-amd64.tar.gz | tar -xz --strip-components=1 -C "$RUNNER_TEMP" k6-v0.54.0-linux-amd64/k6
+          echo "KAAS_QA_K6_BIN=$RUNNER_TEMP/k6" >> "$GITHUB_ENV"
+          docker pull ghcr.io/zaproxy/zaproxy:stable
+          # ZAP runs in Docker, so it needs the host network to reach the app on 127.0.0.1.
+          printf '#!/bin/sh\nexec docker run --rm --network host -v "$PWD:/zap/wrk:rw" ghcr.io/zaproxy/zaproxy:stable zap-baseline.py "$@"\n' > "$RUNNER_TEMP/zap-baseline.py"
+          chmod +x "$RUNNER_TEMP/zap-baseline.py"
+          echo "KAAS_QA_ZAP_BIN=$RUNNER_TEMP/zap-baseline.py" >> "$GITHUB_ENV"
+      - name: web
+        run: node docs/demo/loop.ts
+      - name: api
+        if: ${{ !cancelled() }}
+        run: node docs/demo/modes.ts api
+      - name: load
+        if: ${{ !cancelled() }}
+        run: node docs/demo/modes.ts load
+      - name: visual
+        if: ${{ !cancelled() }}
+        run: node docs/demo/modes.ts visual
+      - name: security
+        if: ${{ !cancelled() }}
+        run: node docs/demo/modes.ts security
+      - name: llm-eval
+        if: ${{ !cancelled() }}
+        run: node docs/demo/modes.ts llm-eval
+      - name: voice
+        if: ${{ !cancelled() }}
+        run: node docs/demo/modes.ts voice
+      - name: Start Langfuse with seeded project keys
+        if: ${{ !cancelled() }}
+        run: |
+          set +x
+          mkdir -p "$RUNNER_TEMP/lf" deploy/compose/secrets
+          pk="pk-lf-$(openssl rand -hex 16)"
+          sk="sk-lf-$(openssl rand -hex 16)"
+          echo "::add-mask::$pk"
+          echo "::add-mask::$sk"
+          printf '%s' "$pk" > "$RUNNER_TEMP/lf/public"
+          printf '%s' "$sk" > "$RUNNER_TEMP/lf/secret"
+          for s in model_api_key litellm_master_key runner_token postgres_password clickhouse_password redis_password minio_root_password langfuse_salt langfuse_encryption_key langfuse_nextauth_secret; do
+            openssl rand -hex 32 | tr -d '\n' > "deploy/compose/secrets/$s"
+          done
+          export LANGFUSE_INIT_PROJECT_PUBLIC_KEY="$(cat "$RUNNER_TEMP/lf/public")"
+          export LANGFUSE_INIT_PROJECT_SECRET_KEY="$(cat "$RUNNER_TEMP/lf/secret")"
+          docker compose -f deploy/compose/compose.yml -f docs/demo/langfuse.compose.yml up -d langfuse-web langfuse-worker
+          for i in $(seq 1 60); do
+            curl -fsS http://localhost:3000/api/public/health >/dev/null 2>&1 && exit 0
+            sleep 5
+          done
+          docker compose -f deploy/compose/compose.yml -f docs/demo/langfuse.compose.yml logs --tail 40 langfuse-web
+          exit 1
+      - name: Read the trace back from Langfuse
+        if: ${{ !cancelled() }}
+        run: node docs/demo/trace.ts --host http://localhost:3000 --public-key-file "$RUNNER_TEMP/lf/public" --secret-key-file "$RUNNER_TEMP/lf/secret" --calls 3
+      - name: Stop Langfuse
+        if: always()
+        env:
+          LANGFUSE_INIT_PROJECT_PUBLIC_KEY: unused
+          LANGFUSE_INIT_PROJECT_SECRET_KEY: unused
+        run: docker compose -f deploy/compose/compose.yml -f docs/demo/langfuse.compose.yml down -v
+      - name: Publish the demo workspace
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: demo-workspace
+          path: demo-workspace/
+          if-no-files-found: warn
+          retention-days: 14

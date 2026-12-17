@@ -1,0 +1,1 @@
+{ "target": "the SaaS pack app started by docs/demo/modes.ts", "tool": "ZAP baseline", "note": "Passive scan only. Findings are expected: the fixture sets no security headers." }

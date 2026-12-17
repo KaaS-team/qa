@@ -28,13 +28,7 @@ const SURFACES: Record<string, Surface> = {
 /** Modes with no demo case yet, each with the reason. Starts as the modes B15 has not added; remove an entry when its case lands. */
 const DEMO_PENDING: Record<string, string> = {
   mobile: 'needs an emulator, which the live demo does not run yet',
-  api: 'no demo API under docs/demo yet',
-  load: 'no demo load script under docs/demo yet',
-  visual: 'no demo baseline under docs/demo yet',
   a11y: 'no demo a11y case under docs/demo yet',
-  security: 'no demo security case under docs/demo yet',
-  'llm-eval': 'no demo eval set under docs/demo yet',
-  voice: 'no demo voice case under docs/demo yet',
 };
 
 function walk(dir: string): string[] {
