@@ -1,0 +1,11 @@
+---
+// Placeholder from A17; ticket B08 builds this page. `nav` puts it in the sidebar (src/lib/nav.ts).
+import App from '../../layouts/App.astro';
+import Empty from '../../components/shell/Empty.astro';
+
+export const nav = { label: 'Settings', order: 900, icon: 'sliders' };
+---
+
+<App title={nav.label}>
+  <Empty icon={nav.icon} title="Nothing to set yet">Logins, secrets, integrations and team settings live here.</Empty>
+</App>

@@ -1,0 +1,45 @@
+---
+// The app shell every page renders in: sidebar nav discovered from src/pages/*/, a top bar, then the page.
+// Static output, so the CSP is a meta tag. Styles and scripts are files only (see astro.config.mjs).
+import '../vendor/kaas/base.css';
+import '../styles/app.css';
+import Nav from '../components/shell/Nav.astro';
+import TopBar from '../components/shell/TopBar.astro';
+
+const { title } = Astro.props as { title: string };
+const CSP = [
+  "default-src 'none'",
+  "script-src 'self'",
+  "style-src 'self'",
+  "img-src 'self' data:",
+  "font-src 'self'",
+  "media-src 'self'",
+  "connect-src 'self'",
+  "form-action 'self'",
+  "base-uri 'none'",
+].join('; ');
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta http-equiv="Content-Security-Policy" content={CSP} />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="referrer" content="no-referrer" />
+    <title>{title} · Agentic QA</title>
+    <script is:inline src="/theme.js"></script>
+  </head>
+  <body class="app">
+    <a class="skip" href="#main">Skip to content</a>
+    <div class="shell">
+      <Nav />
+      <div class="main">
+        <TopBar title={title}><slot name="actions" /></TopBar>
+        <main id="main" class="content">
+          <slot />
+        </main>
+      </div>
+    </div>
+  </body>
+</html>
