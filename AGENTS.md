@@ -30,4 +30,5 @@ TypeScript run directly by Node 22.18+ (type stripping, ESM, `.ts` import paths)
 | `test/cli.test.ts` | dispatch, help, unknown command, stub exit code |
 | `test/no-stubs.test.ts` | no CLI command or MCP tool calls `notImplemented` |
 | `test/commands.test.ts` | `init`, `compile`, `heal`, `verdict` and the MCP `run`, `compile`, `heal`, `verdict` tools |
+| `test/parity.test.ts` | README tables list exactly the commands and tools that exist |
 | `test/model.test.ts` | no `ANTHROPIC_*` in src, test, scripts or CI; the recorded fake fails closed |

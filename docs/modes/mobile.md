@@ -36,3 +36,7 @@ Install mobile-mcp (`npm install -g @mobilenext/mobile-mcp`) or set `KAAS_QA_MOB
 - Secure text fields are never read back, so a typed password is not in the snapshot or the outline. The screenshot shows what the OS shows, which is bullets.
 - mobile-mcp cannot say which app is in front, so the origin check for typing secrets cannot run. Use test data only for apps you install yourself.
 - Recordings replay by role and name, or by accessibility id when the app has one. They do not compile to Playwright specs.
+
+## Compile to Maestro
+
+`kaas-qa mobile-compile` turns a recorded mobile run into a Maestro flow at `.maestro/<test>.yaml`. CI replays it with `maestro test` and makes no model call. The MCP tool `mobile-compile` does the same.
