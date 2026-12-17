@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.2.0
+
+- Modes: API flows compiled to Hurl, API fuzzing from OpenAPI with Schemathesis, load tests with k6, a ZAP baseline security smoke, promptfoo evals for LLM features, visual diffs with odiff and model triage, and an experimental voice agent mode. Every problem a mode finds is a `finding.v1`.
+- Mobile: a driver over mobile-mcp, Maestro flows compiled from a passing mobile run, and Android and iOS CI jobs.
+- Pull requests: a PR check with four outcomes, a risk label and a live checklist comment; the `ci` command and a GitHub Action; a nightly plan.
+- Issues: a lifecycle with two-way Jira and Linear sync.
+- Explore v2, Allure export and one OpenTelemetry span per test.
+- Web app: a JSON API v1 and an Astro web app with onboarding, applications, runs, run detail, tests with chat authoring, issues, pull requests, app map and coverage, home and insights, visual review, load, security and accessibility pages, mobile builds and settings. The web app is proprietary and not in the npm package.
+- Self-hosting: a compose kit, a Helm chart for the full stack, a runner tools image and a nightly live demo. The service playbook is proprietary and not in the npm package.
+- Security: load and scan calls resolve through the net guard, plus fixes from a security review of the new surfaces.
+- Docs: README tables list every command and tool.
+
 ## 0.1.1
 
 - The npm package no longer includes the enterprise controls. With `.kaas-qa/ee/config.json` present, its dashboard and MCP HTTP server refuse to start instead of serving without sign-in.
