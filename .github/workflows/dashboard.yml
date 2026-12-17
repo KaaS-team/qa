@@ -5,8 +5,9 @@ on:
       - 'src/dashboard/**'
       - 'package-lock.json'
       - '.github/workflows/dashboard.yml'
-  push:
-    branches: [main]
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   dashboard-screens:
     runs-on: ubuntu-latest
