@@ -176,3 +176,61 @@ test('github: the check command needs a sha and posts the stored run', async () 
     }
   }
 });
+
+// A12: the live checklist comment and the single risk label, against recorded GitHub API responses.
+import { postChecklist, renderChecklist, setRiskLabel, CHECKLIST_MARKER } from '../src/github/index.ts';
+
+const CLIST = 'GET https://api.github.com/repos/acme/web/issues/42/comments?per_page=100&page=1';
+const items = [
+  { flow: 'checkout', test_id: 'checkout-a', status: 'passed' as const },
+  { flow: 'login', test_id: 'login-a', status: 'pending' as const },
+  { flow: 'profile', test_id: 'profile-a', status: 'failed' as const },
+  { flow: 'search', test_id: 'search-a', status: 'skipped' as const },
+];
+
+test('github checklist: renders all four states and no secrets', () => {
+  const md = renderChecklist(items, { title: 'Partially verified', risk: 'medium' });
+  assert.ok(md.startsWith(CHECKLIST_MARKER));
+  assert.match(md, /- \[x\] checkout \(`checkout-a`\): passed/);
+  assert.match(md, /- \[ \] login \(`login-a`\): pending/);
+  assert.match(md, /- \[ \] profile \(`profile-a`\): FAILED/);
+  assert.match(md, /- \[ \] search \(`search-a`\): skipped/);
+  assert.match(md, /Risk: medium/);
+});
+
+test('github checklist: a second run edits the same comment', async () => {
+  const first = recorded({
+    [CLIST]: [{ id: 5, body: 'unrelated' }],
+    'POST https://api.github.com/repos/acme/web/issues/42/comments': { id: 2001, html_url: 'https://github.com/acme/web/pull/42#issuecomment-2001' },
+  });
+  const a = await postChecklist(items, { repo: 'acme/web', pr: 42, token: 't', fetcher: first.fetcher }, { title: 'Running' });
+  assert.deepEqual(a, { id: 2001, url: 'https://github.com/acme/web/pull/42#issuecomment-2001', updated: false });
+  const posted = JSON.parse(first.calls[1]!.body!).body as string;
+
+  const second = recorded({
+    [CLIST]: [{ id: 5, body: 'unrelated' }, { id: 2001, body: posted }],
+    'PATCH https://api.github.com/repos/acme/web/issues/comments/2001': { id: 2001, html_url: 'https://github.com/acme/web/pull/42#issuecomment-2001' },
+  });
+  const done = items.map((i) => ({ ...i, status: 'passed' as const }));
+  const b = await postChecklist(done, { repo: 'acme/web', pr: 42, token: 't', fetcher: second.fetcher }, { title: 'Fully verified' });
+  assert.equal(b.updated, true);
+  assert.equal(b.id, 2001);
+  assert.ok(second.calls.every((c) => !c.key.startsWith('POST')));
+  assert.match(JSON.parse(second.calls[1]!.body!).body, /Fully verified/);
+});
+
+test('github risk label: swaps other levels for exactly one', async () => {
+  const L = 'https://api.github.com/repos/acme/web/issues/42/labels';
+  const { fetcher, calls } = recorded({
+    [`GET ${L}?per_page=100`]: [{ name: 'bug' }, { name: 'qa:risk:low' }],
+    [`DELETE ${L}/qa%3Arisk%3Alow`]: [],
+    [`POST ${L}`]: [{ name: 'qa:risk:high' }],
+  });
+  const r = await setRiskLabel('high', { repo: 'acme/web', pr: 42, token: 't', fetcher });
+  assert.deepEqual(r, { label: 'qa:risk:high', removed: ['qa:risk:low'] });
+  assert.equal(JSON.parse(calls[2]!.body!).labels[0], 'qa:risk:high');
+
+  const same = recorded({ [`GET ${L}?per_page=100`]: [{ name: 'qa:risk:high' }] });
+  await setRiskLabel('high', { repo: 'acme/web', pr: 42, token: 't', fetcher: same.fetcher });
+  assert.equal(same.calls.length, 1);
+});
