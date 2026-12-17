@@ -282,7 +282,7 @@ export function handler(store: Store, log: (line: string) => void, deps: CaseDep
     }
   };
   // With the enterprise guard on, every request is authenticated and authorized before any route runs.
-  if (!guard) return (req, res) => (isApi(req) ? api(req, res) : inner(req, res));
+  if (!guard) return (req: IncomingMessage, res: ServerResponse): void => (isApi(req) ? api(req, res) : inner(req, res));
   return (req: IncomingMessage, res: ServerResponse): void => {
     const toApi = isApi(req);
     (toApi ? apiRules().then((rules) => guard.dashboard(req, res, rules)) : guard.dashboard(req, res))
