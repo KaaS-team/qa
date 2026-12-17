@@ -8,6 +8,7 @@ import { createServer, type IncomingMessage, type Server, type ServerResponse } 
 import { extname, join, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { EeGuard } from '../ee/guard.ts';
+import { apiRules, isApiPath, routeApi, sendApi } from './api/index.ts';
 import { createStore, inside, type Store } from './data.ts';
 import { empty, html, pageHeader } from './html.ts';
 import { page, type Counts, type Page } from './layout.ts';
@@ -264,13 +265,29 @@ export function handler(store: Store, log: (line: string) => void, deps: CaseDep
     }
     send(req, res, reply);
   };
+  // /api/v1 answers JSON from route files; each route's scope is the action the guard asks for.
+  const api = (req: IncomingMessage, res: ServerResponse): void => {
+    routeApi(store, req.method ?? 'GET', req.url ?? '/')
+      .catch((e: unknown) => {
+        failed(req, e);
+        return { status: 500, body: { error: 'Something went wrong. Check the dashboard log.' } };
+      })
+      .then((reply) => sendApi(req, res, reply));
+  };
+  const isApi = (req: IncomingMessage): boolean => {
+    try {
+      return isApiPath(new URL(req.url ?? '/', 'http://x.invalid').pathname);
+    } catch {
+      return false;
+    }
+  };
   // With the enterprise guard on, every request is authenticated and authorized before any route runs.
-  if (!guard) return inner;
+  if (!guard) return (req, res) => (isApi(req) ? api(req, res) : inner(req, res));
   return (req: IncomingMessage, res: ServerResponse): void => {
-    guard
-      .dashboard(req, res)
+    const toApi = isApi(req);
+    (toApi ? apiRules().then((rules) => guard.dashboard(req, res, rules)) : guard.dashboard(req, res))
       .then((ok) => {
-        if (ok) inner(req, res);
+        if (ok) (toApi ? api : inner)(req, res);
       })
       .catch((e: unknown) => send(req, res, failed(req, e)));
   };
