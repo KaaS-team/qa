@@ -1,0 +1,56 @@
+/** Load config: the `load` key of kaas-qa.config.json. Targets must be the base URL or an allowlisted host. */
+import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+export interface LoadConfig {
+  /** The system under test. Its host is always allowed. */
+  baseUrl?: string;
+  /** Extra hosts (host or host:port) a load run may hit. */
+  allowHosts: string[];
+  /** Latency limit for the 95th percentile, in milliseconds. */
+  p95Ms: number;
+  /** Largest share of failed requests, 0 to 1. */
+  errorRate: number;
+  vus: number;
+  durationSeconds: number;
+}
+
+export const LOAD_DEFAULTS: LoadConfig = { allowHosts: [], p95Ms: 800, errorRate: 0.01, vus: 10, durationSeconds: 60 };
+
+export function loadLoadConfig(cwd: string): LoadConfig {
+  const file = join(cwd, 'kaas-qa.config.json');
+  if (!existsSync(file)) return { ...LOAD_DEFAULTS };
+  const raw = ((JSON.parse(readFileSync(file, 'utf8')) as Record<string, unknown>)['load'] ?? {}) as Record<string, unknown>;
+  const num = (k: string, d: number) => (typeof raw[k] === 'number' && (raw[k] as number) > 0 ? (raw[k] as number) : d);
+  return {
+    ...(typeof raw['baseUrl'] === 'string' ? { baseUrl: raw['baseUrl'] } : {}),
+    allowHosts: Array.isArray(raw['allowHosts']) ? raw['allowHosts'].filter((h): h is string => typeof h === 'string') : [],
+    p95Ms: num('p95Ms', LOAD_DEFAULTS.p95Ms),
+    errorRate: num('errorRate', LOAD_DEFAULTS.errorRate),
+    vus: num('vus', LOAD_DEFAULTS.vus),
+    durationSeconds: num('durationSeconds', LOAD_DEFAULTS.durationSeconds),
+  };
+}
+
+/** Throws when the target's host is neither the configured base URL's host nor allowlisted. Fails closed with no config. */
+export function assertAllowed(target: string, cfg: LoadConfig): URL {
+  let url: URL;
+  try {
+    url = new URL(target);
+  } catch {
+    throw new Error(`target ${target} is not a valid URL.`);
+  }
+  if (url.protocol !== 'http:' && url.protocol !== 'https:') throw new Error(`target ${target} must be http or https.`);
+  const allowed = new Set(cfg.allowHosts.map((h) => h.toLowerCase()));
+  if (cfg.baseUrl) {
+    try {
+      allowed.add(new URL(cfg.baseUrl).host.toLowerCase());
+    } catch {
+      throw new Error('load.baseUrl in kaas-qa.config.json is not a valid URL.');
+    }
+  }
+  if (!allowed.has(url.host.toLowerCase()) && !allowed.has(url.hostname.toLowerCase())) {
+    throw new Error(`target host ${url.host} is not the configured base URL or in load.allowHosts. Refusing to load it.`);
+  }
+  return url;
+}
