@@ -1,11 +1,12 @@
 ---
-// Placeholder from A17; ticket B05 builds this page. `nav` puts it in the sidebar (src/lib/nav.ts).
+// Pull requests (ticket B05): every PR verdict with its outcome badge, its qa:risk label and the live checklist.
+// `nav` puts it in the sidebar (src/lib/nav.ts).
 import App from '../../layouts/App.astro';
-import Empty from '../../components/shell/Empty.astro';
+import PrList from '../../components/prs/PrList.astro';
 
 export const nav = { label: 'Pull requests', order: 50, icon: 'branch' };
 ---
 
 <App title={nav.label}>
-  <Empty icon={nav.icon} title="No pull requests yet">Each pull request gets a verdict scoped to the code it changes.</Empty>
+  <PrList />
 </App>
