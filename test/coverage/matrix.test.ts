@@ -39,7 +39,7 @@ test('cells run in parallel up to the limit, in order, and one failure does not 
 
 test('coverage CLI: matrix, visual compare and approve, and usage', async () => {
   const cwd = mkdtempSync(join(tmpdir(), 'kaas-cov-'));
-  writeFileSync(join(cwd, 'kaas-qa.config.json'), JSON.stringify({ coverage: { visual: { dir: 'shots' }, matrix: { locales: ['en-US', 'de-DE'] } } }));
+  writeFileSync(join(cwd, 'kaas-qa.config.json'), JSON.stringify({ coverage: { visual: { dir: 'shots', triage: false }, matrix: { locales: ['en-US', 'de-DE'] } } }));
   assert.deepEqual((await runCoverage(['matrix'], cwd)).lines.length, 2);
   const img = (v: number) => encodePng({ width: 2, height: 2, data: new Uint8Array(16).fill(v) });
   mkdirSync(join(cwd, 'shots', 'actual'), { recursive: true });
