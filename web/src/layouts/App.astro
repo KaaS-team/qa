@@ -3,10 +3,11 @@
 // Static output, so the CSP is a meta tag. Styles and scripts are files only (see astro.config.mjs).
 import '../vendor/kaas/base.css';
 import '../styles/app.css';
+import '../components/shell/shell.css';
 import Nav from '../components/shell/Nav.astro';
 import TopBar from '../components/shell/TopBar.astro';
 
-const { title } = Astro.props as { title: string };
+const { title, description } = Astro.props as { title: string; description?: string };
 const CSP = [
   "default-src 'none'",
   "script-src 'self'",
@@ -35,7 +36,7 @@ const CSP = [
     <div class="shell">
       <Nav />
       <div class="main">
-        <TopBar title={title}><slot name="actions" /></TopBar>
+        <TopBar title={title} description={description}><slot name="actions" /></TopBar>
         <main id="main" class="content">
           <slot />
         </main>

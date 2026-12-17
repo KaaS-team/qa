@@ -1,0 +1,144 @@
+/* Shared app pieces every page can use, on the kaas.team tokens only. Global on purpose: pages build some markup in
+   the browser from /api/v1, and Astro's scoped styles never reach nodes a script creates. */
+[hidden] {
+  display: none !important;
+}
+/* The vendored base paints html with the marketing --page colour; the app's frame is --ui-bg to the bottom edge. */
+html:has(body.app) {
+  background: var(--ui-bg);
+}
+/* The layout's .shell grid shares its name with the kaas.team marketing window frame in base.css (gradient, 1px
+   padding, rounded corners, shadow). Undo the frame here so the app frame is flat; the grid stays in app.css. */
+body.app > .shell {
+  padding: 0;
+  border-radius: 0;
+  background: var(--ui-bg);
+  box-shadow: none;
+}
+
+/* Buttons and button links. `.primary` is the one main action on a page. */
+.qa-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 12px;
+  border: 1px solid var(--ui-line);
+  border-radius: var(--radius-md);
+  background: var(--ui-bg);
+  color: var(--ui-ink);
+  font: 500 var(--text-sm) / 1 var(--sans);
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.qa-btn:hover {
+  background: var(--ui-soft);
+}
+.qa-btn.primary {
+  background: var(--ui-ink);
+  border-color: var(--ui-ink);
+  color: var(--ui-bg);
+}
+.qa-btn.primary:hover {
+  opacity: 0.88;
+}
+.qa-btn:focus-visible,
+.qa-card a:focus-visible,
+.qa-link:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* A bordered panel. */
+.qa-card {
+  border: 1px solid var(--ui-line);
+  border-radius: var(--radius-win);
+  background: var(--ui-bg);
+}
+
+/* Status chips drawn in the browser, matching vendored ui/Chip. */
+.qa-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border-radius: 5px;
+  padding: 1px 7px;
+  font: 500 var(--text-xs) / 18px var(--sans);
+  white-space: nowrap;
+  background: var(--ui-soft);
+  color: var(--ui-muted);
+}
+.qa-chip.dot::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.qa-chip.ok {
+  background: var(--d-green-bg);
+  color: var(--d-green);
+}
+.qa-chip.warn {
+  background: var(--d-amber-bg);
+  color: var(--d-amber);
+}
+.qa-chip.bad {
+  background: var(--d-red-bg);
+  color: var(--d-red);
+}
+.qa-chip.info {
+  background: var(--d-blue-bg);
+  color: var(--d-blue);
+}
+
+.qa-link {
+  color: var(--ui-ink);
+  text-decoration: underline;
+  text-decoration-color: var(--ui-line);
+  text-underline-offset: 3px;
+}
+.qa-link:hover {
+  text-decoration-color: currentColor;
+}
+.qa-mono {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: var(--text-xs);
+}
+
+/* A shell command to copy. */
+.qa-cmd {
+  display: block;
+  padding: 10px 12px;
+  border: 1px solid var(--ui-line);
+  border-radius: var(--radius-md);
+  background: var(--ui-side);
+  color: var(--ui-ink);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: var(--text-xs);
+  line-height: 18px;
+  white-space: pre;
+  overflow-x: auto;
+}
+
+/* A page's error state, shown in place of its content. */
+.qa-problem {
+  display: grid;
+  gap: 4px;
+  padding: 14px 16px;
+  border: 1px solid var(--d-red);
+  border-radius: var(--radius-win);
+  background: var(--d-red-bg);
+  color: var(--ui-ink);
+}
+.qa-problem strong {
+  color: var(--d-red);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app * {
+    animation: none !important;
+    transition: none !important;
+  }
+}

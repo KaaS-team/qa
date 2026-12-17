@@ -1,0 +1,72 @@
+/* The Get started page. Global (imported by the page) because onboarding-page.ts fills parts of it in the browser. */
+.ob {
+  display: grid;
+  gap: 16px;
+  max-width: 760px;
+}
+.ob-progress {
+  display: grid;
+  gap: 8px;
+}
+.ob-progress-top {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  color: var(--ui-muted);
+}
+.ob-progress-top strong {
+  color: var(--ui-ink);
+  font-weight: 600;
+}
+.ob-progress progress {
+  appearance: none;
+  width: 100%;
+  height: 6px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--ui-soft);
+  overflow: hidden;
+}
+.ob-progress progress::-webkit-progress-bar {
+  background: var(--ui-soft);
+}
+.ob-progress progress::-webkit-progress-value {
+  background: var(--ui-ink);
+}
+.ob-progress progress::-moz-progress-bar {
+  background: var(--ui-ink);
+}
+.ob-steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.ob-steps p {
+  font-size: var(--text-sm);
+  line-height: 20px;
+  color: var(--ui-muted);
+  max-width: 60ch;
+}
+.ob-acts {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.ob-found {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.ob-done {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 16px;
+  border-color: var(--d-green);
+  background: var(--d-green-bg);
+}
+.ob-done p {
+  color: var(--ui-ink);
+}

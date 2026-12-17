@@ -1,11 +1,36 @@
 ---
-// Placeholder from A17; ticket B01 builds this page. `nav` puts it in the sidebar (src/lib/nav.ts).
+// Applications: each app under test with its environments and repo, from GET /api/v1/apps. The page is static;
+// components/apps/apps-page.ts fetches in the browser and shows one of the states below. Writes go through the
+// dashboard's setup forms (/setup/app, /setup/environments), since /api/v1 is read only.
 import App from '../../layouts/App.astro';
 import Empty from '../../components/shell/Empty.astro';
+import Loading from '../../components/shell/Loading.astro';
+import '../../components/apps/apps.css';
 
 export const nav = { label: 'Applications', order: 10, icon: 'box' };
 ---
 
-<App title={nav.label}>
-  <Empty icon={nav.icon} title="No applications yet">Add the app you want tested and the environments it runs in.</Empty>
+<App title={nav.label} description="The apps under test and the environments they run in.">
+  <a slot="actions" class="qa-btn primary" href="/onboarding/">Add application</a>
+  <div data-apps aria-live="polite">
+    <Loading data-state="loading" label="Loading applications" />
+    <div data-state="empty" hidden>
+      <Empty icon={nav.icon} title="No applications yet" action={{ label: 'Get started', href: '/onboarding/' }}>
+        Add the app you want tested and the environments it runs in, then connect its repo.
+      </Empty>
+    </div>
+    <div data-state="error" class="qa-problem" role="alert" hidden>
+      <strong data-error-title>Applications did not load</strong>
+      <span data-error-message></span>
+    </div>
+    <div data-state="list" hidden>
+      <div class="qa-card apps-banner" data-banner hidden>
+        <p><strong>Finish setting up.</strong> <span class="apps-muted"><span data-banner-progress></span>. <span data-banner-next></span></span></p>
+        <a class="qa-btn" href="/onboarding/">Continue</a>
+      </div>
+      <ul class="apps-list" data-list></ul>
+    </div>
+  </div>
 </App>
+
+<script src="../../components/apps/apps-page.ts"></script>

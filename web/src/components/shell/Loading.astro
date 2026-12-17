@@ -1,0 +1,32 @@
+---
+// The loading state a page shows while it fetches from /api/v1: placeholder rows, and a label for screen readers.
+// Extra attributes (such as data-state) land on the wrapper so a page script can hide it.
+const { rows = 3, label = 'Loading', ...rest } = Astro.props as { rows?: number; label?: string; [k: string]: unknown };
+---
+
+<div class="loading" role="status" aria-busy="true" {...rest}>
+  <span class="vh">{label}</span>
+  {Array.from({ length: rows }, () => <div class="bar" aria-hidden="true"></div>)}
+</div>
+
+<style>
+  .loading {
+    display: grid;
+    gap: 10px;
+  }
+  .bar {
+    height: 56px;
+    border-radius: var(--radius-win);
+    background: linear-gradient(90deg, var(--ui-soft), var(--ui-side), var(--ui-soft));
+    background-size: 200% 100%;
+    animation: shimmer 1.4s ease-in-out infinite;
+  }
+  @keyframes shimmer {
+    from {
+      background-position: 100% 0;
+    }
+    to {
+      background-position: -100% 0;
+    }
+  }
+</style>
