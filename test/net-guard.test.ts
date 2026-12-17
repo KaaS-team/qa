@@ -68,3 +68,14 @@ test('a finding with a token in location.url is stored scrubbed', () => {
   assert.ok(!f!.location!.url!.includes('abc123secret'), f!.location!.url);
   assert.ok(f!.location!.url!.includes('page=2'));
 });
+
+test('readFindings refuses . and .. as a run id, so a run cannot read the folder above it', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'kaas-qa-dots-'));
+  const f = { schema: 'finding.v1', id: 'up', run_id: 'r1', mode: 'security', kind: 'zap-alert', severity: 'minor', title: 't', fingerprint: 'fp', location: {}, evidence_refs: [] };
+  mkdirSync(join(dir, '.kaas-qa'), { recursive: true });
+  writeFileSync(join(dir, '.kaas-qa', 'up.json'), JSON.stringify(f));
+  mkdirSync(join(dir, '.kaas-qa', 'findings'), { recursive: true });
+  writeFileSync(join(dir, '.kaas-qa', 'findings', 'up.json'), JSON.stringify(f));
+  assert.deepEqual(readFindings(dir, '..'), []);
+  assert.deepEqual(readFindings(dir, '.'), []);
+});

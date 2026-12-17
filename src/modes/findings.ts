@@ -35,7 +35,7 @@ export function readFindings(cwd: string, runId?: string): FindingV1[] {
   const runs = runId ? [runId] : readdirSync(root).sort();
   const out: FindingV1[] = [];
   for (const run of runs) {
-    if (!SAFE.test(run)) continue;
+    if (!SAFE.test(run) || run === '.' || run === '..') continue;
     const dir = join(root, run);
     if (!existsSync(dir)) continue;
     for (const file of readdirSync(dir).filter((f) => f.endsWith('.json')).sort()) {
