@@ -1,0 +1,39 @@
+---
+// The runs list (ticket B02). The filter form works as a plain GET form; list.ts reads the same query, fetches
+// /api/v1/runs and draws the rows, so a filtered URL is shareable.
+import './runs.css';
+import { MODES, OUTCOMES, TRIGGERS, label, nameOf } from './model.ts';
+---
+
+<form class="rn-bar" method="get" action="/runs/" role="search" aria-label="Filter runs" data-runs-filters>
+  <label class="rn-q">Search
+    <input type="search" name="q" placeholder="Run id, test, commit or URL" autocomplete="off" />
+  </label>
+  <label>Outcome
+    <select name="outcome">
+      <option value="">Any outcome</option>
+      {OUTCOMES.map((o) => <option value={o}>{label(o)}</option>)}
+    </select>
+  </label>
+  <label>Trigger
+    <select name="trigger">
+      <option value="">Any trigger</option>
+      {TRIGGERS.map((o) => <option value={o}>{nameOf(o)}</option>)}
+    </select>
+  </label>
+  <label>Mode
+    <select name="mode">
+      <option value="">Any mode</option>
+      {MODES.map((o) => <option value={o}>{nameOf(o)}</option>)}
+    </select>
+  </label>
+  <button class="rn-btn" type="reset">Clear</button>
+  <noscript><button class="rn-btn" type="submit">Filter</button></noscript>
+  <span class="rn-count" aria-live="polite" data-runs-count></span>
+</form>
+
+<div data-runs-list aria-busy="true" aria-live="polite">
+  <p class="rn-loading">Loading runs…</p>
+</div>
+
+<script src="./list.ts"></script>
