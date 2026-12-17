@@ -1,0 +1,169 @@
+---
+// The pull requests list: an outcome filter, one card per verdict with its outcome badge, risk label and live
+// checklist. The cards are drawn in the browser by prs.ts from /api/v1/prs; this file is the frame and the styles.
+import Empty from '../shell/Empty.astro';
+---
+
+<section class="prs" data-prs>
+  <div class="pr-bar">
+    <label class="pr-filter">
+      <span>Outcome</span>
+      <select data-prs-filter></select>
+    </label>
+    <span class="pr-status" data-prs-status aria-live="polite"></span>
+  </div>
+  <ul class="pr-list" data-prs-list hidden></ul>
+  <div data-prs-empty hidden>
+    <Empty icon="branch" title="No pull requests yet">Each pull request gets a verdict scoped to the code it changes. Run kaas-qa verdict in CI to record one.</Empty>
+  </div>
+  <p class="pr-error" data-prs-error role="alert" hidden></p>
+</section>
+
+<script src="./prs.ts"></script>
+
+<style is:global>
+  .prs {
+    display: grid;
+    gap: 12px;
+  }
+  .pr-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .pr-filter {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--ui-muted);
+  }
+  .pr-filter select {
+    font: inherit;
+    color: var(--ui-ink);
+    background: var(--ui-bg);
+    border: 1px solid var(--ui-line);
+    border-radius: var(--radius-md);
+    padding: 4px 8px;
+  }
+  .pr-status {
+    color: var(--ui-muted);
+  }
+  .pr-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 8px;
+  }
+  .pr-card {
+    border: 1px solid var(--ui-line);
+    border-radius: var(--radius-win);
+    background: var(--ui-bg);
+    padding: 12px 16px;
+    display: grid;
+    gap: 8px;
+  }
+  .pr-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .pr-name {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    min-width: 0;
+  }
+  .pr-repo,
+  .pr-sha,
+  .pr-summary,
+  .pr-test,
+  .pr-word {
+    color: var(--ui-muted);
+  }
+  .pr-summary {
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+  .pr-badges {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .pr-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    border-radius: 5px;
+    padding: 1px 7px;
+    font: 500 12px/18px var(--sans);
+    white-space: nowrap;
+    background: var(--ui-soft);
+    color: var(--ui-muted);
+  }
+  .pr-chip.dot::before {
+    content: '';
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: currentColor;
+  }
+  .pr-chip.t-ok {
+    background: var(--d-green-bg);
+    color: var(--d-green);
+  }
+  .pr-chip.t-warn {
+    background: var(--d-amber-bg);
+    color: var(--d-amber);
+  }
+  .pr-chip.t-bad {
+    background: var(--d-red-bg);
+    color: var(--d-red);
+  }
+  .pr-chip.t-info {
+    background: var(--d-blue-bg);
+    color: var(--d-blue);
+  }
+  .pr-check summary {
+    cursor: pointer;
+    color: var(--ui-muted);
+  }
+  .pr-lines {
+    list-style: none;
+    margin: 8px 0 0;
+    padding: 0;
+    display: grid;
+    gap: 4px;
+  }
+  .pr-line {
+    display: grid;
+    grid-template-columns: 16px minmax(0, 1fr) auto auto;
+    gap: 8px;
+    align-items: baseline;
+  }
+  .pr-line.t-ok .pr-mark {
+    color: var(--d-green);
+  }
+  .pr-line.t-bad .pr-mark,
+  .pr-line.t-bad .pr-word {
+    color: var(--d-red);
+  }
+  .pr-line.t-info .pr-mark {
+    color: var(--d-blue);
+  }
+  .pr-error {
+    color: var(--d-red);
+  }
+  @media (max-width: 560px) {
+    .pr-line {
+      grid-template-columns: 16px minmax(0, 1fr) auto;
+    }
+    .pr-test {
+      display: none;
+    }
+  }
+</style>
