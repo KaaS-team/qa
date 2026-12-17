@@ -5,7 +5,15 @@ on:
     - cron: '45 3 * * *'
   workflow_dispatch:
 jobs:
+  changed:
+    uses: ./.github/workflows/changed.yml
+    with:
+      workflow: mobile-ios.yml
+    permissions:
+      actions: read
   ios-simulator:
+    needs: changed
+    if: needs.changed.outputs.run == 'true'
     runs-on: macos-latest  # pinned labels get retired; macos-14 was, 2026-12
     timeout-minutes: 30
     steps:

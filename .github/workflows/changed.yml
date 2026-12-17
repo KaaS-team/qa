@@ -1,0 +1,30 @@
+# Called by each scheduled workflow first: a scheduled run is skipped when main has not moved since that
+# workflow last passed on main, so a quiet week does not repeat the same green run. A manual run always runs.
+name: changed
+on:
+  workflow_call:
+    inputs:
+      workflow:
+        type: string
+        required: true
+    outputs:
+      run:
+        value: ${{ jobs.changed.outputs.run }}
+jobs:
+  changed:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    outputs:
+      run: ${{ steps.c.outputs.run }}
+    steps:
+      - id: c
+        env:
+          GH_TOKEN: ${{ github.token }}
+          WORKFLOW: ${{ inputs.workflow }}
+        run: |
+          run=true
+          if [ "$GITHUB_EVENT_NAME" = schedule ]; then
+            last=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/$WORKFLOW/runs?branch=main&status=success&per_page=1" -q '.workflow_runs[0].head_sha // ""')
+            if [ "$last" = "$GITHUB_SHA" ]; then run=false; echo "main is still $GITHUB_SHA, which $WORKFLOW already passed on: skipping"; fi
+          fi
+          echo "run=$run" >> "$GITHUB_OUTPUT"

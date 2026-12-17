@@ -4,7 +4,15 @@ on:
     - cron: '30 2 * * *'
   workflow_dispatch:
 jobs:
+  changed:
+    uses: ./.github/workflows/changed.yml
+    with:
+      workflow: nightly.yml
+    permissions:
+      actions: read
   gate:
+    needs: changed
+    if: needs.changed.outputs.run == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
