@@ -85,13 +85,13 @@ langfuse:
   web:
     image:
       repository: langfuse/langfuse
-      tag: 3.50.0
+      tag: 3.227.1
     port: 3000
     replicas: 1
   worker:
     image:
       repository: langfuse/langfuse-worker
-      tag: 3.50.0
+      tag: 3.227.1
     replicas: 1
   # Bundled data stores. Turn one off and set its host to use your own.
   postgres:

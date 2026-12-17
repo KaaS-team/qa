@@ -103,7 +103,10 @@ test('stack image versions match the compose kit', () => {
   for (const [, img] of values.matchAll(/(?:image: |repository: |tag: )(\S+)/g)) {
     if (/(^|\/)(postgres|clickhouse|redis|minio)[:@]/.test(img!)) assert.ok(compose.includes(img!), `${img} differs from compose.yml`);
   }
-  assert.match(values, /tag: 3\.50\.0/);
   assert.match(values, /image: cgr\.dev\/chainguard\/minio@sha256:/);
-  assert.match(compose, /langfuse\/langfuse:3\.50\.0/);
+  // The Langfuse web and worker tags follow the compose kit, so one pin moves both.
+  const lf = [...compose.matchAll(/langfuse\/langfuse(?:-worker)?:(\S+)/g)].map((m) => m[1]);
+  assert.equal(lf.length, 2);
+  const tags = [...values.matchAll(/repository: langfuse\/langfuse(?:-worker)?\s+tag: (\S+)/g)].map((m) => m[1]);
+  assert.deepEqual(tags, lf);
 });

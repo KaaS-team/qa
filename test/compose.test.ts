@@ -50,3 +50,13 @@ test('every secret service mounts is declared from a file', () => {
   for (const m of compose.matchAll(/\/run\/secrets\/(\w+)/g)) assert.ok(declared.has(m[1]!), `${m[1]} is not declared`);
   for (const name of declared) assert.match(env, new RegExp(`^${name.toUpperCase()}_FILE=`, 'm'), `${name} missing from .env.example`);
 });
+
+test('Langfuse is new enough to keep hex OTLP/JSON trace ids', () => {
+  // Langfuse 3.50 ran Buffer.from() on the hex trace id our exporter sends, so every trace landed under a
+  // different id and the read-back found nothing. 3.227 keeps a string id as it is.
+  for (const m of compose.matchAll(/langfuse\/langfuse(?:-worker)?:(\d+)\.(\d+)\.\d+/g)) {
+    const [major, minor] = [Number(m[1]), Number(m[2])];
+    assert.ok(major > 3 || (major === 3 && minor >= 227), `${m[0]} is older than 3.227`);
+  }
+  assert.equal([...compose.matchAll(/langfuse\/langfuse(?:-worker)?:/g)].length, 2);
+});
