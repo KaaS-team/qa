@@ -98,7 +98,7 @@ test('the static server serves pages and assets, answers 503 for the API and ref
 });
 
 test('the workflow builds the site, installs Chromium, runs the script and uploads web-screens', () => {
-  const flow = ['.github/workflows/screens.yml', 'web/tests/screens.yml'].find((f) => existsSync(f));
+  const flow = ['.github/workflows/screens.yml'].find((f) => existsSync(f));
   assert.ok(flow, 'no screens workflow');
   const y = readFileSync(flow, 'utf8');
   assert.match(y, /^name: screens$/m);
