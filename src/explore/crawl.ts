@@ -47,15 +47,16 @@ export const httpFetcher: PageFetcher = async (url) => {
 const SKIP = /^(mailto:|tel:|javascript:|#)/i;
 const FILE = /\.(png|jpe?g|gif|svg|ico|css|js|json|pdf|zip|woff2?)$/i;
 
-export async function crawl(base: string, opts: { budget: number; fetcher?: PageFetcher }): Promise<CrawlResult> {
+export async function crawl(base: string, opts: { budget: number; fetcher?: PageFetcher; /** Start from these paths instead of the base path. */ starts?: string[] }): Promise<CrawlResult> {
   const fetcher = opts.fetcher ?? httpFetcher;
   const origin = new URL(base);
   const start = new URL(origin.pathname || '/', origin);
   const seen = new Map<string, CrawledRoute>();
   const edges: CrawlEdge[] = [];
   const edgeKeys = new Set<string>();
-  const queue: Array<{ url: URL; from?: string; action?: string }> = [{ url: start }];
-  const queued = new Set<string>([routePattern(start.pathname)]);
+  const firsts = opts.starts ? opts.starts.map((p) => new URL(p, origin)) : [start];
+  const queue: Array<{ url: URL; from?: string; action?: string }> = firsts.map((url) => ({ url }));
+  const queued = new Set<string>(firsts.map((u) => routePattern(u.pathname)));
   let truncated = false;
 
   const addEdge = (from: string, to: string, action: string) => {
