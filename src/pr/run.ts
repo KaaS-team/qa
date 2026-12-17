@@ -2,8 +2,10 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { validate, type EvidenceV1, type KnowledgeV1, type RunV1, type SchemaName, type TestV1 } from '../contracts/index.ts';
+import type { Fetcher } from '../integrations/http.ts';
 import { findTests, STATE_DIR } from '../runner/run.ts';
-import { postGithubCheck, postGitlabStatus } from './checks.ts';
+import { postChecklist, setRiskLabel } from '../github/index.ts';
+import { checkTitle, postGithubCheck, postGitlabStatus } from './checks.ts';
 import { changedFiles, resolveSha } from './diff.ts';
 import { buildVerdict, type VerdictResult } from './verdict.ts';
 
@@ -133,6 +135,9 @@ export async function runPr(o: PrOptions): Promise<VerdictResult & { posted: boo
   if (o.post === 'github') {
     if (!o.token) throw new Error('Posting a check run needs a token.');
     await postGithubCheck(result.verdict, { token: o.token, fetch: o.fetch, apiUrl: o.apiUrl });
+    const target = { repo: o.repo, pr: o.number, token: o.token, apiUrl: o.apiUrl, fetcher: o.fetch ? (async (u, i) => o.fetch!(u, i)) as Fetcher : undefined };
+    await postChecklist(result.checklist, target, { title: checkTitle(result.verdict), risk: result.verdict.risk });
+    if (result.verdict.risk) await setRiskLabel(result.verdict.risk, target);
     posted = true;
   } else if (o.post === 'gitlab') {
     if (!o.token || !o.gitlabProject) throw new Error('Posting a GitLab status needs a token and a project id.');

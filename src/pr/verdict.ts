@@ -1,7 +1,9 @@
 /** Builds verdict.v1 from a diff, the tests it reaches and the run results. */
 import type { EvidenceV1, KnowledgeV1, Reason, RunV1, TestV1, VerdictV1 } from '../contracts/index.ts';
+import type { ChecklistItem } from '../github/checklist.ts';
 import { classifyDiff } from './diff.ts';
 import { mapDiffToFlows } from './map.ts';
+import { buildChecklist, computeOutcome, computeRisk } from './risk.ts';
 
 export interface VerdictInput {
   pr: VerdictV1['pr'];
@@ -23,6 +25,8 @@ export interface VerdictResult {
   exploreRoutes: string[];
   /** Test ids that should run for this diff. */
   testsToRun: string[];
+  /** One line per affected test, for the live PR checklist comment. */
+  checklist: ChecklistItem[];
 }
 
 const empty = { summary: '', repro_steps: [], failing_tests: [] };
@@ -61,9 +65,9 @@ export function findFailure(ev: EvidenceV1 | undefined): { step?: string; actual
   return { step: last.text, actual: 'The step did not complete as expected.' };
 }
 
-export function buildVerdict(input: VerdictInput): VerdictResult {
+function buildRaw(input: VerdictInput): Omit<VerdictResult, 'checklist'> & { flowCount: number } {
   const kind = classifyDiff(input.files);
-  const none = { exploreRoutes: [], testsToRun: [] };
+  const none = { exploreRoutes: [], testsToRun: [], flowCount: 0 };
   if (kind !== 'code') {
     const why =
       kind === 'empty'
@@ -75,7 +79,7 @@ export function buildVerdict(input: VerdictInput): VerdictResult {
   }
 
   const match = mapDiffToFlows(input.files, input.knowledge, input.tests);
-  const common = { exploreRoutes: match.routes, testsToRun: match.tests };
+  const common = { exploreRoutes: match.routes, testsToRun: match.tests, flowCount: match.flows.length };
   if (match.tests.length === 0) {
     const msg = 'No test covers the changed files, so this change is not verified.';
     const v = base(input, 'unverified', [], [{ flow: '-', message: msg }]);
@@ -141,4 +145,14 @@ export function buildVerdict(input: VerdictInput): VerdictResult {
   const v = base(input, 'pass', flows, [{ flow: flows.join(', '), message: `All ${match.tests.length} affected test(s) passed.` }]);
   v.evidence_refs = match.tests.map((id) => input.evidenceRefs?.[id] ?? cases.get(id)?.evidence_ref).filter((r): r is string => !!r);
   return { verdict: v, ...common };
+}
+
+/** The verdict plus its outcome, risk and checklist. */
+export function buildVerdict(input: VerdictInput): VerdictResult {
+  const { flowCount, ...r } = buildRaw(input);
+  const byId = new Map(input.tests.map((t) => [t.id, t]));
+  const checklist = buildChecklist(r.testsToRun, (id) => byId.get(id)?.flow ?? id, input.run);
+  r.verdict.outcome = computeOutcome(r.verdict.verdict, checklist);
+  r.verdict.risk = computeRisk(input.files, input.knowledge, flowCount);
+  return { ...r, checklist };
 }

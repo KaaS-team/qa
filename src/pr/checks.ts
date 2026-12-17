@@ -19,8 +19,21 @@ const TITLE: Record<VerdictV1['verdict'], string> = {
   skipped: 'Skipped: nothing to verify',
 };
 
+const OUTCOME_TITLE: Record<NonNullable<VerdictV1['outcome']>, string> = {
+  'fully-verified': 'Fully verified: every affected flow passed',
+  'partially-verified': 'Partially verified: some affected flows were not tested',
+  'bugs-found': 'Bugs found: an affected flow is broken',
+  'cant-verify': "Can't verify: nothing could be tested",
+};
+
+/** The check title: the outcome when the verdict has one, else the older verdict title. */
+export function checkTitle(v: VerdictV1): string {
+  return v.outcome ? OUTCOME_TITLE[v.outcome] : TITLE[v.verdict];
+}
+
 export function renderSummary(v: VerdictV1): string {
-  const lines = [`**${TITLE[v.verdict]}**`, ''];
+  const lines = [`**${checkTitle(v)}**`, ''];
+  if (v.risk) lines.push(`Risk: ${v.risk}`, '');
   if (v.affected_flows.length) lines.push(`Flows: ${v.affected_flows.join(', ')}`, '');
   for (const r of v.reasons) lines.push(`- ${r.test_id ? `${r.test_id}: ` : ''}${r.message}`);
   const a = v.for_agent;
@@ -61,7 +74,7 @@ export async function postGithubCheck(v: VerdictV1, o: PostOptions): Promise<unk
       head_sha: v.pr.head_sha,
       status: 'completed',
       conclusion: CONCLUSION[v.verdict],
-      output: { title: TITLE[v.verdict], summary: renderSummary(v).slice(0, 60000) },
+      output: { title: checkTitle(v), summary: renderSummary(v).slice(0, 60000) },
     },
   );
 }

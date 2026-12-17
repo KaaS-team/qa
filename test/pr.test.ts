@@ -194,3 +194,21 @@ test('pr, from the shell or over MCP, reads what init and run write, with no pat
     setWorkspace(process.cwd());
   }
 });
+
+// A12: the check title is the outcome, and runPr posts check, checklist and label.
+import { checkTitle } from '../src/pr/index.ts';
+
+test('check title is the outcome and the check carries it', async () => {
+  const { verdict } = buildVerdict({ pr, runId: 'r', files: ['src/app/checkout/PaymentForm.tsx'], tests: [checkoutTest], knowledge, run: run('passed') });
+  assert.equal(verdict.outcome, 'fully-verified');
+  assert.equal(verdict.risk, 'high');
+  assert.deepEqual(validate('verdict.v1', verdict), []);
+  assert.equal(checkTitle(verdict), 'Fully verified: every affected flow passed');
+  const bodies: string[] = [];
+  const fake = (async (_u: string, i: { body: string }) => { bodies.push(i.body); return new Response('{}'); }) as unknown as typeof fetch;
+  await postGithubCheck(verdict, { token: 't', fetch: fake });
+  assert.equal(JSON.parse(bodies[0]!).output.title, 'Fully verified: every affected flow passed');
+  const bug = buildVerdict({ pr, runId: 'r', files: ['src/app/checkout/PaymentForm.tsx'], tests: [checkoutTest], knowledge, run: run('failed'), evidence: { 'checkout-guest': evidence } });
+  assert.equal(checkTitle(bug.verdict), 'Bugs found: an affected flow is broken');
+  assert.equal(bug.checklist[0]!.status, 'failed');
+});
