@@ -45,8 +45,10 @@ if (model.exportErrors.length) {
 const auth = 'Basic ' + Buffer.from(`${readFileSync(resolve(cwd, publicKeyFile), 'utf8').trim()}:${readFileSync(resolve(cwd, secretKeyFile), 'utf8').trim()}`).toString('base64');
 const deadline = Date.now() + waitMs;
 let seen = -1;
+let last = 'no response';
 while (Date.now() < deadline) {
   const res = await fetch(`${host}/api/public/traces/${traceId}`, { headers: { authorization: auth } }).catch(() => undefined);
+  if (res) last = `HTTP ${res.status}`;
   if (res?.ok) {
     const trace = (await res.json()) as { observations?: unknown[] };
     seen = Array.isArray(trace.observations) ? trace.observations.length : 0;
@@ -55,7 +57,11 @@ while (Date.now() < deadline) {
   await new Promise((r) => setTimeout(r, 3000));
 }
 if (seen !== calls) {
-  console.error(`trace ${traceId}: expected ${calls} observations, found ${seen}`);
+  console.error(`trace ${traceId}: expected ${calls} observations, found ${seen} (last read: ${last})`);
+  // Show which trace ids Langfuse did store, so an id encoding mismatch is visible in the log.
+  const list = await fetch(`${host}/api/public/traces?limit=5`, { headers: { authorization: auth } }).catch(() => undefined);
+  const ids = list?.ok ? ((await list.json()) as { data?: { id: string; name?: string }[] }).data?.map((t) => `${t.id} ${t.name ?? ''}`.trim()) : undefined;
+  console.error(`traces stored: ${ids ? ids.join(', ') || 'none' : `list failed (${list ? `HTTP ${list.status}` : 'no response'})`}`);
   process.exit(1);
 }
 console.log(`trace ${traceId}: ${seen} observations for ${calls} model calls`);

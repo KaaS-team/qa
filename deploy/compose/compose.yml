@@ -41,7 +41,7 @@ services:
     restart: unless-stopped
 
   langfuse-web:
-    image: langfuse/langfuse:3.50.0
+    image: langfuse/langfuse:3.227.1
     entrypoint: &lfentry ["sh", "-c", "export DATABASE_URL=\"postgresql://langfuse:$$(cat /run/secrets/postgres_password)@postgres:5432/langfuse\" CLICKHOUSE_PASSWORD=\"$$(cat /run/secrets/clickhouse_password)\" REDIS_AUTH=\"$$(cat /run/secrets/redis_password)\" LANGFUSE_S3_EVENT_UPLOAD_SECRET_ACCESS_KEY=\"$$(cat /run/secrets/minio_root_password)\" SALT=\"$$(cat /run/secrets/langfuse_salt)\" ENCRYPTION_KEY=\"$$(cat /run/secrets/langfuse_encryption_key)\" NEXTAUTH_SECRET=\"$$(cat /run/secrets/langfuse_nextauth_secret)\"; exec \"$$@\"", "--"]
     command: ["dumb-init", "--", "./web/entrypoint.sh", "node", "./web/server.js"]
     environment: &lfenv
@@ -68,7 +68,7 @@ services:
     restart: unless-stopped
 
   langfuse-worker:
-    image: langfuse/langfuse-worker:3.50.0
+    image: langfuse/langfuse-worker:3.227.1
     entrypoint: *lfentry
     command: ["dumb-init", "--", "node", "worker/dist/index.js"]
     environment: *lfenv
