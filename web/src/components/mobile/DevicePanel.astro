@@ -1,0 +1,19 @@
+---
+// Step 2: a device that can run the build. Devices come from .kaas-qa/mobile/devices.json. Filled by overview.ts.
+---
+
+<section class="mb-panel" aria-labelledby="mb-device-title">
+  <h2 id="mb-device-title"><span class="mb-step-no">2</span>Device</h2>
+  <label class="mb-field" for="mb-device">
+    Device
+    <select id="mb-device" disabled><option value="">No devices listed</option></select>
+  </label>
+  <p class="mb-hint" id="mb-devices-empty">
+    List emulators, simulators and devices in <code>.kaas-qa/mobile/devices.json</code> as
+    <code>[&#123;"id", "name", "platform", "kind"&#125;]</code>. Only devices that match the build's platform show.
+  </p>
+  <label class="mb-field" for="mb-tests">
+    Tests
+    <input id="mb-tests" type="text" value="qa" spellcheck="false" autocomplete="off" />
+  </label>
+</section>
