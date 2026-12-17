@@ -1,0 +1,28 @@
+name: mobile-ios
+# macOS minutes are expensive: manual and nightly only, never on pull_request.
+on:
+  schedule:
+    - cron: '45 3 * * *'
+  workflow_dispatch:
+jobs:
+  ios-simulator:
+    runs-on: macos-14
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build the fixture app
+        run: tests/fixtures/ios/build.sh "$RUNNER_TEMP/ios"
+      - name: Install Maestro
+        run: |
+          curl -fsSL "https://get.maestro.mobile.dev" | bash
+          echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
+      - name: Boot a simulator
+        run: |
+          udid=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; print(next(x['udid'] for k,v in d.items() if 'iOS' in k for x in v if 'iPhone' in x['name']))")
+          echo "SIM_UDID=$udid" >> "$GITHUB_ENV"
+          xcrun simctl boot "$udid"
+          xcrun simctl bootstatus "$udid" -b
+      - name: Install the app
+        run: xcrun simctl install "$SIM_UDID" "$RUNNER_TEMP/ios/Fixture.app"
+      - name: Run the Maestro flow
+        run: maestro test tests/fixtures/ios/flow.yaml
