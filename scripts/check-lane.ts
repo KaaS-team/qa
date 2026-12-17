@@ -94,10 +94,19 @@ export function ancestors(id: string, byId: Map<string, Ticket>, seen = new Set<
   return seen;
 }
 
+/**
+ * Cloud lanes cannot push `.github/workflows/` (their token has no workflow scope), so a lane stages its workflow at
+ * `ci/workflows/<file>` and the orchestrator moves it into place before merge. A staged file counts as its real path.
+ */
+export const STAGED_WORKFLOWS = 'ci/workflows/';
+export function realPath(p: string): string {
+  return p.startsWith(STAGED_WORKFLOWS) ? `.github/workflows/${p.slice(STAGED_WORKFLOWS.length)}` : p;
+}
+
 /** Paths in `changed` that the ticket does not own. */
 export function outside(ticket: Ticket, changed: string[]): string[] {
   const res = ticket.owns.map(globToRegex);
-  return changed.filter((p) => !res.some((r) => r.test(p)));
+  return changed.filter((p) => !res.some((r) => r.test(realPath(p))));
 }
 
 function arg(name: string): string | undefined {
