@@ -4,6 +4,10 @@ Run the dashboard and private runners from one container image, on Docker or Kub
 
 ## The image
 
+For private runners that run every testing mode, use the runner tools image. Per ticket A20 (`docs/agentic-qa/tickets/A20.md`), it holds Node, Playwright Chromium, k6, ZAP baseline, Schemathesis, Hurl, promptfoo, odiff and Maestro, each pinned. An optional emulator image adds Android on KVM. A path-filtered workflow builds both and runs each tool with `--version`. The sources live in `deploy/images/`. Until that lands, install the tools yourself or set `KAAS_QA_<NAME>_BIN` (see `docs/modes/README.md`).
+
+The image below is the dashboard and base runner image.
+
 The `Dockerfile` at the repo root builds in two stages. The first compiles TypeScript on `node:22-bookworm-slim`. The second copies only production dependencies and `dist/`, installs Chromium for Playwright with its system libraries, and drops to the non-root `node` user.
 
 ```
