@@ -14,6 +14,7 @@ import { findDataFile, loadDataConfig, resolveTestData, testDataRefs } from '../
 import { compileTestSpec, dataActionCode } from '../compile/spec.ts';
 import { validate, type RunV1, type TestV1 } from '../contracts/index.ts';
 import { blocksRun, isQuarantined, loadLedger, recordOutcome, saveLedger, writeHealArtifacts, type HealPatch, type Outcome } from '../heal/index.ts';
+import { isTracing, withTracing, type ObserveConfig } from '../observe/index.ts';
 import { loadRules, type RedactRules } from '../redact/index.ts';
 import { ReplayCache, type CacheMode } from '../replay/index.ts';
 import { runTest } from './agent.ts';
@@ -38,6 +39,8 @@ export interface Config {
   cache_mode?: CacheMode;
   /** Where email steps read mail. Without it, KAAS_QA_MAILPIT_URL names a Mailpit inbox. */
   inbox?: InboxConfig;
+  /** Langfuse tracing of every model call. Off when absent. */
+  observe?: ObserveConfig;
 }
 
 export function loadConfig(cwd: string): Config {
@@ -51,9 +54,16 @@ export function loadConfig(cwd: string): Config {
 }
 
 export function modelFromConfig(cwd: string): ModelClient {
-  const m = loadConfig(cwd).model;
-  if (!m || !m.provider || m.provider === 'claude-cli') return new ClaudeCliModelClient();
-  return configuredModelClient(m, cwd);
+  const config = loadConfig(cwd);
+  const m = config.model;
+  const base = !m || !m.provider || m.provider === 'claude-cli' ? new ClaudeCliModelClient() : configuredModelClient(m, cwd);
+  let rules: RedactRules | undefined;
+  try {
+    rules = loadRules(config.redact);
+  } catch {
+    rules = undefined;
+  }
+  return withTracing(base, config.observe, cwd, rules);
 }
 
 /** Finds `*.qa.md` files under each path, or the file itself. Sorted for stable runs. */
@@ -152,6 +162,7 @@ export async function runTests(tests: TestV1[], o: RunOptions): Promise<RunOutpu
     started_at: started.toISOString(),
     cases: [],
   };
+  if (isTracing(o.model)) run.trace_id = o.model.setContext({ runId: run.id });
   const cacheDir = join(o.cwd, STATE_DIR, 'cache');
   const cache = new ReplayCache({ mode, model: o.model, dir: cacheDir });
   const healCache = new ReplayCache({ mode, model: o.model, dir: join(cacheDir, 'heal') });
@@ -249,6 +260,7 @@ async function runOne(
   healCache: ReplayCache,
   now: () => Date,
 ): Promise<Attempt> {
+  if (isTracing(o.model)) o.model.setContext({ runId, testId: test.id });
   const masker = new Masker(rules);
   const mask = (t: string) => masker.text(t);
   const model = cachedModel(cache, test.id, o.model.id);
