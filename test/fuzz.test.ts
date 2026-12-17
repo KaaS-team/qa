@@ -69,7 +69,7 @@ test('runFuzz with a fake st stores findings; headers reach st only through a co
   const log = join(s.dir, 'log');
   writeFileSync(s.bin, fake(1, log));
   writeFileSync(join(s.cwd, 'headers.json'), JSON.stringify({ Authorization: 'Bearer s3cret-token' }));
-  writeFileSync(join(s.cwd, 'kaas-qa.config.json'), JSON.stringify({ fuzz: { auth_headers_file: 'headers.json' } }));
+  writeFileSync(join(s.cwd, 'kaas-qa.config.json'), JSON.stringify({ fuzz: { auth_headers_file: 'headers.json', allowHosts: [{ host: '127.0.0.1:1', allowPrivate: true }] } }));
   const r = await runFuzz(s.cwd, { spec: 'openapi.json', baseUrl: 'http://127.0.0.1:1', runId: 'run-a', env: s.env });
   assert.equal(r.findings.length, 4);
   assert.equal(readFindings(s.cwd, 'run-a').length, 4);
@@ -86,17 +86,20 @@ test('a header value that echoes into a failure message is scrubbed from the fin
 test('a clean report is exit 0; a missing tool and a report-less crash are clear errors', async () => {
   const s = setup('');
   const log = join(s.dir, 'log');
+  writeFileSync(join(s.cwd, 'kaas-qa.config.json'), JSON.stringify({ fuzz: { allowHosts: ['x.test'] } }));
+  const resolver = async () => ['93.184.216.34'];
   writeFileSync(s.bin, `#!/bin/sh\nwhile [ $# -gt 0 ]; do [ "$1" = --report-dir ] && d="$2"; shift; done\necho '<testsuites/>' > "$d/junit.xml"\n`);
-  assert.equal((await runFuzz(s.cwd, { spec: 'openapi.json', baseUrl: 'http://x.test', env: s.env })).findings.length, 0);
+  assert.equal((await runFuzz(s.cwd, { spec: 'openapi.json', baseUrl: 'http://x.test', env: s.env, resolver })).findings.length, 0);
   writeFileSync(s.bin, `#!/bin/sh\necho boom >&2\nexit 3\n`);
-  await assert.rejects(runFuzz(s.cwd, { spec: 'openapi.json', baseUrl: 'http://x.test', env: s.env }), /exited 3 without a report.*boom/s);
-  await assert.rejects(runFuzz(s.cwd, { spec: 'openapi.json', baseUrl: 'http://x.test', env: { PATH: '' } }), /schemathesis is not installed/);
+  await assert.rejects(runFuzz(s.cwd, { spec: 'openapi.json', baseUrl: 'http://x.test', env: s.env, resolver }), /exited 3 without a report.*boom/s);
+  await assert.rejects(runFuzz(s.cwd, { spec: 'openapi.json', baseUrl: 'http://x.test', env: { PATH: '' }, resolver }), /schemathesis is not installed/);
   void log;
 });
 
 test('the command prints usage, needs both flags, and exits 1 when it finds something', async () => {
   const s = setup('');
   writeFileSync(s.bin, fake(1, join(s.dir, 'log')));
+  writeFileSync(join(s.cwd, 'kaas-qa.config.json'), JSON.stringify({ fuzz: { allowHosts: [{ host: 'x.test', allowPrivate: true }] } }));
   const lines: string[] = [];
   const ctx = (argv: string[]) => ({ argv, cwd: s.cwd, out: (l: string) => lines.push(l), err: (l: string) => lines.push(l) });
   assert.equal(await fuzz.run(ctx(['--help'])), 0);
