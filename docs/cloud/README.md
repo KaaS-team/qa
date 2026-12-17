@@ -11,3 +11,11 @@ Schemas are the contract. `schemas/*.json` drive the types in `src/contracts/` (
 Models go through `ModelClient` in `src/runner/model.ts`. Tests use `test/fakes/recorded-model.ts`.
 
 Run `npm run check` before you push. It must pass with zero failures.
+
+## Agentic QA lanes
+
+The Agentic QA build runs up to twenty lanes at once. Each lane owns the paths its ticket lists in `docs/agentic-qa/tickets/<id>.md`, and works on branch `aq/<id>`. The brief every lane gets is in `docs/agentic-qa/README.md`.
+
+- `test/lane.test.ts` keeps owned paths disjoint, unless one ticket depends on the other.
+- `scripts/check-lane.ts` fails a pull request that touches a path its ticket does not own.
+- Shared files (package.json at the root, schemas, contracts, `src/modes/tool.ts`, `check.yml`, this map) landed in Ticket 0. No lane edits them; README goes only to B16, CHANGELOG and package.json only to B20.

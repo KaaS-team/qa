@@ -1,6 +1,10 @@
 name: dashboard
 on:
   pull_request:
+    paths:
+      - 'src/dashboard/**'
+      - 'package-lock.json'
+      - '.github/workflows/dashboard.yml'
   push:
     branches: [main]
 jobs:

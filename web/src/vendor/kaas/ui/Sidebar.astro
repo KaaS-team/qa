@@ -1,0 +1,95 @@
+---
+import Icon from './Icon.astro';
+export type NavGroup = {
+  grp: string;
+  items: { ic: string; label: string; n?: string; on?: boolean }[];
+};
+const { nav } = Astro.props as { nav: NavGroup[] };
+---
+
+<aside class="side" aria-hidden="true">
+  <div class="ws">
+    <span class="sq">A</span>Acme Inc
+  </div>
+  <div class="sbox">
+    Search<kbd>Ctrl K</kbd>
+  </div>
+  {nav.map((g) => (
+    <>
+      <div class="grp">{g.grp}</div>
+      {g.items.map((i) => (
+        <div class:list={['it', { on: i.on }]}>
+          <Icon name={i.ic} />
+          {i.label}
+          {i.n && <span class="cnt">{i.n}</span>}
+        </div>
+      ))}
+    </>
+  ))}
+</aside>
+
+<style>
+  .side {
+    background: var(--ui-side);
+    border-right: 1px solid var(--ui-line);
+    padding: 12px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .ws {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 600;
+    padding: 4px 6px 10px;
+  }
+  .sq {
+    width: 22px;
+    height: 22px;
+    border-radius: 6px;
+    background: var(--ui-ink);
+    color: var(--ui-bg);
+    display: grid;
+    place-items: center;
+    font: 600 12px/1 var(--sans);
+  }
+  .sbox {
+    border: 1px solid var(--ui-line);
+    background: var(--ui-bg);
+    border-radius: 8px;
+    padding: 5px 8px;
+    color: var(--ui-muted);
+    margin-bottom: 10px;
+    display: flex;
+    justify-content: space-between;
+  }
+  kbd {
+    font: 500 12px/16px var(--sans);
+    color: var(--ui-faint);
+  }
+  .grp {
+    font-size: 12px;
+    color: var(--ui-muted);
+    padding: 10px 6px 4px;
+  }
+  .it {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 5px 6px;
+    border-radius: 6px;
+    color: var(--ui-muted);
+    white-space: nowrap;
+  }
+  .it.on {
+    background: var(--ui-soft);
+    color: var(--ui-ink);
+    font-weight: 500;
+    box-shadow: inset 0 0 0 1px var(--ui-line);
+  }
+  .cnt {
+    margin-left: auto;
+    font-size: 12px;
+  }
+</style>

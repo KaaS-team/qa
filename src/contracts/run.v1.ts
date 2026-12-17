@@ -14,6 +14,10 @@ export type RunV1 = {
   /** ISO 8601 timestamp, absent while running. */
   ended_at?: string;
   cases: Array<Case>;
+  /** The testing mode of this run. Absent means web. */
+  mode?: "web" | "mobile" | "api" | "load" | "visual" | "a11y" | "security" | "llm-eval" | "voice";
+  /** The model trace for the whole run, such as a Langfuse trace id. */
+  trace_id?: string;
 };
 
 export type Case = {

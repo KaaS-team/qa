@@ -14,7 +14,9 @@
     "affected_flows": { "type": "array", "items": { "type": "string" } },
     "reasons": { "type": "array", "items": { "$ref": "#/$defs/Reason" } },
     "evidence_refs": { "type": "array", "items": { "type": "string" } },
-    "for_agent": { "$ref": "#/$defs/ForAgent" }
+    "for_agent": { "$ref": "#/$defs/ForAgent" },
+    "outcome": { "enum": ["fully-verified", "partially-verified", "bugs-found", "cant-verify"], "description": "The check headline: every reached flow passed, some reached flows went untested, a bug was found, or nothing could be tested." },
+    "risk": { "enum": ["low", "medium", "high", "unknown"], "description": "How risky the diff is, posted as the qa:risk label." }
   },
   "$defs": {
     "PullRequest": {

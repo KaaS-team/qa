@@ -1,0 +1,58 @@
+---
+// A status chip. Pass at/st to make it one state of a Swap.
+const {
+  tone = 'mute',
+  dot = true,
+  ...rest
+} = Astro.props as {
+  tone?: 'ok' | 'warn' | 'bad' | 'info' | 'vio' | 'mute';
+  dot?: boolean;
+  [k: string]: unknown;
+};
+---
+
+<span class:list={['cp', `t-${tone}`, { dot }]} {...rest}>
+  <slot />
+</span>
+
+<style>
+  .cp {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    border-radius: 5px;
+    padding: 1px 7px;
+    font: 500 12px/18px var(--sans);
+    white-space: nowrap;
+    background: var(--ui-soft);
+    color: var(--ui-muted);
+    justify-self: start;
+  }
+  .dot::before {
+    content: '';
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: currentColor;
+  }
+  .t-ok {
+    background: var(--d-green-bg);
+    color: var(--d-green);
+  }
+  .t-warn {
+    background: var(--d-amber-bg);
+    color: var(--d-amber);
+  }
+  .t-bad {
+    background: var(--d-red-bg);
+    color: var(--d-red);
+  }
+  .t-info {
+    background: var(--d-blue-bg);
+    color: var(--d-blue);
+  }
+  .t-vio {
+    background: var(--d-violet-bg);
+    color: var(--d-violet);
+  }
+</style>

@@ -9,10 +9,17 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
       - run: npm ci --ignore-scripts --no-audit --no-fund
-      - run: npm run check
-      - run: npm run build
+      # A pull request runs only the checks its diff reaches, plus the lane fence. Main runs the whole gate.
+      - if: github.event_name == 'pull_request'
+        run: python3 scripts/kaas/check-affected.py --run --base origin/${{ github.base_ref }}
+      - if: github.event_name == 'pull_request'
+        run: node scripts/check-lane.ts --base origin/${{ github.base_ref }} --branch ${{ github.head_ref }}
+      - if: github.event_name == 'push'
+        run: npm run check && npm run build

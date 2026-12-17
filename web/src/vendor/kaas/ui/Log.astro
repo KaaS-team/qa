@@ -1,0 +1,136 @@
+---
+// A live log: rows arrive at the top, one step each, from rows already there, so a frame never shows an empty row.
+// `rows` lists the new rows (each with `at`) then the old ones; `show` rows stay visible.
+import Chip from './Chip.astro';
+import Swap from './Swap.astro';
+type Tone = 'ok' | 'warn' | 'bad' | 'info' | 'vio' | 'mute';
+export type Cell =
+  | string
+  | { m: string }
+  | { chip: string; tone: Tone }
+  | { chips: { chip: string; tone: Tone; at: string }[] }
+  | { who: string; av: string; tone?: string };
+export type Row = { cells: Cell[]; at?: number; lit?: string };
+const {
+  cols,
+  rows,
+  show = 6,
+} = Astro.props as {
+  cols: { h: string; w?: number; num?: boolean }[];
+  rows: Row[];
+  show?: 3 | 4 | 5 | 6 | 7 | 8;
+};
+const steps = rows
+  .filter((r) => r.at !== undefined)
+  .map((r) => r.at!)
+  .sort((a, b) => a - b);
+const fresh = rows
+  .filter((r) => r.at !== undefined)
+  .sort((a, b) => b.at! - a.at!);
+const old = rows.filter((r) => r.at === undefined);
+if (old.length < show)
+  throw new Error(
+    'ui/Log: fewer old rows than visible rows leaves a blank row at the start',
+  );
+const colgroup = cols.map((c) => c.w);
+---
+
+<table class="u-t">
+  <colgroup>
+    {colgroup.map((w) => (
+      <col width={w} />
+    ))}
+  </colgroup>
+  <thead>
+    <tr>
+      {cols.map((c) => (
+        <th class:list={{ 'u-num': c.num }}>{c.h}</th>
+      ))}
+    </tr>
+  </thead>
+</table>
+<div class:list={['clip', `v${show}`]}>
+  <div class="roll" data-steps={steps.join(',')}>
+    <table class="u-t">
+      <colgroup>
+        {colgroup.map((w) => (
+          <col width={w} />
+        ))}
+      </colgroup>
+      <tbody data-dim>
+        {[...fresh, ...old].map((r) => (
+          <tr data-lit={r.lit}>
+            {r.cells.map((c, k) => (
+              <td
+                class:list={{
+                  'u-num': cols[k].num,
+                  mut: typeof c === 'object' && 'm' in c,
+                }}
+              >
+                {typeof c === 'string' ? (
+                  c
+                ) : 'm' in c ? (
+                  c.m
+                ) : 'chip' in c ? (
+                  <Chip tone={c.tone}>{c.chip}</Chip>
+                ) : 'chips' in c ? (
+                  <Swap>
+                    {c.chips.map((x) => (
+                      <Chip tone={x.tone} data-at={x.at}>
+                        {x.chip}
+                      </Chip>
+                    ))}
+                  </Swap>
+                ) : (
+                  <span class="u-who">
+                    <span class:list={['u-av', c.tone]}>{c.av}</span>
+                    {c.who}
+                  </span>
+                )}
+              </td>
+            ))}
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<style>
+  .clip {
+    overflow: hidden;
+  }
+  .v3 {
+    height: 102px;
+  }
+  .v4 {
+    height: 136px;
+  }
+  .v5 {
+    height: 170px;
+  }
+  .v6 {
+    height: 204px;
+  }
+  .v7 {
+    height: 238px;
+  }
+  .v8 {
+    height: 272px;
+  }
+  .roll {
+    transform: translateY(calc((var(--k, 0) - var(--n, 0)) * -34px));
+    transition: transform 0.6s var(--spring);
+  }
+  /* The rolling rows keep 34px each, so the separator is a 1px hairline painted at the cell's foot, not a border. */
+  .roll :global(td) {
+    border-bottom: 0;
+    background-image: linear-gradient(var(--ui-line), var(--ui-line));
+    background-position: bottom;
+    background-size: 100% 1px;
+    background-repeat: no-repeat;
+  }
+  .mut {
+    color: var(--ui-muted);
+  }
+</style>

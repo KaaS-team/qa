@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://kaas.team/schemas/qa/finding.v1.json",
+  "title": "FindingV1",
+  "description": "One problem any testing mode found: a failed flow, a fuzz crash, a slow endpoint, a visual change, a scan alert. Every mode writes findings in this shape, so issues, digests and the web app read one list.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "id", "run_id", "mode", "kind", "severity", "title", "fingerprint", "evidence_refs"],
+  "properties": {
+    "schema": { "const": "finding.v1" },
+    "id": { "type": "string", "minLength": 1 },
+    "run_id": { "type": "string", "minLength": 1 },
+    "mode": { "$ref": "#/$defs/FindingMode" },
+    "kind": { "type": "string", "minLength": 1, "description": "What broke, in the mode's own words, such as server-error, schema-mismatch, threshold, visual-change, wcag or zap-alert." },
+    "severity": { "enum": ["info", "minor", "major", "critical"] },
+    "title": { "type": "string", "minLength": 1, "description": "One plain sentence, safe to show the customer. Never holds a secret." },
+    "detail": { "type": "string" },
+    "fingerprint": { "type": "string", "minLength": 1, "description": "Stable key for deduplication across runs: the same problem keeps the same fingerprint." },
+    "location": { "$ref": "#/$defs/FindingLocation" },
+    "evidence_refs": { "type": "array", "items": { "type": "string" } },
+    "status": { "enum": ["open", "resolved", "ignored"], "description": "Absent means open." },
+    "trace_id": { "type": "string", "description": "The model trace behind this finding, when a model judged it." }
+  },
+  "$defs": {
+    "FindingMode": {
+      "enum": ["web", "mobile", "api", "load", "visual", "a11y", "security", "llm-eval", "voice"],
+      "description": "The testing mode that produced the finding."
+    },
+    "FindingLocation": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "url": { "type": "string" },
+        "endpoint": { "type": "string", "description": "Method and path, such as POST /orders." },
+        "screen": { "type": "string", "description": "Mobile screen or app activity." },
+        "test_id": { "type": "string" },
+        "step": { "type": "integer", "minimum": 0 }
+      }
+    }
+  }
+}

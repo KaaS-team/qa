@@ -1,0 +1,1 @@
+{"schema":"finding.v1","id":"f-1","run_id":"r-1","mode":"api","kind":"server-error","severity":"major","title":"Creating an order with an empty cart returns a server error","fingerprint":"api:POST /orders:500","location":{"endpoint":"POST /orders"},"evidence_refs":["runs/r-1/api/f-1.json"]}

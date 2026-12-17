@@ -11,8 +11,9 @@ export type * from './run.v1.ts';
 export type * from './evidence.v1.ts';
 export type * from './verdict.v1.ts';
 export type * from './knowledge.v1.ts';
+export type * from './finding.v1.ts';
 
-export const SCHEMA_NAMES = ['test.v1', 'run.v1', 'evidence.v1', 'verdict.v1', 'knowledge.v1'] as const;
+export const SCHEMA_NAMES = ['test.v1', 'run.v1', 'evidence.v1', 'verdict.v1', 'knowledge.v1', 'finding.v1'] as const;
 export type SchemaName = (typeof SCHEMA_NAMES)[number];
 
 const schemaDir = new URL('../../schemas/', import.meta.url);

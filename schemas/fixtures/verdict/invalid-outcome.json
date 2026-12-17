@@ -1,0 +1,42 @@
+{
+  "schema": "verdict.v1",
+  "run_id": "run-2026-11-26-001",
+  "pr": {
+    "repo": "acme/shop",
+    "number": 42,
+    "head_sha": "a1b2c3d",
+    "base_sha": "9f8e7d6"
+  },
+  "verdict": "fail",
+  "affected_flows": [
+    "checkout",
+    "login"
+  ],
+  "reasons": [
+    {
+      "flow": "login",
+      "test_id": "login-admin",
+      "message": "The sign-in button stayed disabled after valid input."
+    }
+  ],
+  "evidence_refs": [
+    "evidence/login-admin.json"
+  ],
+  "for_agent": {
+    "summary": "Admin login is broken by the form validation change.",
+    "repro_steps": [
+      "Open /login",
+      "Type the admin email and password",
+      "See the sign-in button stay disabled"
+    ],
+    "failing_tests": [
+      "login-admin"
+    ],
+    "repro_command": "npx kaas-qa run --test login-admin",
+    "suspected_files": [
+      "src/forms/login.tsx"
+    ]
+  },
+  "outcome": "green",
+  "risk": "high"
+}

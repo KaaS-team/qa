@@ -1,6 +1,15 @@
 name: e2e
 on:
   pull_request:
+    paths:
+      - 'src/runner/**'
+      - 'src/compile/**'
+      - 'src/replay/**'
+      - 'src/heal/**'
+      - 'src/evidence/**'
+      - 'tests/e2e/**'
+      - 'package-lock.json'
+      - '.github/workflows/e2e.yml'
   push:
     branches: [main]
 jobs:

@@ -1,0 +1,85 @@
+---
+// A meter. The fill grows from `from` to `to` percent with data-tw, so a bar that fills never needs inline width.
+// `st` turns it red from that moment (a budget reaching its cap).
+const {
+  to,
+  from = 0,
+  tw,
+  tone = 'blue',
+  st,
+  thick = false,
+} = Astro.props as {
+  to: number;
+  from?: number;
+  tw?: string;
+  tone?: string;
+  st?: string;
+  thick?: boolean;
+};
+---
+
+<span class:list={['meter', { thick }]}>
+  <svg viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true">
+    <rect
+      class:list={['f', `c-${tone}`]}
+      data-st={st}
+      width={tw ? from : to}
+      height="8"
+    ></rect>
+    {tw && (
+      <rect
+        class:list={['f', 'grow', `c-${tone}`]}
+        data-st={st}
+        data-tw={tw}
+        x={from}
+        width={to - from}
+        height="8"
+      />
+    )}
+  </svg>
+</span>
+
+<style>
+  .meter {
+    display: block;
+    height: 6px;
+    border-radius: 999px;
+    background: var(--ui-soft);
+    overflow: hidden;
+  }
+  .thick {
+    height: 8px;
+  }
+  svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+  .f {
+    fill: var(--ui-faint);
+    transition: fill 0.42s;
+  }
+  .grow {
+    transform-box: fill-box;
+    transform-origin: left;
+    transform: scaleX(var(--p, 1));
+  }
+  .c-blue {
+    fill: var(--d-blue);
+  }
+  .c-green {
+    fill: var(--d-green);
+  }
+  .c-amber {
+    fill: var(--d-amber);
+  }
+  .c-violet {
+    fill: var(--d-violet);
+  }
+  .c-teal {
+    fill: var(--d-teal);
+  }
+  .f[data-st][data-on] {
+    fill: var(--d-red);
+  }
+</style>

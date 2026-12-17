@@ -13,35 +13,84 @@
       "tsconfig.json",
       "tsconfig.build.json",
       ".agents/repo.json",
-      ".github/**",
+      ".github/workflows/check.yml",
       "scripts/kaas/**"
     ],
     "checks": [
       {
         "name": "typecheck",
-        "when": ["src/**", "test/**", "scripts/*.ts", "packs/**"],
+        "when": [
+          "src/**",
+          "test/**",
+          "scripts/*.ts",
+          "packs/**"
+        ],
         "run": "npm run -s typecheck"
       },
       {
         "name": "contracts",
-        "when": ["schemas/**", "src/contracts/**", "scripts/gen-contracts.ts"],
+        "when": [
+          "schemas/**",
+          "src/contracts/**",
+          "scripts/gen-contracts.ts"
+        ],
         "run": "npm run -s contracts:check"
       },
       {
         "$comment": "The parity and registry tests read every command and tool, so any src change reaches the suite.",
         "name": "test",
-        "when": ["src/**", "test/**", "schemas/**", "scripts/*.ts", "packs/**"],
+        "when": [
+          "src/**",
+          "test/**",
+          "schemas/**",
+          "scripts/*.ts",
+          "packs/**",
+          "docs/agentic-qa/**",
+          "deploy/**",
+          "web/**",
+          ".github/workflows/**",
+          "action.yml",
+          "templates/**"
+        ],
         "run": "npm test"
       },
       {
         "name": "prose",
-        "when": ["**/*.md"],
+        "when": [
+          "**/*.md"
+        ],
         "run": "npm run -s prose"
       },
       {
         "name": "build",
-        "when": ["src/**", "tsconfig.build.json"],
+        "when": [
+          "src/**",
+          "tsconfig.build.json"
+        ],
         "run": "npm run -s build"
+      },
+      {
+        "$comment": "Fails a lane branch aq/<id> that touches a path its ticket does not own. Other branches pass.",
+        "name": "lane",
+        "when": [
+          "**"
+        ],
+        "run": "node scripts/check-lane.ts"
+      },
+      {
+        "name": "workflows",
+        "when": [
+          ".github/**"
+        ],
+        "run": "npm run -s repo"
+      },
+      {
+        "$comment": "web/ is its own npm project from ticket A17; until then there is nothing to build.",
+        "name": "web",
+        "when": [
+          "web/**"
+        ],
+        "run": "test ! -f web/package.json || (npm --prefix web ci --ignore-scripts --no-audit --no-fund && npm --prefix web run -s check)"
       }
     ]
   }

@@ -95,6 +95,7 @@ kaas-qa dashboard --demo ./kaas-qa-demo
 | `verdict` | Compute the PR verdict for a diff without posting it. |
 | `schedule` | Run stored schedules: `tick` from cron, `watch` every minute, or `list`. |
 | `github` | Post a stored run to a pull request as one comment, edited in place on later runs. |
+| `findings` | List the problems every testing mode found, worst first. |
 
 `kaas-qa --help` lists the commands.
 
@@ -119,6 +120,7 @@ To serve directly, use `kaas-qa mcp` for stdio, or `kaas-qa mcp --http <port>` f
 | Evidence and knowledge | `evidence-get`, `knowledge-get`, `explore` |
 | Plans and rules | `plans-list`, `plans-get`, `plans-set`, `rules-list`, `rules-set` |
 | Pull requests and bugs | `pr`, `verdict`, `file-bug`, `coverage` |
+| Findings | `findings` |
 
 `run` waits for the result. `runs-start` returns at once.
 

@@ -15,7 +15,9 @@
     "cache_mode": { "enum": ["live", "replay", "strict"], "description": "live calls the model, replay uses the cache and falls back to live, strict fails on a cache miss." },
     "started_at": { "type": "string", "description": "ISO 8601 timestamp." },
     "ended_at": { "type": "string", "description": "ISO 8601 timestamp, absent while running." },
-    "cases": { "type": "array", "items": { "$ref": "#/$defs/Case" } }
+    "cases": { "type": "array", "items": { "$ref": "#/$defs/Case" } },
+    "mode": { "enum": ["web", "mobile", "api", "load", "visual", "a11y", "security", "llm-eval", "voice"], "description": "The testing mode of this run. Absent means web." },
+    "trace_id": { "type": "string", "description": "The model trace for the whole run, such as a Langfuse trace id." }
   },
   "$defs": {
     "Case": {

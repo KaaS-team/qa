@@ -1,0 +1,22 @@
+---
+// States that replace each other in one place: children stack in a single cell, so a change never moves layout.
+---
+
+<span class="swap">
+  <slot />
+</span>
+
+<style>
+  .swap {
+    display: inline-grid;
+    justify-items: start;
+    align-items: center;
+  }
+  /* in a right-aligned slot, a shorter state sits flush right like the longer one */
+  :global(.u-rt) .swap > :global(*) {
+    justify-self: end;
+  }
+  .swap > :global(*) {
+    grid-area: 1 / 1;
+  }
+</style>

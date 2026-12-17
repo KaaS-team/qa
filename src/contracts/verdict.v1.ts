@@ -10,6 +10,10 @@ export type VerdictV1 = {
   reasons: Array<Reason>;
   evidence_refs: Array<string>;
   for_agent: ForAgent;
+  /** The check headline: every reached flow passed, some reached flows went untested, a bug was found, or nothing could be tested. */
+  outcome?: "fully-verified" | "partially-verified" | "bugs-found" | "cant-verify";
+  /** How risky the diff is, posted as the qa:risk label. */
+  risk?: "low" | "medium" | "high" | "unknown";
 };
 
 export type PullRequest = {
