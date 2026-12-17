@@ -12,7 +12,7 @@ export function h(tag: string, attrs: Attrs = {}, ...children: (Child | Child[])
   for (const [k, v] of Object.entries(attrs)) {
     if (v === null || v === undefined || v === false) continue;
     if (/^on/i.test(k) || k === 'style') continue;
-    if (k === 'href' || k === 'src') {
+    if (k === 'href' || k === 'src' || k === 'poster') {
       const safe = safeHref(String(v));
       if (safe) el.setAttribute(k, safe);
       continue;

@@ -10,6 +10,7 @@ import { dirname, join } from 'node:path';
 import type { EvidenceV1, KnowledgeV1, RunV1, VerdictV1 } from '../contracts/index.ts';
 import { encodePng } from '../coverage/png.ts';
 import { newLedger, recordOutcome } from '../heal/flaky.ts';
+import { computeRisk } from '../pr/risk.ts';
 import type { Issue } from '../mcp/jobs.ts';
 import { compileSpec, specFileName } from '../runner/spec.ts';
 import type { Recording } from '../runner/types.ts';
@@ -262,26 +263,36 @@ export function seedDemo(root: string): void {
       { id: 'wishlist', name: 'Wishlist', routes: ['wishlist'] },
     ],
     logins: [{ id: 'shopper', persona: 'shopper', route: 'login', secret_ref: 'QA_SHOPPER_LOGIN' }],
-    edges: [{ from: 'home', to: 'checkout', action: 'Select Checkout' }],
+    edges: [
+      { from: 'home', to: 'search', action: 'Search for a product' },
+      { from: 'home', to: 'login', action: 'Select Sign in' },
+      { from: 'home', to: 'checkout', action: 'Select Checkout' },
+      { from: 'search', to: 'checkout', action: 'Add to cart and check out' },
+      { from: 'login', to: 'wishlist', action: 'Open Wishlist' },
+      { from: 'login', to: 'returns', action: 'Open Returns' },
+      { from: 'wishlist', to: 'checkout', action: 'Move to cart and check out' },
+    ],
   };
   write(join(state, 'knowledge', 'acme-shop.json'), knowledge);
 
-  const verdict = (n: number, v: VerdictV1['verdict'], flows: string[], message: string, run: string): VerdictV1 => ({
+  // Risk comes from the changed files, the same call `kaas-qa verdict` makes, so the demo shows real qa:risk labels.
+  const verdict = (n: number, v: VerdictV1['verdict'], flows: string[], message: string, run: string, files: string[]): VerdictV1 => ({
     schema: 'verdict.v1',
     run_id: run,
     pr: { repo: 'acme/shop', number: n, head_sha: `${n}a7c9e0b1f2d3`, base_sha: '0000000aaaaaaa' },
     verdict: v,
+    risk: computeRisk(files, knowledge, flows.length),
     affected_flows: flows,
     reasons: [{ flow: flows[0] ?? 'none', message }],
     evidence_refs: [],
     for_agent: { summary: message, repro_steps: [], failing_tests: [] },
   });
   const verdicts = [
-    verdict(318, 'fail', ['checkout'], 'checkout-card failed at step 5.', 'run-0042'),
-    verdict(317, 'pass', ['search', 'login'], 'All 2 affected flows passed.', 'run-0041'),
-    verdict(316, 'unverified', ['returns'], 'No test covers the returns flow.', ''),
-    verdict(315, 'pass', ['checkout'], 'All 1 affected flow passed.', 'run-0040'),
-    verdict(314, 'skipped', [], 'The diff touched docs only.', ''),
+    verdict(318, 'fail', ['checkout'], 'checkout-card failed at step 5.', 'run-0042', ['src/checkout/pay.ts', 'src/checkout/cart.ts']),
+    verdict(317, 'pass', ['search', 'login'], 'All 2 affected flows passed.', 'run-0041', ['src/search/results.tsx', 'src/ui/header.tsx']),
+    verdict(316, 'unverified', ['returns'], 'No test covers the returns flow.', '', ['src/account/returns.tsx']),
+    verdict(315, 'pass', ['checkout'], 'All 1 affected flow passed.', 'run-0040', ['src/ui/price.tsx']),
+    verdict(314, 'skipped', [], 'The diff touched docs only.', '', ['README.md', 'docs/returns.md']),
   ];
   // The failing verdict carries what Q5 writes for a fix: repro steps, the failing step and evidence.
   const failing = verdicts[0]!;
@@ -300,10 +311,10 @@ export function seedDemo(root: string): void {
   };
   for (const v of verdicts) write(join(state, 'verdicts', `pr-${v.pr.number}.json`), v);
   // An earlier head of 318 that passed, so its page shows more than one run, and 319 still checking.
-  const earlier = verdict(318, 'pass', ['checkout'], 'All 1 affected flow passed.', 'run-0039');
+  const earlier = verdict(318, 'pass', ['checkout'], 'All 1 affected flow passed.', 'run-0039', ['src/checkout/cart.ts']);
   earlier.pr.head_sha = '318e1f00c2b4';
   write(join(state, 'verdicts', 'pr-318-318e1f0.json'), earlier);
-  write(join(state, 'verdicts', 'pr-319.json'), verdict(319, 'unverified', ['checkout', 'login', 'search'], 'The tests did not finish.', 'run-0043'));
+  write(join(state, 'verdicts', 'pr-319.json'), verdict(319, 'unverified', ['checkout', 'login', 'search'], 'The tests did not finish.', 'run-0043', ['src/ui/button.tsx', 'src/ui/form.tsx', 'src/ui/theme.ts', 'src/search/box.tsx', 'src/account/view.tsx', 'src/ui/layout.tsx', 'src/ui/nav.tsx', 'src/ui/icons.tsx']));
 
   const schedules: Schedule[] = [
     { id: 'nightly', name: 'Nightly smoke', kind: 'schedule', cron: '0 3 * * *', target_url: target, tests: ['checkout-card', 'login-email', 'search-products', 'contact-form'], enabled: true },

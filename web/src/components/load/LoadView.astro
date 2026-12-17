@@ -143,8 +143,13 @@ import Empty from '../shell/Empty.astro';
   .load :global(.chart .val) {
     fill: var(--ui-ink);
   }
-  .load :global(.chart .limit-lbl) {
+  .load :global(.chart .limit-lbl),
+  .load :global(.chart .val.over) {
     fill: var(--d-red);
+  }
+  .load :global(.chart .grid) {
+    stroke: var(--ui-line);
+    stroke-dasharray: 2 4;
   }
   .load :global(.thresholds) {
     width: 100%;

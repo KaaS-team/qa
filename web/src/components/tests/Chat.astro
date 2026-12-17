@@ -47,14 +47,16 @@
 
 <script src="./chat.ts"></script>
 
-<style>
+<!-- Global on purpose, every selector under .tc: chat.ts builds the cards, log and diff in the browser, and Astro's
+     scoped styles never reach nodes a script creates (test/web-scoped-styles.test.ts). -->
+<style is:global>
   .tc {
     display: grid;
     grid-template-columns: minmax(220px, 1fr) minmax(280px, 1.4fr) minmax(300px, 1.6fr);
     gap: 16px;
     align-items: start;
   }
-  .col {
+  .tc .col {
     display: grid;
     gap: 10px;
     padding: 16px;
@@ -63,33 +65,33 @@
     background: var(--ui-bg);
     min-width: 0;
   }
-  h2 {
+  .tc h2 {
     font-size: var(--text-ui);
     line-height: 20px;
     font-weight: 600;
     letter-spacing: 0;
   }
-  .head {
+  .tc .head {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 8px;
   }
-  .hint,
-  .none,
-  .why {
+  .tc .hint,
+  .tc .none,
+  .tc .why {
     color: var(--ui-muted);
   }
-  .cards,
-  .log,
-  .secrets {
+  .tc .cards,
+  .tc .log,
+  .tc .secrets {
     list-style: none;
     margin: 0;
     padding: 0;
     display: grid;
     gap: 8px;
   }
-  .card {
+  .tc .card {
     display: grid;
     gap: 4px;
     width: 100%;
@@ -102,50 +104,54 @@
     font: inherit;
     cursor: pointer;
   }
-  .card:hover,
-  .card:focus-visible {
+  .tc .card strong {
+    font-weight: 600;
+    line-height: 20px;
+  }
+  .tc .card:hover,
+  .tc .card:focus-visible {
     border-color: var(--ui-ink);
   }
-  .ref {
+  .tc .ref {
     font-family: ui-monospace, Menlo, monospace;
     font-size: 12px;
     color: var(--ui-muted);
   }
-  .secrets .ref::before {
+  .tc .secrets .ref::before {
     content: 'secret ';
     font-family: var(--sans);
   }
-  .log {
+  .tc .log {
     max-height: 420px;
     overflow-y: auto;
   }
-  .msg {
+  .tc .msg {
     display: grid;
     gap: 2px;
     padding: 8px 10px;
     border-radius: var(--radius-box);
     background: var(--ui-soft);
   }
-  .msg.you {
+  .tc .msg.you {
     background: var(--ui-side);
     border: 1px solid var(--ui-line);
   }
-  .msg.held p,
-  .msg.err p {
+  .tc .msg.held p,
+  .tc .msg.err p {
     color: var(--fail);
   }
-  .who {
+  .tc .who {
     font-size: 12px;
     color: var(--ui-muted);
   }
-  .say {
+  .tc .say {
     display: grid;
     grid-template-columns: 1fr auto;
     gap: 8px;
     align-items: end;
   }
-  textarea,
-  input {
+  .tc textarea,
+  .tc input {
     width: 100%;
     padding: 6px 8px;
     border: 1px solid var(--ui-line);
@@ -155,18 +161,18 @@
     font: inherit;
     resize: vertical;
   }
-  .id {
+  .tc .id {
     display: flex;
     align-items: center;
     gap: 6px;
     color: var(--ui-muted);
   }
-  .id input {
+  .tc .id input {
     width: 180px;
     font-family: ui-monospace, Menlo, monospace;
   }
-  .go,
-  .ghost {
+  .tc .go,
+  .tc .ghost {
     padding: 6px 12px;
     border-radius: var(--radius-md);
     font: inherit;
@@ -175,22 +181,22 @@
     cursor: pointer;
     justify-self: start;
   }
-  .go {
+  .tc .go {
     border: 1px solid var(--ui-ink);
     background: var(--ui-ink);
     color: var(--ui-bg);
   }
-  .go:disabled {
+  .tc .go:disabled {
     opacity: 0.4;
     cursor: not-allowed;
   }
-  .ghost {
+  .tc .ghost {
     border: 1px solid var(--ui-line);
     background: var(--ui-bg);
     color: var(--ui-muted);
   }
-  .diff,
-  .done pre {
+  .tc .diff,
+  .tc .done pre {
     margin: 0;
     padding: 8px 0;
     min-height: 120px;
@@ -200,40 +206,40 @@
     background: var(--ui-side);
     font: 12px/18px ui-monospace, Menlo, monospace;
   }
-  .done pre {
+  .tc .done pre {
     min-height: 0;
     padding: 8px 12px;
   }
-  .diff :global(.row) {
+  .tc .diff .row {
     display: grid;
     grid-template-columns: 20px 1fr;
     padding: 0 12px 0 0;
     white-space: pre;
   }
-  .diff :global(.op) {
+  .tc .diff .op {
     text-align: center;
     color: var(--ui-muted);
   }
-  .diff :global(.add) {
+  .tc .diff .add {
     background: var(--pass-bg);
     color: var(--pass);
   }
-  .diff :global(.del) {
+  .tc .diff .del {
     background: var(--fail-bg);
     color: var(--fail);
   }
-  .foot {
+  .tc .foot {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 12px;
     color: var(--ui-muted);
   }
-  .done {
+  .tc .done {
     display: grid;
     gap: 8px;
   }
-  [hidden] {
+  .tc [hidden] {
     display: none !important;
   }
   @media (max-width: 1100px) {

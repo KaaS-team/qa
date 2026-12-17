@@ -13,6 +13,7 @@ import { createStore, seedDemo } from '../src/dashboard/index.ts';
 import type { Issue } from '../src/mcp/jobs.ts';
 import {
   coverageBars,
+  flakyName,
   formatDuration,
   isEmptyHome,
   isEmptyInsights,
@@ -181,9 +182,18 @@ test('view helpers: durations, sparkline, trend note, last night and bars', () =
 
   const day = (percent: number) => ({ date: '2026-12-01', runs: 1, tests_run: 1, tests_total: 2, percent, passed: 1, failed: 0 });
   const bars = coverageBars([day(50), day(100)], 104, 100);
-  assert.deepEqual(bars.map((b) => [b.x, b.y, b.width, b.height]), [[0, 50, 50, 50], [54, 0, 50, 100]]);
+  assert.deepEqual(bars.map((b) => [b.x, b.y, b.width, b.height, b.value, b.day]), [[2, 50, 48, 50, '50%', '1 Dec'], [54, 0, 48, 100, '100%', '1 Dec']]);
+  const wide = coverageBars([day(50), day(100)], 1000, 100);
+  assert.ok(wide.every((b) => b.width === 72), 'two days on a wide card stay bars, not walls');
+  const month = coverageBars(Array.from({ length: 30 }, () => day(80)), 600, 100);
+  assert.ok(month.filter((b) => b.day).length <= 8, 'a month names about seven days, not thirty');
+  assert.ok(month[0]!.day && month[29]!.day, 'the first and last day are named');
   assert.match(bars[0]!.label, /1 Dec: 1 of 2 tests ran \(50%\)/);
   assert.deepEqual(coverageBars([], 100, 100), []);
+
+  assert.deepEqual(flakyName({ title: 'checkout-load', test_id: 'checkout-load' }), { title: 'checkout-load' }, 'a title that only repeats the id shows once');
+  assert.deepEqual(flakyName({ title: 'A shopper pays by card', test_id: 'checkout-card' }), { title: 'A shopper pays by card', id: 'checkout-card' });
+  assert.deepEqual(flakyName({ title: '', test_id: 'x' }), { title: 'x' });
 
   const stats = timeSavedStats({ cases: 3, manual_ms_per_case: 300_000, automated_ms: 30_000, saved_ms: 870_000, cache_hits: 2, assumption: 'x' });
   assert.deepEqual(stats.map((s) => s.value), ['15 min', '3', '2']);

@@ -21,6 +21,7 @@ import {
   filtersFrom,
   nameOf,
   pickCase,
+  posterOf,
   pickStep,
   runsApiPath,
   runViewPath,
@@ -139,6 +140,19 @@ test('/api/v1/runs/:id/cases/:test returns steps, screenshots, logs and a video 
   assert.equal((await get(`/api/v1/runs/${run.id}/cases/nope`)).status, 404);
   assert.equal((await get(`/api/v1/runs/nope/cases/${c.test_id}`)).status, 404);
   assert.equal(fileUrl('r 1', 't&2', 'a/b c.png'), '/files?run=r+1&test=t%262&path=a%2Fb+c.png');
+  // The player opens on the first step's screen, never a blank or a loading frame.
+  assert.ok(body.video_url, 'the failing demo case has a recording');
+  assert.equal(posterOf(body), body.steps[0]!.screenshot_url);
+  assert.equal(posterOf({ steps: [] }), null);
+});
+
+test('the demo recording is drawn at 1280 by 800, so the player never stretches a thumbnail', () => {
+  // WebM stores the size as EBML PixelWidth (0xB0) and PixelHeight (0xBA), each a 2-byte value here.
+  const webm = readFileSync(new URL('../src/dashboard/demo-video.webm', import.meta.url));
+  assert.ok(webm.includes(Buffer.from([0xb0, 0x82, 0x05, 0x00])), 'PixelWidth 1280');
+  assert.ok(webm.includes(Buffer.from([0xba, 0x82, 0x03, 0x20])), 'PixelHeight 800');
+  const detail = readFileSync(new URL('../web/src/components/runs/detail.ts', import.meta.url), 'utf8');
+  assert.match(detail, /h\('video', \{[^}]*poster: posterOf\(body\)/, 'the run detail video sets its poster');
   assert.equal(fileUrl('r', 't', undefined), null);
 });
 

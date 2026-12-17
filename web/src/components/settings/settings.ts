@@ -86,7 +86,10 @@ async function main(): Promise<void> {
     if (status) status.textContent = r.status === 401 || r.status === 403 ? 'You need settings access to see this page.' : r.message;
     return;
   }
-  if (status) status.textContent = r.data.exists ? '' : 'No kaas-qa.config.json yet. These are the defaults.';
+  if (status) {
+    status.textContent = r.data.exists ? '' : 'No kaas-qa.config.json yet, so these are the defaults.';
+    status.hidden = r.data.exists;
+  }
   render(r.data);
 }
 

@@ -101,8 +101,10 @@ export interface Layout {
 }
 
 /**
- * Columns by link depth: start pages (no incoming link; `/` first) sit in column 0 and every page sits one column right
- * of the nearest page that links to it. A page in a cycle with no start gets its own start. Rows keep path order.
+ * Columns by longest link path: start pages (no incoming link; `/` first) sit in column 0 and every page sits one
+ * column right of the furthest page that links to it, so a link points right wherever the graph allows. Links that
+ * close a cycle are left out of the depth and drawn as arcs. A page in a cycle with no start gets its own start.
+ * Rows keep path order.
  */
 export function layout(pages: Pick<MapPage, 'id' | 'path'>[], edges: MapEdge[]): Layout {
   const ids = new Set(pages.map((p) => p.id));
@@ -110,21 +112,30 @@ export function layout(pages: Pick<MapPage, 'id' | 'path'>[], edges: MapEdge[]):
   const home = (p: { path: string }) => (p.path === '/' ? 0 : 1);
   const byPath = [...pages].sort((a, b) => home(a) - home(b) || a.path.localeCompare(b.path) || a.id.localeCompare(b.id));
   const incoming = new Set(links.map((e) => e.to));
-  const depth = new Map<string, number>();
-  const walk = (starts: string[]) => {
-    const queue = starts.filter((s) => !depth.has(s));
-    queue.forEach((s) => depth.set(s, 0));
-    while (queue.length) {
-      const at = queue.shift() as string;
-      for (const e of links) {
-        if (e.from !== at || depth.has(e.to)) continue;
-        depth.set(e.to, (depth.get(at) as number) + 1);
-        queue.push(e.to);
-      }
+  // Depth-first from the starts, in path order: a link to a page still on the stack closes a cycle. The pages come
+  // out in reverse finishing order, which is a topological order of the links that are left.
+  const state = new Map<string, 'open' | 'done'>();
+  const back = new Set<MapEdge>();
+  const order: string[] = [];
+  const visit = (id: string) => {
+    state.set(id, 'open');
+    for (const e of links) {
+      if (e.from !== id) continue;
+      const s = state.get(e.to);
+      if (s === 'open') back.add(e);
+      else if (!s) visit(e.to);
     }
+    state.set(id, 'done');
+    order.unshift(id);
   };
-  walk(byPath.filter((p) => !incoming.has(p.id)).map((p) => p.id));
-  for (const p of byPath) if (!depth.has(p.id)) walk([p.id]);
+  for (const p of byPath) if (!incoming.has(p.id) && !state.has(p.id)) visit(p.id);
+  for (const p of byPath) if (!state.has(p.id)) visit(p.id);
+  const depth = new Map<string, number>(order.map((id) => [id, 0]));
+  for (const id of order) {
+    for (const e of links) {
+      if (e.from === id && !back.has(e)) depth.set(e.to, Math.max(depth.get(e.to) as number, (depth.get(id) as number) + 1));
+    }
+  }
 
   const rows = new Map<number, number>();
   const nodes: PlacedNode[] = byPath.map((p) => {

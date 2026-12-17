@@ -4,6 +4,7 @@
  */
 import {
   coverageBars,
+  flakyName,
   flakyNote,
   lastNightView,
   shortDate,
@@ -24,6 +25,12 @@ function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls?: string, text?: 
   if (cls) n.className = cls;
   if (text !== undefined) n.textContent = text;
   return n;
+}
+
+function text(attrs: Record<string, string | number>, words: string): SVGElement {
+  const t = svg('text', attrs);
+  t.textContent = words;
+  return t;
 }
 
 function svg(tag: string, attrs: Record<string, string | number>): SVGElement {
@@ -92,22 +99,30 @@ export function renderCoverage(root: Element, days: CoverageDay[]): void {
     root.replaceChildren(note('No finished runs yet.'));
     return;
   }
-  const w = 640;
-  const h = 160;
-  const chart = svg('svg', { viewBox: `0 0 ${w} ${h}`, preserveAspectRatio: 'none', role: 'img', 'aria-label': 'Share of tests that ran, per day' });
+  // Drawn at the card's own width so text keeps its size: a 0, 50 and 100% scale on the left, the percent over
+  // each bar and its day under it.
+  const m = { left: 44, top: 20, bottom: 24 };
+  const w = Math.max(320, Math.round(root.getBoundingClientRect().width) || 640);
+  const plot = w - m.left;
+  const h = 140;
+  const chart = svg('svg', { viewBox: `0 0 ${w} ${h + m.top + m.bottom}`, width: w, height: h + m.top + m.bottom, role: 'img', 'aria-label': `Share of tests that ran, per day. ${days.map((d) => `${shortDate(d.date)} ${d.percent}%`).join(', ')}.` });
   chart.setAttribute('class', 'iq-bars');
-  for (const b of coverageBars(days, w, h)) {
+  const g = svg('g', { transform: `translate(${m.left} ${m.top})` });
+  for (const pct of [0, 50, 100]) {
+    const y = h - (h * pct) / 100;
+    g.append(svg('line', { x1: 0, x2: plot, y1: y, y2: y, class: pct === 0 ? 'iq-base' : 'iq-grid' }), text({ x: -8, y: y + 4, 'text-anchor': 'end', class: 'iq-tick' }, `${pct}%`));
+  }
+  for (const b of coverageBars(days, plot, h)) {
     const r = svg('rect', { x: b.x, y: b.y, width: b.width, height: b.height, rx: 2 });
     const title = svg('title', {});
     title.textContent = b.label;
     r.append(title);
-    chart.append(r);
+    const mid = b.x + b.width / 2;
+    g.append(r, text({ x: mid, y: b.y - 6, 'text-anchor': 'middle', class: 'iq-val' }, b.value));
+    if (b.day) g.append(text({ x: mid, y: h + 16, 'text-anchor': 'middle', class: 'iq-tick' }, b.day));
   }
-  const first = days[0]!;
-  const last = days[days.length - 1]!;
-  const axis = el('div', 'iq-axis');
-  axis.append(el('span', undefined, shortDate(first.date)), el('span', undefined, shortDate(last.date)));
-  root.replaceChildren(chart, axis, note(trendNote(days.map((d) => ({ date: d.date, percent: d.percent })))));
+  chart.append(g);
+  root.replaceChildren(chart, note(trendNote(days.map((d) => ({ date: d.date, percent: d.percent })))));
 }
 
 export function renderTimeSaved(root: Element, t: InsightsBody['time_saved']): void {
@@ -133,7 +148,9 @@ export function renderFlaky(root: Element, rows: FlakyTest[]): void {
   for (const f of rows) {
     const tr = el('tr');
     const name = el('td');
-    name.append(el('span', 'iq-task-title', f.title), el('span', 'iq-meta', f.test_id));
+    const n = flakyName(f);
+    name.append(el('span', 'iq-task-title', n.title));
+    if (n.id) name.append(el('span', 'iq-meta', n.id));
     const state = el('td');
     state.append(el('span', `iq-chip iq-${f.quarantined ? 'wait' : 'info'}`, f.quarantined ? 'Quarantined' : 'Watching'), el('span', 'iq-task-detail', flakyNote(f)));
     tr.append(name, el('td', 'iq-num', `${f.pass_rate}%`), el('td', 'iq-num', String(f.runs)), state);

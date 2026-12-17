@@ -79,7 +79,7 @@ export interface Bar {
   y: number;
   w: number;
   h: number;
-  /** True when the value is above the p95 limit. */
+  /** True for the p95 bar when it is above the p95 limit. The limit is on p95 only, so no other bar is judged by it. */
   over: boolean;
 }
 
@@ -112,7 +112,7 @@ export function latencyBars(latency: Latency, limitMs: number | undefined, width
   const bars = present.map((l, i) => {
     const value = latency[l.key] as number;
     const h = scale(value);
-    return { label: l.label, value, x: Math.round(i * slot + (slot - w) / 2), y: Math.round((height - h) * 100) / 100, w, h, over: limitMs !== undefined && value > limitMs };
+    return { label: l.label, value, x: Math.round(i * slot + (slot - w) / 2), y: Math.round((height - h) * 100) / 100, w, h, over: l.key === 'p95' && limitMs !== undefined && value > limitMs };
   });
   return { width, height, bars, top, ...(limitMs !== undefined ? { limitY: Math.round((height - scale(limitMs)) * 100) / 100 } : {}) };
 }

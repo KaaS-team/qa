@@ -271,3 +271,10 @@ test('the workflow builds the site, installs Chromium, shoots seeded and empty p
 before(() => {
   assert.ok(existsSync(join(seeded, '.kaas-qa', 'runs', `${WEB_RUN}.json`)), 'the seed did not write the web run');
 });
+
+test('each shot waits for its videos to load, so no loading spinner covers the poster', () => {
+  const src = readFileSync('web/tests/screens.ts', 'utf8');
+  const wait = src.indexOf("querySelectorAll('video')).every((v) => v.readyState >= 2");
+  assert.ok(wait > 0, 'screens.ts waits for every video to have its first frame');
+  assert.ok(wait < src.indexOf('await page.screenshot('), 'and it waits before the screenshot');
+});

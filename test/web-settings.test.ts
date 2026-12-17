@@ -155,6 +155,7 @@ test('the view helpers show status and how to set a secret, never a value', () =
   assert.equal(spend({ ...s.models, spent_usd: 6 }).tone, 'fail');
   assert.equal(spend({ ...s.models, budget_usd: null }).text, '$4.00 spent, no cap');
   assert.deepEqual(routeRows(s.models).map((r) => r.value), ['big', 'small', 'Default (big)', 'Default (big)']);
+  assert.deepEqual(routeRows(s.models).map((r) => r.label), ['Plan', 'Act', 'Judge', 'Triage'], 'labels are sentence case in the data, not by CSS');
   assert.equal(modelRows(s.models).find((r) => r.label === 'Gateway')?.value, 'https://gateway.test/api/v1');
   assert.equal(observabilityRows(s.observability)[0]?.tone, 'pass');
   assert.equal(traceLink(s.observability.langfuse.trace_url, 'abc'), 'https://langfuse.test/trace/abc');
@@ -173,4 +174,8 @@ test('the page script builds nodes with textContent only and fetches the setting
   const page = readFileSync('web/src/pages/settings/index.astro', 'utf8');
   assert.match(page, /<script src="\.\.\/\.\.\/components\/settings\/settings\.ts"><\/script>/);
   for (const id of ['models', 'observability', 'integrations', 'secrets']) assert.match(page, new RegExp(`<Section id="${id}"`));
+  // The kaas.team base styles .lead as a large intro line, which made a one-line status read as the page heading.
+  assert.doesNotMatch(page, /class="lead"/, 'the status line does not borrow the global .lead');
+  const css = readFileSync('web/src/components/settings/settings.css', 'utf8');
+  assert.doesNotMatch(css, /text-transform:\s*capitalize/, 'no Title Case by CSS: "Default Model" should read "Default model"');
 });

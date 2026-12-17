@@ -170,6 +170,10 @@ export async function shoot(dist: string, out: string, chromiumPath?: string, lo
               return loaded;
             });
             if (!geist) throw new Error(`${s.url}: the Geist font did not load`);
+            // A video still loading draws Chromium's spinner over its poster; shoot it once its first frame is in.
+            await page.waitForFunction(() => Array.from(document.querySelectorAll('video')).every((v) => v.readyState >= 2 || v.error !== null), undefined, { timeout: 10_000 });
+            // Chromium fades the spinner out after the first frame; wait out the fade on pages with a video.
+            if (await page.locator('video').count()) await page.waitForTimeout(600);
             const file = join(out, s.file);
             await page.screenshot({ path: file, fullPage: true, animations: 'disabled' });
             written.push(file);
