@@ -4,7 +4,8 @@ import { join } from 'node:path';
 import { validate } from '../contracts/index.ts';
 import type { KnowledgeV1 } from '../contracts/knowledge.v1.ts';
 import type { ModelClient } from '../runner/model.ts';
-import { crawl, type CrawledRoute, type PageFetcher } from './crawl.ts';
+import type { CrawledRoute, PageFetcher } from './crawl.ts';
+import { scoutCrawl } from './scouts.ts';
 
 export interface ExploreOptions {
   url: string;
@@ -16,6 +17,10 @@ export interface ExploreOptions {
   /** Names features and proposes flows. Without one, names come from page titles and forms. */
   model?: ModelClient;
   now?: () => Date;
+  /** Parallel scouts that each crawl a share of the first-level links. Default 1, the plain crawl. */
+  scouts?: number;
+  /** A verifier re-fetches every route and drops the ones that do not answer. Default off. */
+  verify?: boolean;
 }
 
 export interface DraftFlow {
@@ -138,7 +143,7 @@ export function draftMarkdown(flow: DraftFlow, base: string): string {
 
 export async function explore(opts: ExploreOptions): Promise<ExploreResult> {
   const budget = opts.budget ?? 25;
-  const result = await crawl(opts.url, { budget, fetcher: opts.fetcher });
+  const result = await scoutCrawl(opts.url, { budget, fetcher: opts.fetcher, scouts: opts.scouts, verify: opts.verify });
   const routes = result.routes;
   const ids = new Set(routes.map((r) => r.id));
 
