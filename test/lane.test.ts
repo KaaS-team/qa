@@ -33,11 +33,12 @@ const byId = new Map(tickets.map((t) => [t.id, t]));
 const SHARED = ['schemas/x.json', 'src/contracts/x.ts', '.agents/repo.json', '.github/workflows/check.yml', 'scripts/check-lane.ts', 'src/modes/tool.ts', 'docs/agentic-qa/tickets/A01.md', 'src/cli/registry.ts'];
 const HELD = { 'README.md': ['B16'], 'CHANGELOG.md': ['B20'], 'package.json': ['B20'], 'package-lock.json': ['B20'], 'test/parity.test.ts': ['B16'] } as Record<string, string[]>;
 
-test('the pool: 44 tickets, unique ids, known models, real dependencies, no cycles', () => {
-  assert.equal(tickets.length, 44);
+test('the pool: 44 planned tickets plus F fix tickets, unique ids, known models, real dependencies, no cycles', () => {
+  // Waves A and B are the planned 44. Wave F holds fix tickets filed by review or the nightly gate.
+  assert.equal(tickets.filter((t) => t.wave !== 'F').length, 44);
   assert.equal(byId.size, tickets.length, 'duplicate ticket id');
   for (const t of tickets) {
-    assert.match(t.id, /^[AB]\d{2}$/);
+    assert.match(t.id, /^[ABF]\d{2}$/);
     assert.ok(t.title, `${t.id} has no title`);
     assert.equal(t.wave, t.id[0], `${t.id} wave`);
     assert.ok(['opus', 'sonnet'].includes(t.model), `${t.id} model ${t.model}`);
