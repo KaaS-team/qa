@@ -1,0 +1,10 @@
+---
+// One run (ticket B02). The site is static, so the run id is in the query: /runs/run/?id=<run>&case=<test>&step=<n>.
+// Not a nav item: src/lib/nav.ts only reads src/pages/*/index.astro.
+import App from '../../../layouts/App.astro';
+import RunDetail from '../../../components/runs/RunDetail.astro';
+---
+
+<App title="Run">
+  <RunDetail />
+</App>

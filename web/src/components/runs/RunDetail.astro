@@ -1,0 +1,25 @@
+---
+// The run detail (ticket B02): header with the Langfuse trace link, a share link, the cases, and the open case's
+// video, step trace, screenshot, console and network. detail.ts fills each region from /api/v1.
+import './runs.css';
+---
+
+<p><a class="rn-muted" href="/runs/">← All runs</a></p>
+
+<section class="rn-head" aria-label="Run" data-run-head aria-busy="true">
+  <p class="rn-loading">Loading run…</p>
+</section>
+
+<div class="rn-share">
+  <label class="vh" for="rn-share-url">Share link</label>
+  <input id="rn-share-url" type="text" readonly data-run-share-url />
+  <button class="rn-btn" type="button" data-run-share>Copy share link</button>
+  <span class="rn-muted" aria-live="polite" data-run-share-msg></span>
+</div>
+
+<div class="rn-body">
+  <nav aria-label="Cases" data-run-cases></nav>
+  <section aria-label="Case evidence" data-run-case aria-live="polite"></section>
+</div>
+
+<script src="./detail.ts"></script>
