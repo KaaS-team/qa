@@ -4,7 +4,7 @@ Run the dashboard and private runners from one container image, on Docker or Kub
 
 ## The image
 
-For private runners that run every testing mode, use the runner tools image. Per ticket A20 (`docs/agentic-qa/tickets/A20.md`), it holds Node, Playwright Chromium, k6, ZAP baseline, Schemathesis, Hurl, promptfoo, odiff and Maestro, each pinned. An optional emulator image adds Android on KVM. A path-filtered workflow builds both and runs each tool with `--version`. The sources live in `deploy/images/`. Until that lands, install the tools yourself or set `KAAS_QA_<NAME>_BIN` (see `docs/modes/README.md`).
+For private runners that run every testing mode, use the runner tools image. It holds Node, Playwright Chromium, k6, ZAP baseline, Schemathesis, Hurl, promptfoo, odiff, Maestro and mobile-mcp, each pinned by a version argument in `deploy/images/runner.Dockerfile`. An optional emulator image, `deploy/images/emulator.Dockerfile`, adds Android on KVM. The `images.yml` workflow builds both and runs each tool with `--version`. To run without the image, install the tools yourself or set `KAAS_QA_<NAME>_BIN` (see `docs/modes/README.md`).
 
 The image below is the dashboard and base runner image.
 
